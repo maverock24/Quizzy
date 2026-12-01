@@ -39340,5 +39340,771 @@
         "explanation": "The same visual-first philosophy shows up in the visual-pr skill and in Dex's advice to mock up product screens and sketch call-stack trees."
       }
     ]
+  },
+  {
+    "name": "EventStorming: Modelling Complex Business Domains (Alberto Brandolini)",
+    "category": "💻 Programming & Development",
+    "questions": [
+      {
+        "question": "In the sticky-note convention Brandolini documents in Introducing EventStorming, what does an orange square note represent?",
+        "answers": [
+          {
+            "answer": "A domain event"
+          },
+          {
+            "answer": "A command to be executed"
+          },
+          {
+            "answer": "A read model of the data"
+          },
+          {
+            "answer": "A policy that reacts"
+          }
+        ],
+        "answer": "A domain event",
+        "explanation": "Orange squares are domain events, the atom the whole technique is built on: something the business cares about that has already happened. The rest of the palette hangs off it, with commands in blue, read models in green, policies in lilac, hot spots in purple and people on small yellow notes. He is explicit that the choice of colour is arbitrary and that consistency is the only rule."
+      },
+      {
+        "question": "Which rule does Brandolini enforce for the sentence written on a domain event note?",
+        "answers": [
+          {
+            "answer": "A verb in the past tense"
+          },
+          {
+            "answer": "A verb in the present tense"
+          },
+          {
+            "answer": "A noun naming the concept"
+          },
+          {
+            "answer": "An imperative naming the actor"
+          }
+        ],
+        "answer": "A verb in the past tense",
+        "explanation": "Events are facts that already happened, so the note reads \"order placed\" or \"ticket purchased\". He rates the phrasing rule as the sentence with the highest value per character, which is why it is repeated at the start of every session. Commands take the mirror rule and are written in the present tense."
+      },
+      {
+        "question": "What does a blue note stand for in the notation?",
+        "answers": [
+          {
+            "answer": "An action someone now intends to take"
+          },
+          {
+            "answer": "Something that has already happened"
+          },
+          {
+            "answer": "The data a decision has to read"
+          },
+          {
+            "answer": "A question nobody in the room can answer"
+          }
+        ],
+        "answer": "An action someone now intends to take",
+        "explanation": "Blue notes carry commands, actions or intentions, phrased in the present tense. They are requests that may still be refused, which is the practical difference from an event. When one is refused, the refusal is itself a fact and belongs on an orange note."
+      },
+      {
+        "question": "What does a green note capture in the flow?",
+        "answers": [
+          {
+            "answer": "The data a decision has to read"
+          },
+          {
+            "answer": "The rule that reacts to an event"
+          },
+          {
+            "answer": "A system outside the boundary"
+          },
+          {
+            "answer": "A person who performs a step"
+          }
+        ],
+        "answer": "The data a decision has to read",
+        "explanation": "Greens are read models: the view of the data a person or a policy needs before issuing the next command. They answer the question \"how did you know that?\" in the middle of a walkthrough. The point is to expose the information dependency, not to design a screen."
+      },
+      {
+        "question": "Which sentence shape marks a policy?",
+        "answers": [
+          {
+            "answer": "Whenever this event happens, then that command follows"
+          },
+          {
+            "answer": "Given this command, expect that event to follow"
+          },
+          {
+            "answer": "This event happened because of that command"
+          },
+          {
+            "answer": "If the read model says so, then the event fires"
+          }
+        ],
+        "answer": "Whenever this event happens, then that command follows",
+        "explanation": "Policies capture the reactive logic of a process: whenever these events happen, then that command follows. He calls them the missing glue between a domain event and the resulting command. Note that \"then\" lands on a command, not on an event, because a reaction is a decision rather than an automatic consequence."
+      },
+      {
+        "question": "What is Big Picture EventStorming for?",
+        "answers": [
+          {
+            "answer": "A shared model of how a whole line of business behaves"
+          },
+          {
+            "answer": "A precise design of one service and its internals"
+          },
+          {
+            "answer": "A test plan for the release that is currently in build"
+          },
+          {
+            "answer": "A prioritised backlog with estimates attached"
+          }
+        ],
+        "answer": "A shared model of how a whole line of business behaves",
+        "explanation": "Big Picture puts everyone who knows the business in one room and produces one large behavioural model of the flow end to end. It deliberately stays away from software structure during the session: no aggregates and no code, and the context boundaries are harvested from the wall afterwards rather than drawn on it. The deliverable is shared understanding, which is usually the thing that was missing."
+      },
+      {
+        "question": "Which note colour does the book's own notation use for a hot spot?",
+        "answers": [
+          {
+            "answer": "Purple"
+          },
+          {
+            "answer": "Lilac"
+          },
+          {
+            "answer": "Pink"
+          },
+          {
+            "answer": "Green"
+          }
+        ],
+        "answer": "Purple",
+        "explanation": "In the notation chapter and in the stationery lists, hot spots are purple, policies are lilac and external systems are pink. The lilac-for-policy, purple-for-hot-spot pairing is the one most often flipped in second-hand guides. He has also described hot spots as being in the red spectrum, like magenta, so treat the exact hue as his convention rather than a law."
+      },
+      {
+        "question": "What is the official spelling of the technique's name?",
+        "answers": [
+          {
+            "answer": "EventStorming"
+          },
+          {
+            "answer": "Event Storming"
+          },
+          {
+            "answer": "Event-Storming"
+          },
+          {
+            "answer": "Eventstorming"
+          }
+        ],
+        "answer": "EventStorming",
+        "explanation": "One word, camel case, and it is stated outright on his own site. His seminal 2013 post is titled \"Introducing Event Storming\" with two words, which is where much of the two-word usage comes from. The naming has been inconsistent since the start, but the spelling to copy is the single word."
+      },
+      {
+        "question": "Right after the kick-off, what does the room do first?",
+        "answers": [
+          {
+            "answer": "Everyone writes events in silence and places them up"
+          },
+          {
+            "answer": "The facilitator drafts a timeline and the room corrects it"
+          },
+          {
+            "answer": "The room agrees scope and definitions before writing"
+          },
+          {
+            "answer": "Small groups each model one subdomain in a corner"
+          }
+        ],
+        "answer": "Everyone writes events in silence and places them up",
+        "explanation": "Chaotic exploration comes first and is deliberately silent, so that people write their own version of the flow without influencing each other and the disagreements surface instead of being smoothed away. Only afterwards is a timeline enforced. The silence is the mechanism, not a matter of politeness."
+      },
+      {
+        "question": "What timebox does he give a Big Picture session?",
+        "answers": [
+          {
+            "answer": "Around two hours"
+          },
+          {
+            "answer": "Around half a day"
+          },
+          {
+            "answer": "One full working day"
+          },
+          {
+            "answer": "Two to three days"
+          }
+        ],
+        "answer": "Around two hours",
+        "explanation": "The expected timebox is around two hours, because the binding constraint is the availability of key people rather than the size of the model. He notes that seats are needed back after a couple of hours, which is the same clock. Design level work is the opposite: he refuses to timebox it at all."
+      },
+      {
+        "question": "How many participants does current guidance put in a Big Picture workshop?",
+        "answers": [
+          {
+            "answer": "Fifteen to thirty, usually about twenty"
+          },
+          {
+            "answer": "Four to six, one per business area"
+          },
+          {
+            "answer": "Six to eight, all senior"
+          },
+          {
+            "answer": "Fifty to a hundred, in rotating groups"
+          }
+        ],
+        "answer": "Fifteen to thirty, usually about twenty",
+        "explanation": "The official description says numbers typically range between fifteen and thirty, and the book describes a typical corporate workshop as about twenty people. The widely repeated \"six to eight\" comes from his 2013 post about the original small format and has long been superseded. Inviting everyone who owns a piece of the story is the point of the format."
+      },
+      {
+        "question": "Why does he insist on an unlimited modelling surface?",
+        "answers": [
+          {
+            "answer": "So nobody has to agree on scope before modelling starts"
+          },
+          {
+            "answer": "So the finished model can be photographed in one frame"
+          },
+          {
+            "answer": "So the paper can be handed to the architects unchanged"
+          },
+          {
+            "answer": "Because sticky notes do not stick to whiteboards"
+          }
+        ],
+        "answer": "So nobody has to agree on scope before modelling starts",
+        "explanation": "A wall-length roll of paper removes the space constraint of a whiteboard or a flipchart, so the group can spread out before deciding what matters. The failure he is avoiding is scoping first: the interesting parts are found while walking the wall, not while planning the workshop. The surface also keeps the whole model visible at once."
+      },
+      {
+        "question": "Why are the chairs removed at the start of a session?",
+        "answers": [
+          {
+            "answer": "Sitting invites a passive listening mode"
+          },
+          {
+            "answer": "The floor space is needed for the tables"
+          },
+          {
+            "answer": "It limits how long people can stay"
+          },
+          {
+            "answer": "Standing is the only way to reach the top of the wall"
+          }
+        ],
+        "answer": "Sitting invites a passive listening mode",
+        "explanation": "Taking a seat invites passive listening, so the room starts on its feet and the tables are pushed aside. Chairs come back after a couple of hours, and he is explicit that the rule bends for anyone with a real need: be soft on needs, hard on laziness. The aim is an active room, not discomfort as a virtue."
+      },
+      {
+        "question": "Where does the legend for the notation go?",
+        "answers": [
+          {
+            "answer": "On its own surface, off to one side"
+          },
+          {
+            "answer": "At the left end of the timeline"
+          },
+          {
+            "answer": "In the middle, so both halves can read it"
+          },
+          {
+            "answer": "On each table, beside the markers"
+          }
+        ],
+        "answer": "On its own surface, off to one side",
+        "explanation": "The legend belongs on a separate surface, usually a flip-chart, where it can be read without interfering with the working surface. A visible legend keeps the notation stable across twenty people writing in parallel. When the notation is in doubt the room walks to the legend instead of inventing a new note type."
+      },
+      {
+        "question": "What makes an event a pivotal event?",
+        "answers": [
+          {
+            "answer": "It separates two phases of the business"
+          },
+          {
+            "answer": "It triggers the largest number of commands"
+          },
+          {
+            "answer": "It belongs to the most bounded contexts"
+          },
+          {
+            "answer": "It sits latest on the timeline"
+          }
+        ],
+        "answer": "It separates two phases of the business",
+        "explanation": "Pivotal events are the few events that are particularly relevant to the business because they close one phase and open the next. They give a long wall a spine, so the model can be walked in chunks rather than end to end. Without them a hundred notes read as one undifferentiated strip."
+      },
+      {
+        "question": "How is a pivotal event marked on the wall?",
+        "answers": [
+          {
+            "answer": "Coloured removable tape below it, as a phase boundary"
+          },
+          {
+            "answer": "A star drawn in the corner of the note"
+          },
+          {
+            "answer": "A second note stacked on top of the first"
+          },
+          {
+            "answer": "A vertical line ruled down the paper in marker"
+          }
+        ],
+        "answer": "Coloured removable tape below it, as a phase boundary",
+        "explanation": "A strip of coloured label tape under the sticky, running down the surface, marks the boundary between phases. It is removable and reusable, which matters because the boundary moves as the model fills in. The star-on-the-note version is a later community convention rather than his."
+      },
+      {
+        "question": "What is a hot spot for during a Big Picture session?",
+        "answers": [
+          {
+            "answer": "Making doubt and disagreement visible without settling it"
+          },
+          {
+            "answer": "Recording the decisions the group has already taken"
+          },
+          {
+            "answer": "Marking the events with the highest business value"
+          },
+          {
+            "answer": "Flagging notes whose handwriting is unclear"
+          }
+        ],
+        "answer": "Making doubt and disagreement visible without settling it",
+        "explanation": "A hot spot marks where people are unsure, hold different views, smell risk or argue in circles, and the rule is to park it and keep the flow moving. Resolution is a separate activity, often a separate workshop. The model is not meant to come out finished; the hot spots are the meta-information worth carrying forward."
+      },
+      {
+        "question": "A policy sits between an event and the command that follows it. What is it really recording?",
+        "answers": [
+          {
+            "answer": "A business decision, automated or manual"
+          },
+          {
+            "answer": "A constraint of the messaging layer"
+          },
+          {
+            "answer": "The latency between two events"
+          },
+          {
+            "answer": "The owner of the read model"
+          }
+        ],
+        "answer": "A business decision, automated or manual",
+        "explanation": "Policies capture reactive logic, but there is always a business decision between an event and the reaction, even when software ends up making that decision. Where the reaction is manual he puts the responsible person note on the policy, so the human step stays visible. A policy is a decision point, not a queue."
+      },
+      {
+        "question": "In the notation, which note explains why a reminder follows 'invoice issued'?",
+        "answers": [
+          {
+            "answer": "A lilac policy: due date passed, then remind"
+          },
+          {
+            "answer": "A green read model: the outstanding invoices"
+          },
+          {
+            "answer": "A pink system: the payment provider"
+          },
+          {
+            "answer": "An orange event: a reminder is scheduled"
+          }
+        ],
+        "answer": "A lilac policy: due date passed, then remind",
+        "explanation": "The link between an event and the following command is a policy, and writing it on a lilac note makes the rule explicit. Green would show only the information the decision needs, and pink would name a system the flow depends on. Making the rule a note is what lets the room argue about trigger conditions instead of about the diagram."
+      },
+      {
+        "question": "At Software Design level, what do clusters of commands and events on the wall help the team find?",
+        "answers": [
+          {
+            "answer": "Aggregates, the boundaries that decide requests"
+          },
+          {
+            "answer": "The capacity of the team for the next quarter"
+          },
+          {
+            "answer": "The order of the steps in the deployment pipeline"
+          },
+          {
+            "answer": "The licensing cost of the messaging platform"
+          }
+        ],
+        "answer": "Aggregates, the boundaries that decide requests",
+        "explanation": "The design game groups commands onto aggregates: the portion of the system that receives a command and decides whether to accept it, producing an event or not. That decision is the crux of the design, and the wall shows which events must stay consistent with each other. Bounded contexts come off the same wall, but later and by a different route."
+      },
+      {
+        "question": "How much straight wall does he ask for as a minimum?",
+        "answers": [
+          {
+            "answer": "Eight metres, and more is better"
+          },
+          {
+            "answer": "Two metres, the width of one whiteboard"
+          },
+          {
+            "answer": "Four metres, enough for a meeting room"
+          },
+          {
+            "answer": "Twenty metres, one stretch per team"
+          }
+        ],
+        "answer": "Eight metres, and more is better",
+        "explanation": "Eight metres is the stated minimum, and the official guidance puts a ten to twelve metre run as enough to describe most business lines end to end. The stationery kit includes at least fifty metres of plotter paper roll. He buys paper by the metre because the problem is almost always longer than the room."
+      },
+      {
+        "question": "What is a reverse narrative?",
+        "answers": [
+          {
+            "answer": "Starting from a known outcome and walking back to causes"
+          },
+          {
+            "answer": "Replaying the finished wall backwards as a review"
+          },
+          {
+            "answer": "Writing the timeline up again after the workshop"
+          },
+          {
+            "answer": "Explaining the model to management afterwards"
+          }
+        ],
+        "answer": "Starting from a known outcome and walking back to causes",
+        "explanation": "It is his own strategy for a blocked process: pick a meaningful outcome and ask what must have happened immediately before it, then what led to that. Walking backwards surfaces the events people leave out when they tell the story forwards. It is a move inside the workshop, not documentation written up after it."
+      },
+      {
+        "question": "Which pair of examples is labelled correctly?",
+        "answers": [
+          {
+            "answer": "Command \"place order\", event \"order placed\""
+          },
+          {
+            "answer": "Command \"order placed\", event \"place order\""
+          },
+          {
+            "answer": "Both are events, differing only in tense"
+          },
+          {
+            "answer": "Both are commands, differing only by issuer"
+          }
+        ],
+        "answer": "Command \"place order\", event \"order placed\"",
+        "explanation": "A command is a request in the present tense that the system is free to refuse; an event is a fact in the past tense that cannot be refused. Recorded side by side they show intent and outcome. The gap between them is where the interesting rules live, which is why the notation forces both onto the wall."
+      },
+      {
+        "question": "Why does he write people on yellow notes rather than using the word actor?",
+        "answers": [
+          {
+            "answer": "Actor carries modelling baggage with no payoff here"
+          },
+          {
+            "answer": "Because one actor can be played by several people"
+          },
+          {
+            "answer": "Because actors live outside the system boundary"
+          },
+          {
+            "answer": "Because the word is too technical for the room"
+          }
+        ],
+        "answer": "Actor carries modelling baggage with no payoff here",
+        "explanation": "He prefers people over actors, users, roles or personas because the word is not tied to any particular system modelling approach. His fuzzy definitions pattern goes further: the user versus actor versus persona distinction is not the interesting conversation. The wall needs to show who does the work, not what the org chart calls the role."
+      },
+      {
+        "question": "Which note names something outside the boundary, such as a bank or a tax authority?",
+        "answers": [
+          {
+            "answer": "A large pink note"
+          },
+          {
+            "answer": "A small yellow note"
+          },
+          {
+            "answer": "A lilac rectangular note"
+          },
+          {
+            "answer": "A green square note"
+          }
+        ],
+        "answer": "A large pink note",
+        "explanation": "External systems get the large pink notes while people get small yellow ones, a size and colour difference that makes the two easy to tell apart across a long wall. They matter in a flow because they impose steps nobody in the room controls, which is exactly the dependency the model should expose. Naming them also stops the room assuming a capability that does not exist."
+      },
+      {
+        "question": "What is the facilitator doing during a session?",
+        "answers": [
+          {
+            "answer": "Supporting the room, not leading the model"
+          },
+          {
+            "answer": "Leading the group towards the correct model"
+          },
+          {
+            "answer": "Taking the notes so that others can talk"
+          },
+          {
+            "answer": "Deciding which hot spots matter"
+          }
+        ],
+        "answer": "Supporting the room, not leading the model",
+        "explanation": "Facilitation means preparation, stationery and, in his phrase, the illusion that everything is under control. The job is to support rather than to actively lead, which is why dungeon master and the godfather are listed as anti-patterns. A facilitator who supplies the answers ends the discovery and the room goes quiet."
+      },
+      {
+        "question": "A stakeholder asks 'yes, but what is the deliverable?' How does he treat that question?",
+        "answers": [
+          {
+            "answer": "As a warning sign, because the model is not the product"
+          },
+          {
+            "answer": "As a fair request for the model in document form"
+          },
+          {
+            "answer": "As the trigger for extending the workshop by a day"
+          },
+          {
+            "answer": "As something the facilitator should answer in writing"
+          }
+        ],
+        "answer": "As a warning sign, because the model is not the product",
+        "explanation": "Deliverable obsession is one of his named anti-patterns: the model is an excuse to trigger the right conversation with the right people, and a tool to improve its quality. It is expected to be superseded as soon as people go back and look at the code. He does tell you to leave the artefact in place for later insight, which is not the same as turning it into a specification."
+      },
+      {
+        "question": "Which problem is a poor fit for event-based modelling?",
+        "answers": [
+          {
+            "answer": "A flow whose real steps hide inside email prose"
+          },
+          {
+            "answer": "A payment flow with a clear sequence of steps"
+          },
+          {
+            "answer": "An insurance claim with several hand-offs"
+          },
+          {
+            "answer": "An order process spread over three systems"
+          }
+        ],
+        "answer": "A flow whose real steps hide inside email prose",
+        "explanation": "When the intermediate steps live in prose, email threads or chat, there are no discrete facts to pin on the wall, and scripting the conversation consumes the surface without leading anywhere. He says event-based modelling is not a good fit in that case. Flows with nameable discrete steps are where the technique pays for itself."
+      },
+      {
+        "question": "What does he say about the tidy left-to-right sequence that the model suggests?",
+        "answers": [
+          {
+            "answer": "There is no main sequence, only feedback loops"
+          },
+          {
+            "answer": "It is the specification the team should build to"
+          },
+          {
+            "answer": "It has to be reviewed every quarter"
+          },
+          {
+            "answer": "It only holds for the first two phases"
+          }
+        ],
+        "answer": "There is no main sequence, only feedback loops",
+        "explanation": "No business is just a timeline of things that happen in a strict sequence, and treating a process as having one beginning and one end is, in his word, a myth. The timeline is a reading device that makes a workshop possible, not a claim about how the business runs. Feedback loops are where the model gets interesting, so they should be drawn rather than tidied away."
+      },
+      {
+        "question": "What is his position on running EventStorming remotely?",
+        "answers": [
+          {
+            "answer": "It works at some cost, so learn it in person first"
+          },
+          {
+            "answer": "It cannot work and should never be attempted"
+          },
+          {
+            "answer": "It is strictly better for distributed teams"
+          },
+          {
+            "answer": "It changes nothing in how the session is run"
+          }
+        ],
+        "answer": "It works at some cost, so learn it in person first",
+        "explanation": "He runs remote workshops and sells them, and his own site says the online experience comes at a small cost in effectiveness. The advice is to try the in-person version first, so you can tell when a workshop mechanic stops delivering. The relevant book chapter is headed downgrading expectations."
+      },
+      {
+        "question": "What does Brandolini say is the actual point of the colour convention?",
+        "answers": [
+          {
+            "answer": "A consistent convention makes every picture readable"
+          },
+          {
+            "answer": "Each colour maps to one universal modelling concept"
+          },
+          {
+            "answer": "The colours match the syntax theme of the code editor"
+          },
+          {
+            "answer": "The colours encode the priority of each note"
+          }
+        ],
+        "answer": "A consistent convention makes every picture readable",
+        "explanation": "His aside is that orange is entirely arbitrary, and that sticking to a consistent convention is what makes every picture readable. The palette is a shared language for one room rather than a standard anyone has to obey. That is why several vendor palettes still work in practice, and why colour trivia is more brittle than it looks."
+      },
+      {
+        "question": "What was the technique called when it was first presented in 2012?",
+        "answers": [
+          {
+            "answer": "Event-based modelling"
+          },
+          {
+            "answer": "EventStorming"
+          },
+          {
+            "answer": "Model Storming"
+          },
+          {
+            "answer": "Event sourcing"
+          }
+        ],
+        "answer": "Event-based modelling",
+        "explanation": "His glossary records Event-based modelling as the original name for the workshop, presented at the Italian Agile Day in Milan in 2012. The name EventStorming arrived in 2013, changed at the last minute before a talk in Leuven because event-based was already in use in Vaughn Vernon's material. He is inconsistent about the year himself, so the safe version is 2012 for the format and 2013 for the name."
+      },
+      {
+        "question": "Who does he credit with the 'verb at past tense' rule?",
+        "answers": [
+          {
+            "answer": "Greg Young"
+          },
+          {
+            "answer": "Martin Fowler"
+          },
+          {
+            "answer": "Eric Evans"
+          },
+          {
+            "answer": "Dan North"
+          }
+        ],
+        "answer": "Greg Young",
+        "explanation": "He calls it the sentence with the highest value per character and attributes it to Greg Young. Fowler's bliki is where he says the domain event term was defined in 2005, and Evans is the DDD reference behind the design-level work. The phrasing rule is Young's."
+      },
+      {
+        "question": "The room does not know what a domain event is. What does he suggest calling it instead?",
+        "answers": [
+          {
+            "answer": "A fact, or a thing that happened"
+          },
+          {
+            "answer": "A message, to match the architecture vocabulary"
+          },
+          {
+            "answer": "A state change, to stay precise"
+          },
+          {
+            "answer": "A business event, to match their vocabulary"
+          }
+        ],
+        "answer": "A fact, or a thing that happened",
+        "explanation": "He says the domain event term comes from software architecture and is not the most inclusive one, so where it becomes a problem he switches to fact or thing that happened. The vocabulary is there to get people writing, not to defend a doctrine. Business event is community vocabulary rather than his."
+      },
+      {
+        "question": "What exactly does chaotic exploration leave on the wall at the end of that phase?",
+        "answers": [
+          {
+            "answer": "Locally ordered clusters inside a disordered whole"
+          },
+          {
+            "answer": "A strict timeline with the gaps marked"
+          },
+          {
+            "answer": "One agreed flow with the variants parked aside"
+          },
+          {
+            "answer": "Unplaced notes, to be sorted in the next phase"
+          }
+        ],
+        "answer": "Locally ordered clusters inside a disordered whole",
+        "explanation": "People are told to place their events along a timeline, so each person's story is locally ordered, but the stories are not yet reconciled with each other. That mixture is the raw material for enforcing the timeline, which is a separate and much easier job once the material is all there. It is also why the phase is silent: reconciliation would kill the material."
+      },
+      {
+        "question": "Blue notes are commands. What second job does he give them at Big Picture?",
+        "answers": [
+          {
+            "answer": "Marking time, such as a year before"
+          },
+          {
+            "answer": "Marking events that are already automated"
+          },
+          {
+            "answer": "Marking notes written by the facilitator"
+          },
+          {
+            "answer": "Marking duplicates that need merging"
+          }
+        ],
+        "answer": "Marking time, such as a year before",
+        "explanation": "At Big Picture he places blue notes on the modelling surface with a time indicator such as a year before, using them as temporal milestones. It gives the group a way to say we are talking about last year without inventing a note type. It is a good illustration of how loosely the palette is meant to be handled."
+      },
+      {
+        "question": "How does hot spot handling differ between the formats?",
+        "answers": [
+          {
+            "answer": "Big Picture parks them, Process Modelling must address each"
+          },
+          {
+            "answer": "Both formats require every hot spot resolved first"
+          },
+          {
+            "answer": "Big Picture resolves them, Process Modelling just records"
+          },
+          {
+            "answer": "Neither format may resolve a hot spot during the session"
+          }
+        ],
+        "answer": "Big Picture parks them, Process Modelling must address each",
+        "explanation": "In Big Picture the aim is to visualise everything including what is unclear or disputed, and there is no time to settle any of it. Process Modelling has different winning conditions, one of which is that every hot spot is addressed. The same purple note means different things depending on which game is being played."
+      },
+      {
+        "question": "How does he advise choosing pivotal events?",
+        "answers": [
+          {
+            "answer": "Take four or five candidates, and keep the flow moving"
+          },
+          {
+            "answer": "Take one, chosen by the most senior person there"
+          },
+          {
+            "answer": "Take one per participant, then merge duplicates"
+          },
+          {
+            "answer": "Take as many as the timeline will hold"
+          }
+        ],
+        "answer": "Take four or five candidates, and keep the flow moving",
+        "explanation": "He looks for four or five candidates and warns against spending much time on the perfect choice, because preserving flow matters more than reaching consensus. A pivotal event is a reading aid, so a slightly wrong one costs a little while a debate about it can cost the session. They also tend to land where different parts of the business use different words for the same thing."
+      },
+      {
+        "question": "Who does he say should extract bounded contexts from the wall?",
+        "answers": [
+          {
+            "answer": "The technical team, afterwards, like investigators"
+          },
+          {
+            "answer": "The business experts, during the workshop, as a step"
+          },
+          {
+            "answer": "The facilitator, from the legend and the swimlanes"
+          },
+          {
+            "answer": "Nobody, because a wall cannot show context boundaries"
+          }
+        ],
+        "answer": "The technical team, afterwards, like investigators",
+        "explanation": "Bounded contexts are a software development issue, and he warns that the business is not a reliable source of direct information about them. He calls extracting them the perfect homework for the technical team once the room is empty, more an investigation than a tick-the-checkboxes conversation. The heuristics come off the wall: business phases, swimlanes, who stood where, and the words people actually used."
+      },
+      {
+        "question": "What is the 'godfather' anti-pattern?",
+        "answers": [
+          {
+            "answer": "One expert everyone defers to, leaving the room mute"
+          },
+          {
+            "answer": "A facilitator who takes the marker and models alone"
+          },
+          {
+            "answer": "A stakeholder who arrives only for the wrap-up"
+          },
+          {
+            "answer": "A team that turns the wall into a specification"
+          }
+        ],
+        "answer": "One expert everyone defers to, leaving the room mute",
+        "explanation": "He describes a session with twelve people where only a few were entitled to speak, and calls it the one time in his career he was ready to cancel the workshop and send everybody home. The countermeasures are structural: a marker for everyone, split and merge the groups, poisonous seats, and being the worst in your own group. Naming the pattern is how a facilitator spots it early enough to act."
+      }
+    ]
   }
 ]
