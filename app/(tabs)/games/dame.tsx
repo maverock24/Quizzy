@@ -190,9 +190,9 @@ export default function DameScreen() {
     owners: [t('kids_game_your_token'), t('kids_game_bot_token')],
     crowned: t('kids_game_dame_crowned'),
     // A piece that cannot move is frozen for one reason on this board: the
-    // rules make the child take something. The hint line says the same thing,
-    // so the two cannot drift apart.
-    frozen: t('kids_game_dame_hint_capture'),
+    // rules make the child take something. The spoken suffix names the state,
+    // and the hint line explains it when the piece is pressed.
+    frozen: t('kids_game_dame_frozen'),
     moveHere: t('kids_game_dame_move_here'),
     takeHere: t('kids_game_dame_take_here'),
   };

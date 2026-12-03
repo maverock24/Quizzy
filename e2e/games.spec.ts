@@ -16,7 +16,7 @@ type GameCardCase = {
 const GAME_CARDS: GameCardCase[] = [
   { id: 'memory', path: '/games/memory', boardTestId: 'memory-board' },
   { id: 'puzzle', path: '/games/puzzle', boardTestId: 'puzzle-board' },
-  { id: 'board', path: '/games/board', boardTestId: 'board-grid' },
+  { id: 'dame', path: '/games/dame', boardTestId: 'dame-board' },
 ];
 
 /**
@@ -92,7 +92,7 @@ async function solvePuzzle(page: Page): Promise<number> {
 }
 
 test.describe('games', () => {
-  // One Expo dev server and one page per test: the hub test walks four routes
+  // One Expo dev server and one page per test: the hub test walks three routes
   // and the refresh test plays a game, so the 30 s default is not enough and
   // the file must not fold into the other specs' workers.
   test.describe.configure({ mode: 'serial' });
@@ -206,52 +206,25 @@ test.describe('games', () => {
     await expect(page.getByTestId('puzzle-result')).toHaveCount(0);
   });
 
-  test('the board rolls the die and shows whose turn it is', async () => {
-    await page.getByTestId('game-card-board').click({ force: true });
-    await expect(page.getByTestId('board-grid')).toBeVisible();
+  test('a Dame piece moves, counts one move, and undo takes the turn back', async () => {
+    await page.getByTestId('game-card-dame').click({ force: true });
+    await expect(page.getByTestId('dame-board')).toBeVisible();
+    expect(await counterOf(page, 'dame-moves')).toBe(0);
 
-    // Four tokens each, all eight in the yards on a fresh board.
-    for (let token = 0; token < 4; token += 1) {
-      await expect(page.getByTestId(`board-token-0-${token}`)).toBeVisible();
-      await expect(
-        page.getByTestId(`board-token-1-${token + 4}`),
-      ).toBeVisible();
-    }
+    // The front-left man at row 5 column 0 is white. The men on row 7 are walled
+    // in by the row in front of them, so the quiet moves on a fresh board are
+    // the front rank's, and this man's left-forward one is row 4 column 1.
+    await page.getByTestId('dame-cell-5-0').click({ force: true });
+    const destination = page.getByTestId('dame-cell-4-1');
+    await expect(destination).toBeVisible();
+    await destination.click({ force: true });
 
-    const die = page.getByTestId('board-roll');
-    await expect(die).toBeVisible();
-    await die.click({ force: true });
+    await expect.poll(() => counterOf(page, 'dame-moves')).toBe(1);
 
-    // The turn label outlives the roll: it names the child or the bot.
-    const turn = page.getByTestId('board-turn');
-    await expect(turn).toBeVisible();
-    expect((await turn.innerText()).trim().length).toBeGreaterThan(0);
-    await expect(page.getByTestId('board-result')).toHaveCount(0);
-  });
-
-  test('a roll with no legal move shows its face before the turn moves on', async () => {
-    await page.getByTestId('game-card-board').click({ force: true });
-    await expect(page.getByTestId('board-grid')).toBeVisible();
-
-    const turn = page.getByTestId('board-turn');
-    const before = await turn.innerText();
-    const die = page.getByTestId('board-roll');
-
-    // A two cannot leave the yard, so this roll has no legal move at all. The
-    // die is seeded rather than rolled until a non-six lands, so every run sees
-    // the same face; `rollDie` reads `Math.random` at the moment of the roll.
-    await page.evaluate(() => {
-      Math.random = () => 0.2;
-    });
-    await die.click({ force: true });
-
-    // The face stays on the die for the beat, rather than being handed over
-    // inside the same render and never shown.
-    await expect(die).toHaveText('2');
-    // ...and the turn still moves on, instead of waiting for a tap that cannot
-    // happen. The labels are translated, so only the change is asserted.
-    await expect
-      .poll(() => turn.innerText(), { timeout: 5000 })
-      .not.toBe(before);
+    // Undo clears the pending bot reply, so the man is back where it started
+    // only if the turn was taken back whole.
+    await page.getByTestId('dame-undo').click({ force: true });
+    await expect.poll(() => counterOf(page, 'dame-moves')).toBe(0);
+    await expect(page.getByTestId('dame-cell-5-0')).toBeVisible();
   });
 });

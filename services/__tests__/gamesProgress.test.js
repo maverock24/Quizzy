@@ -1,12 +1,11 @@
 import {
   EMPTY_PROGRESS,
   EMPTY_RESULT,
-  formatBestTime,
   mergeResult,
   parseProgress,
 } from '../games/gameProgress';
 
-const GAME_IDS = ['memory', 'puzzle', 'board', 'dame'];
+const GAME_IDS = ['memory', 'puzzle', 'dame'];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
 describe('EMPTY_PROGRESS', () => {
@@ -29,7 +28,6 @@ describe('parseProgress', () => {
     );
     expect(parsed.memory).toEqual({ bestMoves: 14, stars: 2, plays: 3 });
     expect(parsed.puzzle).toEqual(EMPTY_RESULT);
-    expect(parsed.board).toEqual(EMPTY_RESULT);
     expect(parsed.dame).toEqual(EMPTY_RESULT);
   });
 
@@ -92,17 +90,9 @@ describe('mergeResult', () => {
   });
 
   it('does not mutate the previous result', () => {
-    const previous = { bestMoves: 10, bestTimeMs: 60000, stars: 2, plays: 4 };
+    const previous = { bestMoves: 10, stars: 2, plays: 4 };
     const copy = { ...previous };
-    mergeResult(previous, { moves: 8, timeMs: 30000, stars: 3 });
+    mergeResult(previous, { moves: 8, stars: 3 });
     expect(previous).toEqual(copy);
-  });
-});
-
-describe('formatBestTime', () => {
-  it("formatBestTime(52000) is '0:52' when the seconds are a single digit", () => {
-    expect(formatBestTime(52000)).toBe('0:52');
-    expect(formatBestTime(60000)).toBe('1:00');
-    expect(formatBestTime(undefined)).toBe('');
   });
 });

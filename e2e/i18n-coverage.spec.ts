@@ -201,7 +201,7 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
       enter: (page: Page) => clickTestId(page, 'memory-tile-0'),
     },
     { name: 'games-puzzle', path: '/games/puzzle' },
-    { name: 'games-board', path: '/games/board' },
+    { name: 'games-dame', path: '/games/dame' },
     ...modes.map((key) => ({
       name: `learn:${key}`,
       path: '/learn',

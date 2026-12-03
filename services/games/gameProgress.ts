@@ -8,15 +8,14 @@
 
 /**
  * The games a result can be stored under. `board` is the id Dame's
- * predecessor wrote; it is read for one more commit and then it goes.
+ * predecessor wrote; a stored one is still read by `parseProgress` and it is
+ * never written again.
  */
-export type GameId = 'memory' | 'puzzle' | 'board' | 'dame';
+export type GameId = 'memory' | 'puzzle' | 'dame';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
   bestMoves?: number;
-  /** Fastest finish in milliseconds, for the games that count time. */
-  bestTimeMs?: number;
   /** Best star rating reached, 0 before the first win. */
   stars: number;
   /** How many times the game has been finished. */
@@ -26,25 +25,18 @@ export interface GameResult {
 /** What a finished game reports. Every field is optional. */
 export interface GameOutcome {
   moves?: number;
-  timeMs?: number;
   stars?: number;
 }
 
 export type GamesProgress = Record<GameId, GameResult>;
 
-export const GAME_IDS: readonly GameId[] = [
-  'memory',
-  'puzzle',
-  'board',
-  'dame',
-];
+export const GAME_IDS: readonly GameId[] = ['memory', 'puzzle', 'dame'];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
 
 export const EMPTY_PROGRESS: GamesProgress = {
   memory: emptyResult(),
   puzzle: emptyResult(),
-  board: emptyResult(),
   dame: emptyResult(),
 };
 
@@ -82,10 +74,6 @@ function readResult(raw: unknown): GameResult {
   if (bestMoves !== undefined) {
     result.bestMoves = bestMoves;
   }
-  const bestTimeMs = positive(stored.bestTimeMs);
-  if (bestTimeMs !== undefined) {
-    result.bestTimeMs = bestTimeMs;
-  }
   return result;
 }
 
@@ -112,7 +100,6 @@ export function parseProgress(raw: string | null): GamesProgress {
   return {
     memory: readResult(stored?.memory),
     puzzle: readResult(stored?.puzzle),
-    board: readResult(stored?.board),
     // A stored board result is Dame's: the game was renamed, not dropped, so a
     // child keeps the best they set under the old id.
     dame: readResult(stored?.dame ?? stored?.board),
@@ -139,9 +126,6 @@ export function mergeResult(
   if (base.bestMoves !== undefined) {
     result.bestMoves = base.bestMoves;
   }
-  if (base.bestTimeMs !== undefined) {
-    result.bestTimeMs = base.bestTimeMs;
-  }
 
   const moves = positive(outcome.moves);
   if (
@@ -152,15 +136,6 @@ export function mergeResult(
     improved = true;
   }
 
-  const timeMs = positive(outcome.timeMs);
-  if (
-    timeMs !== undefined &&
-    (result.bestTimeMs === undefined || timeMs < result.bestTimeMs)
-  ) {
-    result.bestTimeMs = timeMs;
-    improved = true;
-  }
-
   const stars = positive(outcome.stars);
   if (stars !== undefined && stars > result.stars) {
     result.stars = stars;
@@ -168,19 +143,4 @@ export function mergeResult(
   }
 
   return { result, improved };
-}
-
-/**
- * `m:ss`, with the seconds zero-padded so the label does not jump about as the
- * number changes. Absent and non-positive durations render as nothing at all.
- */
-export function formatBestTime(ms: number | undefined): string {
-  const value = positive(ms);
-  if (value === undefined) {
-    return '';
-  }
-  const totalSeconds = Math.floor(value / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }

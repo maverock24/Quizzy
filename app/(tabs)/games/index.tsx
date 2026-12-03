@@ -17,18 +17,10 @@ import BlackDisc from '@/assets/games/pieces/26ab.svg';
 import WhiteDisc from '@/assets/games/pieces/26aa.svg';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
-import {
-  GameId,
-  GameResult,
-  formatBestTime,
-} from '@/services/games/gameProgress';
+import { GameId, GameResult } from '@/services/games/gameProgress';
 
 /** Every route here must exist as a `Stack.Screen` in this folder's layout. */
-type GameRoute =
-  | '/games/memory'
-  | '/games/puzzle'
-  | '/games/board'
-  | '/games/dame';
+type GameRoute = '/games/memory' | '/games/puzzle' | '/games/dame';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -69,17 +61,6 @@ const GAMES: GameEntry[] = [
     route: '/games/puzzle',
   },
   {
-    id: 'board',
-    titleKey: 'kids_game_board_title',
-    descKey: 'kids_game_board_desc',
-    icon: <Text style={cardIcon}>🎲</Text>,
-    accent: ACCENTS.board,
-    route: '/games/board',
-  },
-  // Dame is the fourth card for one commit. The board game above is what it
-  // replaces, and the next slice deletes it rather than this one leaving a
-  // route with no way back to it.
-  {
     id: 'dame',
     titleKey: 'kids_game_dame_title',
     descKey: 'kids_game_dame_desc',
@@ -103,10 +84,6 @@ export default function GamesHubScreen() {
   const bestLine = (result: GameResult): string | undefined => {
     if (result.bestMoves !== undefined) {
       return t('kids_game_best_moves', { moves: result.bestMoves });
-    }
-    const time = formatBestTime(result.bestTimeMs);
-    if (time) {
-      return t('kids_game_best_time', { time });
     }
     return undefined;
   };
