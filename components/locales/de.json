@@ -496,6 +496,7 @@
   "kids_game_dame_desc": "Schlage, wenn du kannst",
   "kids_game_dame_rules": "Schlagzwang! Die Dame zieht und schlägt beliebig weit.",
   "kids_game_dame_hint_capture": "Du musst in diesem Zug schlagen",
+  "kids_game_dame_hint_blocked": "Diese Figur kann nicht ziehen",
   "kids_game_dame_frozen": "Kann nicht ziehen",
   "kids_game_dame_crowned": "Dame",
   "kids_game_dame_move_here": "Hierhin ziehen",

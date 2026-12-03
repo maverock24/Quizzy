@@ -4,7 +4,7 @@ import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 
 import BlackDisc from '@/assets/games/pieces/26ab.svg';
 import WhiteDisc from '@/assets/games/pieces/26aa.svg';
-import { ACCENTS, boardSideFor } from '@/components/games/theme';
+import { boardSideFor } from '@/components/games/theme';
 import {
   BOARD_SIZE,
   DameState,
@@ -33,14 +33,39 @@ const SQUARE_LIGHT = '#E8E2D6';
 /** The squares no piece ever reaches. */
 const SQUARE_DARK = '#2A3440';
 
-/** The flat tint under the piece the child has picked up. */
-const PICKED_TINT = 'rgba(129,199,132,0.35)';
+/**
+ * The green every mark on the board is drawn in: the destination dot, the
+ * capture ring and the picked-up border. `#81C784` was 1.56:1 against the
+ * light square, under the 3:1 a graphical object needs; this is 6.10:1.
+ * `ACCENTS.dame` stays as the screen's text accent, where the background is the
+ * dark gradient and the light green is the readable one.
+ */
+const BOARD_MARK = '#1B5E20';
 
-/** The outline behind the near-white disc, which has no contrast on its own. */
-const WHITE_DISC_OUTLINE = 'rgba(0,0,0,0.35)';
+/**
+ * The outline behind the near-white disc, which has no contrast on its own.
+ * At alpha 0.6 it measures 5.5:1 against the square. The plan's fallback of
+ * darkening the square to `#D8CFBB` is a dead end: the white disc is 1.25:1 on
+ * it, worse than on `#E8E2D6`.
+ */
+const WHITE_DISC_OUTLINE = 'rgba(0,0,0,0.6)';
 
 /** The crown badge's fill, the one gold in the games. */
 const CROWN_FILL = '#F2C14E';
+
+/**
+ * The crown's stroke, because the bare gold is 1.36:1 on the child's own white
+ * disc. `#2A3440` is 10.19:1 there, so a crowned Dame reads as a Dame on both
+ * sides.
+ */
+const CROWN_STROKE = '#2A3440';
+
+/**
+ * The ring around a piece that cannot move right now. It is dashed and dark
+ * rather than a low-opacity disc: the disc is near-white on a light square, so
+ * dimming it measured 1.02:1 and nothing was visible.
+ */
+const FROZEN_RING = '#2A3440';
 
 /** A piece that cannot move right now, dimmed but still pressable. */
 const FROZEN_OPACITY = 0.55;
@@ -136,9 +161,10 @@ type Target = {
  * targets share an edge instead of overlapping: on the old 11 by 11 board an
  * 8 px slop reached about 15 px into its neighbours. Nothing here is a
  * `disabled` control either, because a control that swallows the tap is what
- * the last review rejected: a piece that cannot move is dimmed and still
- * answers a press, and the screen raises the hint line. The component holds no
- * strings of its own; every label is a fragment the screen has translated.
+ * the last review rejected: a piece that cannot move is dimmed, carries a
+ * dashed ring and still answers a press, and the screen raises the hint line.
+ * The component holds no strings of its own; every label is a fragment the
+ * screen has translated.
  */
 export function DameBoard({
   state,
@@ -155,6 +181,8 @@ export function DameBoard({
   const inner = cell * SQUARE_FILL;
   const disc = cell * PIECE_FILL;
   const outline = disc / 2 + 0.5;
+  const frozenRadius = disc / 2 + Math.max(3, cell * 0.08);
+  const frozenDash = [Math.max(3, cell * 0.1), Math.max(2, cell * 0.07)];
   const dotRadius = cell * 0.11;
   const ringRadius = cell * 0.34;
   const ringStroke = Math.max(2, cell * 0.06);
@@ -162,6 +190,17 @@ export function DameBoard({
   const movable = new Set(movablePieceIds(state));
   const humanTurn = state.turn === HUMAN && state.winner === null;
   const picked = state.pieces.find((piece) => piece.id === selected);
+
+  // `movablePieceIds` is the side to move's list, so a frozen mark is only
+  // honest while the child holds the turn: read on the bot's turn, the same
+  // expression marked all twelve of the child's pieces and said "not your
+  // turn" instead of "cannot move". The finished position is excluded too, or
+  // every one of the loser's pieces would be ringed at once.
+  const frozenPieces = humanTurn
+    ? state.pieces.filter(
+        (piece) => piece.owner === HUMAN && !movable.has(piece.id),
+      )
+    : [];
 
   /** The name a reader hears for one piece. */
   const pieceLabel = (piece: Piece): string => {
@@ -235,17 +274,19 @@ export function DameBoard({
         ))}
       </Svg>
 
-      {/* Under the discs: the picked-up tint, the destinations, the outline
+      {/* Under the discs: the picked-up border, the destinations, the outline
           that gives the near-white disc its edge on a light square. */}
       <Svg width={side} height={side} style={styles.layer} pointerEvents="none">
         {picked !== undefined ? (
           <Rect
-            x={picked.col * cell + inset}
-            y={picked.row * cell + inset}
-            width={inner}
-            height={inner}
-            rx={4}
-            fill={PICKED_TINT}
+            x={picked.col * cell + inset + 1}
+            y={picked.row * cell + inset + 1}
+            width={inner - 2}
+            height={inner - 2}
+            rx={3}
+            fill="none"
+            stroke={BOARD_MARK}
+            strokeWidth={2}
           />
         ) : null}
         {destinations.map((move) => {
@@ -257,7 +298,7 @@ export function DameBoard({
               cy={centre.y}
               r={ringRadius}
               fill="none"
-              stroke={ACCENTS.dame}
+              stroke={BOARD_MARK}
               strokeWidth={ringStroke}
             />
           ) : (
@@ -266,7 +307,7 @@ export function DameBoard({
               cx={centre.x}
               cy={centre.y}
               r={dotRadius}
-              fill={ACCENTS.dame}
+              fill={BOARD_MARK}
             />
           );
         })}
@@ -282,17 +323,38 @@ export function DameBoard({
                 r={outline}
                 fill="none"
                 stroke={WHITE_DISC_OUTLINE}
-                strokeWidth={1}
+                strokeWidth={2}
               />
             );
           })}
+      </Svg>
+
+      {/* Under the discs too: the dashed ring around a piece that cannot move.
+          The disc itself is only dimmed, which on a near-white disc over a
+          light square measured 1.02:1, so the ring is the mark that carries. */}
+      <Svg width={side} height={side} style={styles.layer} pointerEvents="none">
+        {frozenPieces.map((piece) => {
+          const centre = centreOf(piece.row, piece.col, cell);
+          return (
+            <Circle
+              key={`frozen-${piece.id}`}
+              cx={centre.x}
+              cy={centre.y}
+              r={frozenRadius}
+              fill="none"
+              stroke={FROZEN_RING}
+              strokeWidth={2}
+              strokeDasharray={frozenDash}
+            />
+          );
+        })}
       </Svg>
 
       {/* The unmodified Twemoji discs, as their own components. */}
       {state.pieces.map((piece) => {
         const centre = centreOf(piece.row, piece.col, cell);
         const Disc = piece.owner === HUMAN ? WhiteDisc : BlackDisc;
-        const frozen = piece.owner === HUMAN && !movable.has(piece.id);
+        const frozen = frozenPieces.includes(piece);
         return (
           <View
             key={piece.id}
@@ -322,6 +384,8 @@ export function DameBoard({
               key={`crown-${piece.id}`}
               points={crownPoints(piece.row, piece.col, cell)}
               fill={CROWN_FILL}
+              stroke={CROWN_STROKE}
+              strokeWidth={1}
             />
           ))}
       </Svg>

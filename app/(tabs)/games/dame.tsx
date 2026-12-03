@@ -67,8 +67,8 @@ export default function DameScreen() {
   const [history, setHistory] = useState<Snapshot[]>([]);
   /** The child's turns, not the jumps inside one: a bot move never counts. */
   const [moves, setMoves] = useState(0);
-  /** True while a tapped piece cannot move and the hint line explains why. */
-  const [hint, setHint] = useState(false);
+  /** The reason a tapped piece cannot move, or `null` while the line is empty. */
+  const [hint, setHint] = useState<'capture' | 'blocked' | null>(null);
 
   /** The one pending bot step, so a re-render cannot schedule a second. */
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,14 +136,18 @@ export default function DameScreen() {
     }
     if (movable.has(pieceId)) {
       setSelected(pieceId);
-      setHint(false);
+      setHint(null);
       tap();
       return;
     }
     // A piece that may not move explains itself instead of swallowing the tap,
-    // and there is no miss sound: the child did nothing wrong.
+    // and there is no miss sound: the child did nothing wrong. There are two
+    // reasons on this board, and the wrong one was printed for both: a capture
+    // the rules require somewhere else, or a piece walled in by its own row.
     setSelected(null);
-    setHint(true);
+    setHint(
+      legal.some((move) => move.captures.length > 0) ? 'capture' : 'blocked',
+    );
   };
 
   const handleDestination = (move: Move) => {
@@ -159,7 +163,7 @@ export default function DameScreen() {
     }
     setState(next);
     setSelected(next.chain === null ? null : next.chain.pieceId);
-    setHint(false);
+    setHint(null);
     tap();
   };
 
@@ -173,7 +177,7 @@ export default function DameScreen() {
     setState(last.state);
     setMoves(last.moves);
     setSelected(null);
-    setHint(false);
+    setHint(null);
   };
 
   const newGame = () => {
@@ -183,15 +187,15 @@ export default function DameScreen() {
     setSelected(null);
     setHistory([]);
     setMoves(0);
-    setHint(false);
+    setHint(null);
   };
 
   const labels: DameBoardLabels = {
     owners: [t('kids_game_your_token'), t('kids_game_bot_token')],
     crowned: t('kids_game_dame_crowned'),
-    // A piece that cannot move is frozen for one reason on this board: the
-    // rules make the child take something. The spoken suffix names the state,
-    // and the hint line explains it when the piece is pressed.
+    // A piece that cannot move is frozen for one of two reasons, and the
+    // spoken suffix names the state rather than the reason; the hint line
+    // explains which one it is when the piece is pressed.
     frozen: t('kids_game_dame_frozen'),
     moveHere: t('kids_game_dame_move_here'),
     takeHere: t('kids_game_dame_take_here'),
@@ -200,6 +204,14 @@ export default function DameScreen() {
   const winner = state.winner;
   const bestMoves = progress.dame.bestMoves;
   const canUndo = history.length > 0;
+
+  /** The hint line's text: which reason, in the child's language. */
+  const hintText =
+    hint === 'capture'
+      ? t('kids_game_dame_hint_capture')
+      : hint === 'blocked'
+      ? t('kids_game_dame_hint_blocked')
+      : '';
 
   /** What the finished game earned, the best in the accent. */
   const resultLines: GameResultLine[] = [
@@ -242,7 +254,7 @@ export default function DameScreen() {
       </View>
 
       <Text style={styles.hint} testID="dame-hint">
-        {hint ? t('kids_game_dame_hint_capture') : ''}
+        {hintText}
       </Text>
 
       <Entrance index={4}>

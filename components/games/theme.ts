@@ -1,4 +1,4 @@
-import { TextStyle, ViewStyle } from 'react-native';
+import { TextStyle } from 'react-native';
 
 /**
  * The games' visual language, in one place. Names, not a `StyleSheet`: a
@@ -18,14 +18,13 @@ export const GAMES_GRADIENT: GradientColors = [
 export const ACCENTS = {
   memory: '#4FC3F7',
   puzzle: '#FFB74D',
-  board: '#81C784',
   dame: '#81C784',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */
 export const SURFACE = 'rgba(255,255,255,0.06)';
 
-/** The edge of a raised surface inside a screen: a tile, the die. */
+/** The edge of a raised surface inside a screen: a tile, a control. */
 export const SURFACE_BORDER = 'rgba(255,255,255,0.18)';
 
 /** Text that supports a title: instructions, HUD labels, card bodies. */
@@ -91,29 +90,6 @@ export const TYPE = {
   /** The best line, in the game's accent; the caller supplies the colour. */
   best: { fontSize: 13, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;
-
-/** How long an entrance takes, and how far apart two items start. */
-export const MOTION = {
-  /** The first item's delay, before the stagger below is added. */
-  entranceDelay: 60,
-  /** One item's delay past the one above it. */
-  entranceStep: 55,
-  /** Past this many items a screen arrives as one burst, not a cascade. */
-  entranceMaxSteps: 8,
-  entranceDuration: 340,
-} as const;
-
-/**
- * The one shadow the app draws: five props rather than `boxShadow`, so the
- * same style serves a phone and the web build.
- */
-export const SHADOW: ViewStyle = {
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 10 },
-  shadowOpacity: 0.5,
-  shadowRadius: 20,
-  elevation: 10,
-};
 
 /**
  * The accent at a share of its alpha. The accents are six-digit hex, so reading
