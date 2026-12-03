@@ -86,4 +86,24 @@ describe('buildDeck', () => {
     // The other end of the clamp: no board deals less than one pair.
     expect(buildDeck({ pairCount: 0, random: seeded(5) })).toHaveLength(2);
   });
+
+  it('buildDeck survives a random source that answers exactly 1', () => {
+    // Pairs handed in, so the deck's own shuffle is the one being dealt: an
+    // unclamped draw would read `copy[16]`, which is `undefined`, and the deck
+    // would then hold cards that are not cards.
+    const pairs = Array.from(
+      { length: MEMORY_PAIR_COUNT },
+      (_unused, index) => ({ a: `a${index}`, b: `b${index}` }),
+    );
+
+    const deck = buildDeck({ pairs, random: () => 1 });
+
+    expect(deck).toHaveLength(CARDS_PER_BOARD);
+    for (const card of deck) {
+      expect(typeof card.pairId).toBe('string');
+      expect(typeof card.label).toBe('string');
+    }
+    // The dealt-order guard still holds: no pair sits next to itself.
+    expect(isPairedOrder(deck)).toBe(false);
+  });
 });

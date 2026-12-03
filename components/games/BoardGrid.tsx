@@ -27,11 +27,14 @@ const SHELL_PADDING = 20;
 /** The width the shell caps its content at. */
 const SHELL_MAX_WIDTH = 550;
 
-/** How much of a cell a token covers, so its ring never fills the cell. */
+/** How much of a cell the drawn disc covers, inside the cell's press box. */
 const TOKEN_FILL = 0.42;
 
-/** The smallest a token may get before it stops being tappable. */
+/** The smallest a disc may get before it stops being a token at all. */
 const MIN_TOKEN = 10;
+
+/** How far the touch area reaches past its cell, so a small finger lands. */
+const TOKEN_HIT_SLOP = 8;
 
 /** The gap between two drawn cells, as a share of a cell. */
 const CELL_INSET = 0.08;
@@ -117,6 +120,9 @@ type BoardTokenProps = {
   tokenId: number;
   point: Point;
   side: number;
+  /** Side of the pressable box: one whole cell, the largest a tap can be. */
+  target: number;
+  /** Side of the disc drawn inside that box. */
   size: number;
   movable: boolean;
   onPress: () => void;
@@ -126,18 +132,23 @@ type BoardTokenProps = {
  * One token: a disc that springs from cell to cell. The box stays at the
  * board's origin and the whole position rides on a transform, which is the one
  * property a native driver can animate on both a phone and the web build.
+ *
+ * The press target is the cell the token stands on, not the disc: on an 11 by
+ * 11 board inside the shell's cap that is the widest a tap can be, and the disc
+ * keeps the size it always had. `hitSlop` widens it further at the edges.
  */
 function BoardToken({
   owner,
   tokenId,
   point,
   side,
+  target,
   size,
   movable,
   onPress,
 }: BoardTokenProps) {
-  const x = point.x * side - size / 2;
-  const y = point.y * side - size / 2;
+  const x = point.x * side - target / 2;
+  const y = point.y * side - target / 2;
   const position = useRef(new Animated.ValueXY({ x, y })).current;
 
   useEffect(() => {
@@ -154,18 +165,31 @@ function BoardToken({
       style={[
         styles.token,
         {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: PLAYER_COLOURS[owner],
-          borderWidth: movable ? 2 : 1,
-          borderColor: movable ? 'white' : 'rgba(0,0,0,0.35)',
+          width: target,
+          height: target,
           transform: position.getTranslateTransform(),
         },
       ]}
-      testID={`board-token-${owner}-${tokenId}`}
     >
-      <Pressable style={styles.tokenPress} onPress={onPress} />
+      <Pressable
+        style={styles.tokenPress}
+        onPress={onPress}
+        hitSlop={TOKEN_HIT_SLOP}
+        testID={`board-token-${owner}-${tokenId}`}
+      >
+        <View
+          style={[
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: PLAYER_COLOURS[owner],
+              borderWidth: movable ? 2 : 1,
+              borderColor: movable ? 'white' : 'rgba(0,0,0,0.35)',
+            },
+          ]}
+        />
+      </Pressable>
     </Animated.View>
   );
 }
@@ -187,6 +211,7 @@ export function BoardGrid({ state, movable, onTokenPress }: BoardGridProps) {
   const side = boardSideFor(width);
   const cell = side / GRID_CELLS;
   const inner = cell * (1 - CELL_INSET * 2);
+  const target = Math.max(Math.floor(cell), 1);
   const tokenSize = Math.max(Math.round(cell * TOKEN_FILL), MIN_TOKEN);
 
   return (
@@ -214,6 +239,7 @@ export function BoardGrid({ state, movable, onTokenPress }: BoardGridProps) {
           tokenId={tokenId}
           point={tokenPoint(token, tokenId)}
           side={side}
+          target={target}
           size={tokenSize}
           movable={movable.includes(tokenId)}
           onPress={() => onTokenPress(tokenId)}
@@ -232,12 +258,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   tokenPress: {
     width: '100%',
     height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

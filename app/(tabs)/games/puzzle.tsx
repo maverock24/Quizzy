@@ -106,7 +106,8 @@ export default function PuzzleScreen() {
   };
 
   const newGame = () => {
-    setImage(pickImage());
+    // A different picture each time, so the deal cannot repeat the last one.
+    setImage(pickImage({ exclude: image }));
     setOrder(shuffledOrder());
     setSelected(null);
     setMoves(0);

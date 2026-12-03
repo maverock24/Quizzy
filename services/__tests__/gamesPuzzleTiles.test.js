@@ -53,6 +53,27 @@ describe('shuffledOrder', () => {
     expect(second).toEqual(first);
     expect(other).not.toEqual(first);
   });
+
+  it('shuffledOrder deals TILE_COUNT slots, whatever board a caller asks for', () => {
+    // The board is one size: `PUZZLE_SIZE`, the size `sourceForTile` bounds and
+    // divides by. A size option would deal pieces that size refuses.
+    expect(shuffledOrder()).toHaveLength(TILE_COUNT);
+    expect(shuffledOrder({ size: 4 })).toHaveLength(TILE_COUNT);
+  });
+
+  it('every dealt slot maps to its own piece of the picture', () => {
+    const order = shuffledOrder({ random: seeded(9) });
+    const sources = order.map((_piece, slot) => sourceForTile(order, slot));
+    const cells = sources.map(({ row, col }) => `${row},${col}`);
+
+    expect(new Set(cells).size).toBe(TILE_COUNT);
+    for (const { row, col } of sources) {
+      expect(row).toBeGreaterThanOrEqual(0);
+      expect(row).toBeLessThan(PUZZLE_SIZE);
+      expect(col).toBeGreaterThanOrEqual(0);
+      expect(col).toBeLessThan(PUZZLE_SIZE);
+    }
+  });
 });
 
 describe('swapPieces', () => {
@@ -105,6 +126,19 @@ describe('pickImage', () => {
 
     expect(KNOWN_IMAGES).toContain(picked);
     expect(pickImage({ random: seeded(3) })).toBe(picked);
+  });
+
+  it('pickImage({ exclude }) never hands back the picture it excludes', () => {
+    for (const excluded of KNOWN_IMAGES) {
+      const picked = pickImage({ exclude: excluded, random: seeded(3) });
+
+      expect(KNOWN_IMAGES).toContain(picked);
+      expect(picked).not.toBe(excluded);
+    }
+  });
+
+  it('pickImage with a source that answers 1 still returns a picture', () => {
+    expect(KNOWN_IMAGES).toContain(pickImage({ random: () => 1 }));
   });
 });
 

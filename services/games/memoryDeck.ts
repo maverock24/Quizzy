@@ -46,12 +46,15 @@ function clampPairCount(pairCount: number | undefined): number {
 /**
  * Fisher-Yates over a copy. The index is drawn forwards, so a random source
  * that never moves anything (`() => 0`) leaves the array it was handed alone,
- * which is the worst case the dealt-order guard below has to survive.
+ * which is the worst case the dealt-order guard below has to survive. The draw
+ * is clamped into the array, the way `services/games/puzzleTiles.ts` clamps the
+ * same step, so a source that answers exactly 1 cannot read past the end.
  */
 function shuffle<T>(items: readonly T[], random: () => number): T[] {
   const copy = [...items];
   for (let i = 0; i < copy.length - 1; i += 1) {
-    const j = i + Math.floor(random() * (copy.length - i));
+    const drawn = i + Math.floor(random() * (copy.length - i));
+    const j = Math.min(Math.max(drawn, i), copy.length - 1);
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;

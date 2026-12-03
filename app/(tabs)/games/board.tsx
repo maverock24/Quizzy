@@ -22,6 +22,12 @@ import {
 /** How long the bot thinks, so a child can see its own move land first. */
 const BOT_DELAY_MS = 900;
 
+/**
+ * How long a roll that leaves nobody able to move stays on the die. The same
+ * order as the memory board's turn-back, so the two games beat alike.
+ */
+const NO_MOVE_BEAT_MS = 700;
+
 /** This device's side, and the one the board plays against. */
 const HUMAN: PlayerId = 0;
 const BOT: PlayerId = 1;
@@ -37,12 +43,12 @@ function passed(state: BoardState): BoardState {
 }
 
 /**
- * A board with the die showing. A roll that leaves the player no move at all is
- * handed on at once rather than left waiting for a tap that cannot happen.
+ * A board with the die showing. The face stays even when the roll leaves the
+ * player no move at all: the screen hands the turn on after a beat, so the
+ * child sees the number instead of a die that never changed.
  */
 function withRoll(state: BoardState, roll: number): BoardState {
-  const rolled: BoardState = { ...state, roll, extraTurn: false };
-  return legalMoves(rolled).length > 0 ? rolled : passed(rolled);
+  return { ...state, roll, extraTurn: false };
 }
 
 /** `m:ss`, padded so the clock does not jump as it counts. */
@@ -56,8 +62,8 @@ function clock(ms: number): string {
 /**
  * Mensch ärgere dich nicht against the bot: roll, tap a token, race four of them
  * home. Every turn goes through the pure rules in `boardRules`, the bot is only
- * another caller of the same `legalMoves` and `applyMove`, and a finished game
- * is recorded and paid out exactly once.
+ * another caller of the same `legalMoves` and `applyMove`, and a game the child
+ * wins is recorded and paid out exactly once.
  */
 export default function BoardScreen() {
   const { t } = useTranslation();
@@ -73,6 +79,8 @@ export default function BoardScreen() {
   const latest = useRef<BoardState>(state);
   /** The one pending bot step, so a re-render cannot schedule a second. */
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The one pending hand-over of a roll nobody can use. */
+  const passTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished game pays out once, however many renders follow it. */
   const settled = useRef(false);
 
@@ -83,17 +91,30 @@ export default function BoardScreen() {
     }
   }, []);
 
+  const clearPassTimer = useCallback(() => {
+    if (passTimer.current !== null) {
+      clearTimeout(passTimer.current);
+      passTimer.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     latest.current = state;
   }, [state]);
 
-  /** One applied move: the board, the move it cost and the click. */
-  const commit = (current: BoardState, next: BoardState) => {
+  /**
+   * One applied move: the board, the click and, when the child is the one
+   * moving, the move it cost. The bot's own moves are not the child's score, so
+   * they leave the counter alone.
+   */
+  const commit = (current: BoardState, next: BoardState, counts: boolean) => {
     if (next === current) {
       return;
     }
     setState(next);
-    setMoves((count) => count + 1);
+    if (counts) {
+      setMoves((count) => count + 1);
+    }
     tap();
   };
 
@@ -116,6 +137,7 @@ export default function BoardScreen() {
     commit(
       current,
       choice === null ? passed(current) : applyMove(current, choice),
+      false,
     );
   };
 
@@ -135,12 +157,38 @@ export default function BoardScreen() {
     }, BOT_DELAY_MS);
   }, [state]);
 
+  // A roll the player on turn cannot use is handed over from here, one beat
+  // after the face landed, so the child reads the number first. One timer at a
+  // time, and it only ever moves a board that still holds that same roll, so a
+  // re-render cannot hand the turn over twice.
+  useEffect(() => {
+    if (state.roll === null || state.winner !== null) {
+      return;
+    }
+    if (legalMoves(state).length > 0) {
+      return;
+    }
+    if (passTimer.current !== null) {
+      return;
+    }
+    const rolled = state;
+    passTimer.current = setTimeout(() => {
+      passTimer.current = null;
+      setState((current) =>
+        current.roll === rolled.roll && current.turn === rolled.turn
+          ? passed(current)
+          : current,
+      );
+    }, NO_MOVE_BEAT_MS);
+  }, [state]);
+
   // Leaving the screen drops a pending turn.
   useEffect(() => {
     return () => {
       clearBotTimer();
+      clearPassTimer();
     };
-  }, [clearBotTimer]);
+  }, [clearBotTimer, clearPassTimer]);
 
   // The clock runs until somebody wins.
   useEffect(() => {
@@ -151,16 +199,26 @@ export default function BoardScreen() {
     return () => clearInterval(timer);
   }, [state.winner]);
 
-  // One finished game: one recorded result, one payout, once.
+  // One finished game the child won: one recorded result, one payout, once. A
+  // bot win is not a result the child can beat, so it records nothing.
   useEffect(() => {
-    if (state.winner === null || settled.current) {
+    if (state.winner !== HUMAN || settled.current) {
       return;
     }
     settled.current = true;
     clearBotTimer();
+    clearPassTimer();
     const improved = record('board', { moves, timeMs: elapsed });
     awardGameXp(rewardFor(improved));
-  }, [state.winner, moves, elapsed, record, awardGameXp, clearBotTimer]);
+  }, [
+    state.winner,
+    moves,
+    elapsed,
+    record,
+    awardGameXp,
+    clearBotTimer,
+    clearPassTimer,
+  ]);
 
   const handleRoll = () => {
     if (state.turn !== HUMAN || state.winner !== null || state.roll !== null) {
@@ -173,11 +231,12 @@ export default function BoardScreen() {
     if (state.turn !== HUMAN || state.winner !== null) {
       return;
     }
-    commit(state, applyMove(state, { tokenId }));
+    commit(state, applyMove(state, { tokenId }), true);
   };
 
   const newGame = () => {
     clearBotTimer();
+    clearPassTimer();
     settled.current = false;
     setState(createBoard());
     setMoves(0);

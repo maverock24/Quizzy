@@ -52,6 +52,12 @@ const triggerHaptic = (kind: HapticKind) => {
 export function useFeedback() {
   const { audioEnabled } = useQuiz();
   const soundRef = useRef<Audio.Sound | null>(null);
+  /**
+   * True while the screen is mounted. A sound is created across an `await`, and
+   * the unmount cleanup can run inside that gap: without this the sound would
+   * start after the screen had gone and never be unloaded.
+   */
+  const mounted = useRef(true);
 
   const playSound = useCallback(
     async (kind: GameSound) => {
@@ -64,6 +70,13 @@ export function useFeedback() {
         }
 
         const { sound } = await Audio.Sound.createAsync(SOUND_FILES[kind]);
+        if (!mounted.current) {
+          // The screen went while the sound was loading: drop it.
+          sound.unloadAsync().catch(() => {
+            // Nothing holds it, so there is nothing to report.
+          });
+          return;
+        }
         soundRef.current = sound;
 
         sound.setOnPlaybackStatusUpdate((status) => {
@@ -89,7 +102,9 @@ export function useFeedback() {
   );
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       const sound = soundRef.current;
       soundRef.current = null;
       if (sound) {

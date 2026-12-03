@@ -3,9 +3,9 @@
  * sits in each slot, and the crop that piece needs.
  *
  * Pure like the rest of `services/games/`. Nothing here throws and nothing
- * writes its input: a silly size is clamped, an out-of-range swap is refused by
- * returning the same array, and a random source that never moves anything still
- * gets an order that is not already solved.
+ * writes its input: the board is one fixed size, an out-of-range swap is
+ * refused by returning the same array, and a random source that never moves
+ * anything still gets an order that is not already solved.
  */
 
 /** Tiles along one edge of the board. Three makes a nine-piece puzzle. */
@@ -13,9 +13,6 @@ export const PUZZLE_SIZE = 3;
 
 /** Tiles on one board. */
 export const TILE_COUNT = PUZZLE_SIZE * PUZZLE_SIZE;
-
-/** Biggest board a caller may ask for, so a silly size cannot deal thousands. */
-const MAX_PUZZLE_SIZE = 8;
 
 /** How often an identity order is retried before one is turned by hand. */
 const MAX_RESHUFFLES = 3;
@@ -35,13 +32,16 @@ export const PUZZLE_IMAGES: Record<string, number> = {
 };
 
 export interface PickImageOptions {
+  /**
+   * A picture to leave out, so a re-deal cannot hand back the one on screen.
+   * Ignored when it is not one of the pictures, or the only one there is.
+   */
+  exclude?: string;
   /** Random source in `[0, 1)`. Injected so a caller can seed it. */
   random?: () => number;
 }
 
 export interface ShuffleOptions {
-  /** Tiles along one edge. Clamped into `2..MAX_PUZZLE_SIZE`. */
-  size?: number;
   /** Random source in `[0, 1)`. Injected so a caller can seed it. */
   random?: () => number;
 }
@@ -60,21 +60,17 @@ function imageNames(): string[] {
 /**
  * One picture for a new play. A source that answers out of range still gets a
  * real picture rather than `undefined`, because the board cannot show nothing.
+ * An excluded picture is skipped, so a re-deal shows a different one.
  */
 export function pickImage({
+  exclude,
   random = Math.random,
 }: PickImageOptions = {}): string {
   const names = imageNames();
-  const index = Math.floor(random() * names.length);
-  return names[index] ?? names[0];
-}
-
-/** A size that cannot be dealt is the phone board; a huge one is capped. */
-function clampSize(size: number | undefined): number {
-  if (size === undefined || !Number.isFinite(size)) {
-    return PUZZLE_SIZE;
-  }
-  return Math.min(Math.max(Math.floor(size), 2), MAX_PUZZLE_SIZE);
+  const others = names.filter((name) => name !== exclude);
+  const pool = others.length > 0 ? others : names;
+  const index = Math.floor(random() * pool.length);
+  return pool[index] ?? pool[0];
 }
 
 /** The board before it is shuffled: slot 0 holds piece 0, and so on. */
@@ -109,17 +105,17 @@ function rotateOnce(order: number[]): number[] {
 
 /**
  * Deal one board as a slot-to-source permutation: `order[slot]` is the piece
- * of the picture that sits in that slot. A deal that lands in the solved order
+ * of the picture that sits in that slot. The board is `PUZZLE_SIZE` on a side,
+ * the one size `sourceForTile` bounds and divides by, so every slot it deals
+ * maps to a real piece of the picture. A deal that lands in the solved order
  * would open the puzzle finished, so it is reshuffled; a source that keeps
  * handing the identity back gets the board turned by one instead, so the deal
  * always terminates.
  */
 export function shuffledOrder({
-  size,
   random = Math.random,
 }: ShuffleOptions = {}): number[] {
-  const tileCount = clampSize(size) ** 2;
-  let order = shuffle(identityOrder(tileCount), random);
+  let order = shuffle(identityOrder(TILE_COUNT), random);
   for (let retry = 0; isIdentity(order); retry += 1) {
     order = retry < MAX_RESHUFFLES ? shuffle(order, random) : rotateOnce(order);
   }
