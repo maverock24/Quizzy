@@ -6,7 +6,11 @@
  * on a child's device and losing a stored best result is cheaper than a crash.
  */
 
-export type GameId = 'memory' | 'puzzle' | 'board';
+/**
+ * The games a result can be stored under. `board` is the id Dame's
+ * predecessor wrote; it is read for one more commit and then it goes.
+ */
+export type GameId = 'memory' | 'puzzle' | 'board' | 'dame';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
@@ -28,7 +32,12 @@ export interface GameOutcome {
 
 export type GamesProgress = Record<GameId, GameResult>;
 
-export const GAME_IDS: readonly GameId[] = ['memory', 'puzzle', 'board'];
+export const GAME_IDS: readonly GameId[] = [
+  'memory',
+  'puzzle',
+  'board',
+  'dame',
+];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
 
@@ -36,6 +45,7 @@ export const EMPTY_PROGRESS: GamesProgress = {
   memory: emptyResult(),
   puzzle: emptyResult(),
   board: emptyResult(),
+  dame: emptyResult(),
 };
 
 function emptyResult(): GameResult {
@@ -103,6 +113,9 @@ export function parseProgress(raw: string | null): GamesProgress {
     memory: readResult(stored?.memory),
     puzzle: readResult(stored?.puzzle),
     board: readResult(stored?.board),
+    // A stored board result is Dame's: the game was renamed, not dropped, so a
+    // child keeps the best they set under the old id.
+    dame: readResult(stored?.dame ?? stored?.board),
   };
 }
 

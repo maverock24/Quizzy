@@ -13,6 +13,8 @@ import {
   SPACING,
   TYPE,
 } from '@/components/games/theme';
+import BlackDisc from '@/assets/games/pieces/26ab.svg';
+import WhiteDisc from '@/assets/games/pieces/26aa.svg';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import {
@@ -22,10 +24,20 @@ import {
 } from '@/services/games/gameProgress';
 
 /** Every route here must exist as a `Stack.Screen` in this folder's layout. */
-type GameRoute = '/games/memory' | '/games/puzzle' | '/games/board';
+type GameRoute =
+  | '/games/memory'
+  | '/games/puzzle'
+  | '/games/board'
+  | '/games/dame';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
+
+/** Side of the two small discs in the Dame card's icon well. */
+const CARD_DISC = 22;
+
+/** The Dame card shows the two pieces side by side, as the board draws them. */
+const cardDiscs = { flexDirection: 'row', gap: 6 } as const;
 
 type GameEntry = {
   id: GameId;
@@ -63,6 +75,22 @@ const GAMES: GameEntry[] = [
     icon: <Text style={cardIcon}>🎲</Text>,
     accent: ACCENTS.board,
     route: '/games/board',
+  },
+  // Dame is the fourth card for one commit. The board game above is what it
+  // replaces, and the next slice deletes it rather than this one leaving a
+  // route with no way back to it.
+  {
+    id: 'dame',
+    titleKey: 'kids_game_dame_title',
+    descKey: 'kids_game_dame_desc',
+    icon: (
+      <View style={cardDiscs}>
+        <WhiteDisc width={CARD_DISC} height={CARD_DISC} />
+        <BlackDisc width={CARD_DISC} height={CARD_DISC} />
+      </View>
+    ),
+    accent: ACCENTS.dame,
+    route: '/games/dame',
   },
 ];
 

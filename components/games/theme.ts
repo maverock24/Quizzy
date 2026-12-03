@@ -19,6 +19,7 @@ export const ACCENTS = {
   memory: '#4FC3F7',
   puzzle: '#FFB74D',
   board: '#81C784',
+  dame: '#81C784',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */

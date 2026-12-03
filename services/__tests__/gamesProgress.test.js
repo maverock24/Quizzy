@@ -6,7 +6,7 @@ import {
   parseProgress,
 } from '../games/gameProgress';
 
-const GAME_IDS = ['memory', 'puzzle', 'board'];
+const GAME_IDS = ['memory', 'puzzle', 'board', 'dame'];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
 describe('EMPTY_PROGRESS', () => {
@@ -30,6 +30,24 @@ describe('parseProgress', () => {
     expect(parsed.memory).toEqual({ bestMoves: 14, stars: 2, plays: 3 });
     expect(parsed.puzzle).toEqual(EMPTY_RESULT);
     expect(parsed.board).toEqual(EMPTY_RESULT);
+    expect(parsed.dame).toEqual(EMPTY_RESULT);
+  });
+
+  it('parseProgress migrates a stored board result into dame', () => {
+    const parsed = parseProgress(
+      JSON.stringify({ board: { bestMoves: 21, stars: 1, plays: 4 } }),
+    );
+    expect(parsed.dame).toEqual({ bestMoves: 21, stars: 1, plays: 4 });
+  });
+
+  it('parseProgress keeps a stored dame result and does not let board overwrite it', () => {
+    const parsed = parseProgress(
+      JSON.stringify({
+        board: { bestMoves: 40, stars: 0, plays: 9 },
+        dame: { bestMoves: 18, stars: 1, plays: 2 },
+      }),
+    );
+    expect(parsed.dame).toEqual({ bestMoves: 18, stars: 1, plays: 2 });
   });
 
   it("parseProgress('not json at all') returns the empty shape and does not throw", () => {
