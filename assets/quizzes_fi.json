@@ -9554,5 +9554,1091 @@
       }
     ],
     "category": "🎭 Viihde & Kulttuuri"
+  },
+  {
+    "name": "Rantaretki: vesi ja rantaluonto",
+    "questions": [
+      {
+        "question": "Mistä kasvit saavat tarvitsemansa veden?",
+        "answers": [
+          {
+            "answer": "Kukkien terälehtien kautta"
+          },
+          {
+            "answer": "Ilmasta lehtien avulla"
+          },
+          {
+            "answer": "Maasta juurien avulla"
+          },
+          {
+            "answer": "Auringonvalosta"
+          }
+        ],
+        "answer": "Maasta juurien avulla"
+      },
+      {
+        "question": "Kuinka paljon vettä on noin 40 kg painavassa ihmisessä?",
+        "answers": [
+          {
+            "answer": "Noin 5 kg"
+          },
+          {
+            "answer": "Noin 10 kg"
+          },
+          {
+            "answer": "Noin 40 kg"
+          },
+          {
+            "answer": "Noin 25 kg"
+          }
+        ],
+        "answer": "Noin 25 kg"
+      },
+      {
+        "question": "Miksi merivettä ei voi juoda?",
+        "answers": [
+          {
+            "answer": "Se on liian kylmää"
+          },
+          {
+            "answer": "Se on suolaista"
+          },
+          {
+            "answer": "Siinä on liikaa happea"
+          },
+          {
+            "answer": "Se on liian makeaa"
+          }
+        ],
+        "answer": "Se on suolaista"
+      },
+      {
+        "question": "Voiko kasveja kastella merivedellä?",
+        "answers": [
+          {
+            "answer": "Ei, koska merivesi on liian lämmintä"
+          },
+          {
+            "answer": "Kyllä, mutta vain kesällä"
+          },
+          {
+            "answer": "Ei, koska merivesi on suolaista"
+          },
+          {
+            "answer": "Kyllä, se on kasveille parasta vettä"
+          }
+        ],
+        "answer": "Ei, koska merivesi on suolaista"
+      },
+      {
+        "question": "Miten pohjavesi syntyy?",
+        "answers": [
+          {
+            "answer": "Järvivesi jäätyy talvella maan alle"
+          },
+          {
+            "answer": "Sadevesi imeytyy maakerrosten läpi syvälle maahan ja puhdistuu"
+          },
+          {
+            "answer": "Merivesi valuu maan alle"
+          },
+          {
+            "answer": "Vesilaitos pumppaa vettä maan alle"
+          }
+        ],
+        "answer": "Sadevesi imeytyy maakerrosten läpi syvälle maahan ja puhdistuu"
+      },
+      {
+        "question": "Millaista vettä on järvien ja jokien vesi?",
+        "answers": [
+          {
+            "answer": "Merivettä"
+          },
+          {
+            "answer": "Jätevettä"
+          },
+          {
+            "answer": "Pintavettä"
+          },
+          {
+            "answer": "Pohjavettä"
+          }
+        ],
+        "answer": "Pintavettä"
+      },
+      {
+        "question": "Missä järvien ja jokien vesi puhdistetaan juomavedeksi?",
+        "answers": [
+          {
+            "answer": "Jätevedenpuhdistamolla"
+          },
+          {
+            "answer": "Pellolla"
+          },
+          {
+            "answer": "Kaivoksella"
+          },
+          {
+            "answer": "Vesilaitoksella"
+          }
+        ],
+        "answer": "Vesilaitoksella"
+      },
+      {
+        "question": "Joel painaa 30 kg. Kuinka paljon Joelissa on vettä? (Jaa paino viidellä ja kerro kolmella.)",
+        "answers": [
+          {
+            "answer": "25 kg"
+          },
+          {
+            "answer": "18 kg"
+          },
+          {
+            "answer": "6 kg"
+          },
+          {
+            "answer": "10 kg"
+          }
+        ],
+        "answer": "18 kg"
+      },
+      {
+        "question": "Mitä ihmiset käyttävät juomavetenä?",
+        "answers": [
+          {
+            "answer": "Merivettä sellaisenaan"
+          },
+          {
+            "answer": "Puhdistamatonta järvivettä"
+          },
+          {
+            "answer": "Pohjavettä tai puhdistettua järvien ja jokien vettä"
+          },
+          {
+            "answer": "Sadevettä suoraan katolta"
+          }
+        ],
+        "answer": "Pohjavettä tai puhdistettua järvien ja jokien vettä"
+      },
+      {
+        "question": "Miten rannalle kannattaa pukeutua?",
+        "answers": [
+          {
+            "answer": "Shortseihin ja sandaaleihin"
+          },
+          {
+            "answer": "Mahdollisimman ohuisiin vaatteisiin"
+          },
+          {
+            "answer": "Juhlavaatteisiin"
+          },
+          {
+            "answer": "Lämpimästi, tuulta ja sadetta pitäviin vaatteisiin"
+          }
+        ],
+        "answer": "Lämpimästi, tuulta ja sadetta pitäviin vaatteisiin"
+      },
+      {
+        "question": "Mikä apuväline on erityisen hyödyllinen hyönteisten ja hämähäkkien tutkimisessa?",
+        "answers": [
+          {
+            "answer": "Kumisaappaat"
+          },
+          {
+            "answer": "Luuppi"
+          },
+          {
+            "answer": "Mittanauha"
+          },
+          {
+            "answer": "Lämpömittari"
+          }
+        ],
+        "answer": "Luuppi"
+      },
+      {
+        "question": "Mihin läpinäkyvää mukia voi käyttää rantaretkellä?",
+        "answers": [
+          {
+            "answer": "Lintujen kuunteluun"
+          },
+          {
+            "answer": "Lämpötilan mittaamiseen"
+          },
+          {
+            "answer": "Kasvien pituuden mittaamiseen"
+          },
+          {
+            "answer": "Veden värin tutkimiseen"
+          }
+        ],
+        "answer": "Veden värin tutkimiseen"
+      },
+      {
+        "question": "Mitä aistia EI saa käyttää kasvien tutkimisessa?",
+        "answers": [
+          {
+            "answer": "Hajuaistia"
+          },
+          {
+            "answer": "Kuuloaistia"
+          },
+          {
+            "answer": "Makuaistia"
+          },
+          {
+            "answer": "Näköaistia"
+          }
+        ],
+        "answer": "Makuaistia"
+      },
+      {
+        "question": "Miksi kasveja ei saa maistaa?",
+        "answers": [
+          {
+            "answer": "Ne maistuvat aina pahalta"
+          },
+          {
+            "answer": "Se on kiellettyä vain talvella"
+          },
+          {
+            "answer": "Ne voivat olla myrkyllisiä"
+          },
+          {
+            "answer": "Kasvit kuolevat siitä"
+          }
+        ],
+        "answer": "Ne voivat olla myrkyllisiä"
+      },
+      {
+        "question": "Mikä seuraavista EI ole kasvin tuntomerkki?",
+        "answers": [
+          {
+            "answer": "Lehden muoto"
+          },
+          {
+            "answer": "Kasvin koko"
+          },
+          {
+            "answer": "Kukan väri"
+          },
+          {
+            "answer": "Kasvin hinta"
+          }
+        ],
+        "answer": "Kasvin hinta"
+      },
+      {
+        "question": "Mitkä puut kasvavat rannalla?",
+        "answers": [
+          {
+            "answer": "Paju ja tervaleppä"
+          },
+          {
+            "answer": "Kuusi ja mänty"
+          },
+          {
+            "answer": "Omenapuu ja kirsikka"
+          },
+          {
+            "answer": "Palmu ja tammi"
+          }
+        ],
+        "answer": "Paju ja tervaleppä"
+      },
+      {
+        "question": "Missä järviruoko kasvaa?",
+        "answers": [
+          {
+            "answer": "Matalassa rantavedessä"
+          },
+          {
+            "answer": "Meren pohjassa"
+          },
+          {
+            "answer": "Syvällä keskellä järveä"
+          },
+          {
+            "answer": "Kuivalla kangasmetsässä"
+          }
+        ],
+        "answer": "Matalassa rantavedessä"
+      },
+      {
+        "question": "Mikä on ruovikko?",
+        "answers": [
+          {
+            "answer": "Pieni vesilaitos"
+          },
+          {
+            "answer": "Paikka, jossa kasvaa paljon järviruokoa"
+          },
+          {
+            "answer": "Kalan pesä"
+          },
+          {
+            "answer": "Lintujen muuttoparvi"
+          }
+        ],
+        "answer": "Paikka, jossa kasvaa paljon järviruokoa"
+      },
+      {
+        "question": "Minkä kasvin tunnistaa suurista, pyöreistä, veden pinnalla kelluvista lehdistä?",
+        "answers": [
+          {
+            "answer": "Tervalepän"
+          },
+          {
+            "answer": "Lumpeen"
+          },
+          {
+            "answer": "Pajun"
+          },
+          {
+            "answer": "Järviruo'on"
+          }
+        ],
+        "answer": "Lumpeen"
+      },
+      {
+        "question": "Missä lumpeen juuret ovat?",
+        "answers": [
+          {
+            "answer": "Ilmassa veden yläpuolella"
+          },
+          {
+            "answer": "Kelluvat vapaasti pinnalla"
+          },
+          {
+            "answer": "Rantapuun rungossa"
+          },
+          {
+            "answer": "Pohjamudassa"
+          }
+        ],
+        "answer": "Pohjamudassa"
+      },
+      {
+        "question": "Mikä kasvi kasvaa kokonaan veden alla?",
+        "answers": [
+          {
+            "answer": "Ahvenvita"
+          },
+          {
+            "answer": "Tervaleppä"
+          },
+          {
+            "answer": "Lumme"
+          },
+          {
+            "answer": "Paju"
+          }
+        ],
+        "answer": "Ahvenvita"
+      },
+      {
+        "question": "Miksi ahvenvita ei tarvitse jäykkää vartta?",
+        "answers": [
+          {
+            "answer": "Se nojaa rantapuihin"
+          },
+          {
+            "answer": "Vesi kannattelee sitä"
+          },
+          {
+            "answer": "Sen juuret pitävät sen pystyssä"
+          },
+          {
+            "answer": "Se kasvaa vain talvella jään alla"
+          }
+        ],
+        "answer": "Vesi kannattelee sitä"
+      },
+      {
+        "question": "Kenelle ahvenvitikot ovat tärkeä suojapaikka?",
+        "answers": [
+          {
+            "answer": "Hylkeille poikimiseen"
+          },
+          {
+            "answer": "Joutsenille talvella"
+          },
+          {
+            "answer": "Majavalle pesäksi"
+          },
+          {
+            "answer": "Kalanpoikasille petokaloja vastaan"
+          }
+        ],
+        "answer": "Kalanpoikasille petokaloja vastaan"
+      },
+      {
+        "question": "Miksi kalan muoto sopii vedessä liikkumiseen?",
+        "answers": [
+          {
+            "answer": "Litteä muoto auttaa kävelemään pohjassa"
+          },
+          {
+            "answer": "Pitkä ja kapea muoto helpottaa uimista"
+          },
+          {
+            "answer": "Muodolla ei ole merkitystä"
+          },
+          {
+            "answer": "Pyöreä muoto pitää kalan pinnalla"
+          }
+        ],
+        "answer": "Pitkä ja kapea muoto helpottaa uimista"
+      },
+      {
+        "question": "Millä kala uii ja ohjaa liikkeitään?",
+        "answers": [
+          {
+            "answer": "Kiduksilla"
+          },
+          {
+            "answer": "Evillä"
+          },
+          {
+            "answer": "Suomuilla"
+          },
+          {
+            "answer": "Uimarakolla"
+          }
+        ],
+        "answer": "Evillä"
+      },
+      {
+        "question": "Mikä suojaa kalan ihoa?",
+        "answers": [
+          {
+            "answer": "Kova kuori"
+          },
+          {
+            "answer": "Höyhenet"
+          },
+          {
+            "answer": "Karvat"
+          },
+          {
+            "answer": "Suomut ja lima"
+          }
+        ],
+        "answer": "Suomut ja lima"
+      },
+      {
+        "question": "Millä kala hengittää?",
+        "answers": [
+          {
+            "answer": "Kiduksilla"
+          },
+          {
+            "answer": "Keuhkoilla"
+          },
+          {
+            "answer": "Uimarakolla"
+          },
+          {
+            "answer": "Evillä"
+          }
+        ],
+        "answer": "Kiduksilla"
+      },
+      {
+        "question": "Mistä kala saa happea?",
+        "answers": [
+          {
+            "answer": "Veteen liuenneesta hapesta"
+          },
+          {
+            "answer": "Haukkaamalla ilmaa pinnalta"
+          },
+          {
+            "answer": "Ruoastaan"
+          },
+          {
+            "answer": "Pohjamudasta"
+          }
+        ],
+        "answer": "Veteen liuenneesta hapesta"
+      },
+      {
+        "question": "Miksi kalat eivät voi elää kuivalla maalla?",
+        "answers": [
+          {
+            "answer": "Kalat eivät pidä auringosta"
+          },
+          {
+            "answer": "Kaloilla ei ole silmiä"
+          },
+          {
+            "answer": "Kalojen evät jäätyvät"
+          },
+          {
+            "answer": "Kidukset eivät saa happea ilmasta"
+          }
+        ],
+        "answer": "Kidukset eivät saa happea ilmasta"
+      },
+      {
+        "question": "Missä kalan silmät yleensä ovat?",
+        "answers": [
+          {
+            "answer": "Pään päällä"
+          },
+          {
+            "answer": "Pään sivuilla"
+          },
+          {
+            "answer": "Pyrstön lähellä"
+          },
+          {
+            "answer": "Vatsan alla"
+          }
+        ],
+        "answer": "Pään sivuilla"
+      },
+      {
+        "question": "Millä kala aistii veden liikkeet?",
+        "answers": [
+          {
+            "answer": "Evillä"
+          },
+          {
+            "answer": "Uimarakolla"
+          },
+          {
+            "answer": "Suomuilla"
+          },
+          {
+            "answer": "Kylkiviivalla"
+          }
+        ],
+        "answer": "Kylkiviivalla"
+      },
+      {
+        "question": "Mikä on uimarakon tehtävä?",
+        "answers": [
+          {
+            "answer": "Sillä kala säätelee, kuinka syvällä se ui"
+          },
+          {
+            "answer": "Se pumppaa verta"
+          },
+          {
+            "answer": "Se sulattaa ruokaa"
+          },
+          {
+            "answer": "Sillä kala hengittää"
+          }
+        ],
+        "answer": "Sillä kala säätelee, kuinka syvällä se ui"
+      },
+      {
+        "question": "Mitä nimitystä käytetään kalojen lisääntymisestä?",
+        "answers": [
+          {
+            "answer": "Muutto"
+          },
+          {
+            "answer": "Pesintä"
+          },
+          {
+            "answer": "Kutu"
+          },
+          {
+            "answer": "Talvehtiminen"
+          }
+        ],
+        "answer": "Kutu"
+      },
+      {
+        "question": "Mitä naaraskala laskee kudun aikana?",
+        "answers": [
+          {
+            "answer": "Maitia"
+          },
+          {
+            "answer": "Munia pesään puuhun"
+          },
+          {
+            "answer": "Mätimunia"
+          },
+          {
+            "answer": "Eläviä poikasia"
+          }
+        ],
+        "answer": "Mätimunia"
+      },
+      {
+        "question": "Mitä kalaa pyydetään Suomessa enemmän kuin muita kaloja yhteensä?",
+        "answers": [
+          {
+            "answer": "Muikkua"
+          },
+          {
+            "answer": "Siikaa"
+          },
+          {
+            "answer": "Silakkaa"
+          },
+          {
+            "answer": "Madetta"
+          }
+        ],
+        "answer": "Silakkaa"
+      },
+      {
+        "question": "Missä silakka elää?",
+        "answers": [
+          {
+            "answer": "Vuoristopuroissa"
+          },
+          {
+            "answer": "Pienissä metsälammissa"
+          },
+          {
+            "answer": "Itämeressä"
+          },
+          {
+            "answer": "Lapin soilla"
+          }
+        ],
+        "answer": "Itämeressä"
+      },
+      {
+        "question": "Minkä kalan sukulainen muikku on?",
+        "answers": [
+          {
+            "answer": "Lohen"
+          },
+          {
+            "answer": "Ahvenen"
+          },
+          {
+            "answer": "Hauen"
+          },
+          {
+            "answer": "Hain"
+          }
+        ],
+        "answer": "Lohen"
+      },
+      {
+        "question": "Mistä lohikalan tunnistaa?",
+        "answers": [
+          {
+            "answer": "Punaisista silmistä"
+          },
+          {
+            "answer": "Pitkistä viiksistä"
+          },
+          {
+            "answer": "Pitkästä nokasta"
+          },
+          {
+            "answer": "Pienestä rasvaevästä selkäevän ja pyrstön välissä"
+          }
+        ],
+        "answer": "Pienestä rasvaevästä selkäevän ja pyrstön välissä"
+      },
+      {
+        "question": "Mikä kala liikkuu yleensä yöllä ja löytää saaliinsa leuan alla olevan viiksisäikeen avulla?",
+        "answers": [
+          {
+            "answer": "Made"
+          },
+          {
+            "answer": "Silakka"
+          },
+          {
+            "answer": "Muikku"
+          },
+          {
+            "answer": "Siika"
+          }
+        ],
+        "answer": "Made"
+      },
+      {
+        "question": "Mikä vesilintu EI sukella kokonaan veden alle?",
+        "answers": [
+          {
+            "answer": "Sinisorsa"
+          },
+          {
+            "answer": "Telkkä"
+          },
+          {
+            "answer": "Kaikki vesilinnut sukeltavat kokonaan"
+          },
+          {
+            "answer": "Silkkiuikku"
+          }
+        ],
+        "answer": "Sinisorsa"
+      },
+      {
+        "question": "Mitä silkkiuikku pyydystää sukeltamalla?",
+        "answers": [
+          {
+            "answer": "Kaloja"
+          },
+          {
+            "answer": "Puiden siemeniä"
+          },
+          {
+            "answer": "Marjoja"
+          },
+          {
+            "answer": "Ruohoa rannalta"
+          }
+        ],
+        "answer": "Kaloja"
+      },
+      {
+        "question": "Mikä lintu ei ole vesilintu, mutta pyydystää kaloja syöksymällä ilmasta veteen?",
+        "answers": [
+          {
+            "answer": "Laulujoutsen"
+          },
+          {
+            "answer": "Telkkä"
+          },
+          {
+            "answer": "Kalasääski"
+          },
+          {
+            "answer": "Sinisorsa"
+          }
+        ],
+        "answer": "Kalasääski"
+      },
+      {
+        "question": "Mistä laulujoutsen on saanut nimensä?",
+        "answers": [
+          {
+            "answer": "Se matkii muiden lintujen laulua"
+          },
+          {
+            "answer": "Sen höyhenet kilisevät lentäessä"
+          },
+          {
+            "answer": "Muuttomatkalla päästämistään torvimaisista törähdyksistä"
+          },
+          {
+            "answer": "Se laulaa joka yö pesässään"
+          }
+        ],
+        "answer": "Muuttomatkalla päästämistään torvimaisista törähdyksistä"
+      },
+      {
+        "question": "Mikä lintu kuljettaa poikasia selässään?",
+        "answers": [
+          {
+            "answer": "Kalasääski"
+          },
+          {
+            "answer": "Harmaalokki"
+          },
+          {
+            "answer": "Silkkiuikku"
+          },
+          {
+            "answer": "Telkkä"
+          }
+        ],
+        "answer": "Silkkiuikku"
+      },
+      {
+        "question": "Mitä telkän poikaset tekevät kuoriuduttuaan?",
+        "answers": [
+          {
+            "answer": "Pudottautuvat pesäpöntöstä maahan, ja emo johdattaa ne veteen"
+          },
+          {
+            "answer": "Lentävät heti etelään"
+          },
+          {
+            "answer": "Uivat pesästä suoraan mereen"
+          },
+          {
+            "answer": "Jäävät pönttöön koko kesäksi"
+          }
+        ],
+        "answer": "Pudottautuvat pesäpöntöstä maahan, ja emo johdattaa ne veteen"
+      },
+      {
+        "question": "Mikä on sinisorsakoiraan tuntomerkki?",
+        "answers": [
+          {
+            "answer": "Täysin valkoinen höyhenpuku"
+          },
+          {
+            "answer": "Punainen pää"
+          },
+          {
+            "answer": "Pitkä keltainen kaula"
+          },
+          {
+            "answer": "Kiiltävän vihreä pää"
+          }
+        ],
+        "answer": "Kiiltävän vihreä pää"
+      },
+      {
+        "question": "Miten nisäkkäät ruokkivat poikasiaan?",
+        "answers": [
+          {
+            "answer": "Imettävät niitä maidolla"
+          },
+          {
+            "answer": "Syöttävät niille mätiä"
+          },
+          {
+            "answer": "Ruokkivat niitä vesikasveilla pesässä"
+          },
+          {
+            "answer": "Poikaset syövät heti kaloja itse"
+          }
+        ],
+        "answer": "Imettävät niitä maidolla"
+      },
+      {
+        "question": "Miksi vedessä sukeltelevien nisäkkäiden täytyy käydä pinnalla?",
+        "answers": [
+          {
+            "answer": "Ne lämmittelevät auringossa"
+          },
+          {
+            "answer": "Ne hengittävät keuhkoilla"
+          },
+          {
+            "answer": "Niillä on kidukset"
+          },
+          {
+            "answer": "Ne syövät vain pinnalla"
+          }
+        ],
+        "answer": "Ne hengittävät keuhkoilla"
+      },
+      {
+        "question": "Miksi majavat rakentavat patoja?",
+        "answers": [
+          {
+            "answer": "Ne nostavat padoilla vedenpinnan korkeutta"
+          },
+          {
+            "answer": "Ne pyydystävät padoilla kaloja"
+          },
+          {
+            "answer": "Ne tekevät padoista ruokavaraston"
+          },
+          {
+            "answer": "Ne estävät ihmisiä tulemasta rantaan"
+          }
+        ],
+        "answer": "Ne nostavat padoilla vedenpinnan korkeutta"
+      },
+      {
+        "question": "Mikä eläin on iso myyrä, jonka tunneleiden suuaukot ovat yleensä veden alla?",
+        "answers": [
+          {
+            "answer": "Piisami"
+          },
+          {
+            "answer": "Majava"
+          },
+          {
+            "answer": "Saukko"
+          },
+          {
+            "answer": "Halli"
+          }
+        ],
+        "answer": "Piisami"
+      },
+      {
+        "question": "Mikä on harmaahylkeen toinen nimi?",
+        "answers": [
+          {
+            "answer": "Mursu"
+          },
+          {
+            "answer": "Saukko"
+          },
+          {
+            "answer": "Norppa"
+          },
+          {
+            "answer": "Halli"
+          }
+        ],
+        "answer": "Halli"
+      },
+      {
+        "question": "Mikä ihmisellä oleva osa puuttuu ravulta?",
+        "answers": [
+          {
+            "answer": "Silmät"
+          },
+          {
+            "answer": "Jalat"
+          },
+          {
+            "answer": "Suu"
+          },
+          {
+            "answer": "Selkäranka (sisäinen luuranko)"
+          }
+        ],
+        "answer": "Selkäranka (sisäinen luuranko)"
+      },
+      {
+        "question": "Mikä seuraavista on selkärangaton?",
+        "answers": [
+          {
+            "answer": "Saukko"
+          },
+          {
+            "answer": "Rapu"
+          },
+          {
+            "answer": "Sinisorsa"
+          },
+          {
+            "answer": "Hauki"
+          }
+        ],
+        "answer": "Rapu"
+      },
+      {
+        "question": "Missä sudenkorennon toukka elää?",
+        "answers": [
+          {
+            "answer": "Muurahaispesässä"
+          },
+          {
+            "answer": "Lintujen pesissä"
+          },
+          {
+            "answer": "Puun kuoren alla"
+          },
+          {
+            "answer": "Vedessä"
+          }
+        ],
+        "answer": "Vedessä"
+      },
+      {
+        "question": "Montako jalkaa rantahämähäkillä on?",
+        "answers": [
+          {
+            "answer": "Kuusi"
+          },
+          {
+            "answer": "Neljä"
+          },
+          {
+            "answer": "Kymmenen"
+          },
+          {
+            "answer": "Kahdeksan"
+          }
+        ],
+        "answer": "Kahdeksan"
+      },
+      {
+        "question": "Mitä rehevöityminen tarkoittaa?",
+        "answers": [
+          {
+            "answer": "Vesi muuttuu suolaiseksi"
+          },
+          {
+            "answer": "Kalat lisääntyvät kudulla"
+          },
+          {
+            "answer": "Järvi kuivuu kesällä"
+          },
+          {
+            "answer": "Vesistöön päässeet ravinteet saavat levät ja vesikasvit kasvamaan liikaa"
+          }
+        ],
+        "answer": "Vesistöön päässeet ravinteet saavat levät ja vesikasvit kasvamaan liikaa"
+      },
+      {
+        "question": "Miten peltojen lannoitteet päätyvät vesistöihin?",
+        "answers": [
+          {
+            "answer": "Kalat syövät ne pelloilla"
+          },
+          {
+            "answer": "Linnut kantavat niitä"
+          },
+          {
+            "answer": "Niitä ei koskaan päädy vesistöihin"
+          },
+          {
+            "answer": "Ne valuvat sateen jälkeen vesien mukana jokiin, järviin ja meriin"
+          }
+        ],
+        "answer": "Ne valuvat sateen jälkeen vesien mukana jokiin, järviin ja meriin"
+      },
+      {
+        "question": "Miksi sinilevät ovat ongelma?",
+        "answers": [
+          {
+            "answer": "Ne voivat olla myrkyllisiä, eikä sinilevävedessä voi uida"
+          },
+          {
+            "answer": "Ne jäädyttävät järven"
+          },
+          {
+            "answer": "Ne syövät kaloja"
+          },
+          {
+            "answer": "Ne tekevät vedestä suolaista"
+          }
+        ],
+        "answer": "Ne voivat olla myrkyllisiä, eikä sinilevävedessä voi uida"
+      },
+      {
+        "question": "Missä kotien jätevedet puhdistetaan?",
+        "answers": [
+          {
+            "answer": "Jätevedenpuhdistamolla"
+          },
+          {
+            "answer": "Vesilaitoksella"
+          },
+          {
+            "answer": "Pellolla"
+          },
+          {
+            "answer": "Kaivoksella"
+          }
+        ],
+        "answer": "Jätevedenpuhdistamolla"
+      },
+      {
+        "question": "Miksi lämmintä vettä kannattaa säästää erityisesti?",
+        "answers": [
+          {
+            "answer": "Lämmin vesi on suolaista"
+          },
+          {
+            "answer": "Lämmin vesi loppuu maailmasta ensin"
+          },
+          {
+            "answer": "Veden lämmittämiseen tarvitaan paljon energiaa"
+          },
+          {
+            "answer": "Lämmin vesi aiheuttaa sinilevää"
+          }
+        ],
+        "answer": "Veden lämmittämiseen tarvitaan paljon energiaa"
+      }
+    ],
+    "category": "🐾 Eläimet & Luonto"
   }
 ]
