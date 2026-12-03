@@ -18,17 +18,17 @@ export const TILE_COUNT = PUZZLE_SIZE * PUZZLE_SIZE;
 const MAX_RESHUFFLES = 3;
 
 /**
- * The kid-safe subset of `assets/images/quizzes/`, reached through a static
+ * The five photos under `assets/games/puzzle/`, reached through a static
  * `require` map because React Native only resolves compile-time paths
  * (`components/EssayReader.tsx:21-30`). The map only reads those files: nothing
  * in the games writes under `assets/`.
  */
 export const PUZZLE_IMAGES: Record<string, number> = {
-  kids: require('../../assets/images/quizzes/kids.png'),
-  nature: require('../../assets/images/quizzes/nature.png'),
-  space: require('../../assets/images/quizzes/space.png'),
-  geography: require('../../assets/images/quizzes/geography.png'),
-  entertainment: require('../../assets/images/quizzes/entertainment.png'),
+  'horse-running': require('../../assets/games/puzzle/horse-running.jpg'),
+  'horse-head': require('../../assets/games/puzzle/horse-head.jpg'),
+  'lake-dusk': require('../../assets/games/puzzle/lake-dusk.jpg'),
+  seceda: require('../../assets/games/puzzle/seceda.jpg'),
+  'mountain-lake': require('../../assets/games/puzzle/mountain-lake.jpg'),
 };
 
 export interface PickImageOptions {

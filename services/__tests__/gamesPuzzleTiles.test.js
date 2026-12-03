@@ -26,7 +26,13 @@ function seeded(seed) {
 const SOLVED = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 /** The five pictures the plan names, recomputed here so the map cannot lie. */
-const KNOWN_IMAGES = ['kids', 'nature', 'space', 'geography', 'entertainment'];
+const KNOWN_IMAGES = [
+  'horse-running',
+  'horse-head',
+  'lake-dusk',
+  'seceda',
+  'mountain-lake',
+];
 
 describe('shuffledOrder', () => {
   it('shuffledOrder() deals nine slots covering every piece once', () => {
