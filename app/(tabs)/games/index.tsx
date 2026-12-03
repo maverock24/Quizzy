@@ -4,6 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '@/components/games/GameCard';
+import {
+  ACCENTS,
+  CONTENT_BOTTOM_PADDING,
+  GAMES_GRADIENT,
+  SHELL_MAX_WIDTH,
+  SHELL_PADDING,
+  SPACING,
+  TYPE,
+} from '@/components/games/theme';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import {
@@ -15,13 +24,17 @@ import {
 /** Every route here must exist as a `Stack.Screen` in this folder's layout. */
 type GameRoute = '/games/memory' | '/games/puzzle' | '/games/board';
 
+/** The glyph in a card's icon well, sized to the well `GameCard` draws. */
+const cardIcon = TYPE.icon;
+
 type GameEntry = {
   id: GameId;
   /** Resolved inside the component: a `t()` at module scope would freeze the
    * language at import time. */
   titleKey: string;
   descKey: string;
-  icon: string;
+  /** A node, not a string: the well holds a glyph today and art later. */
+  icon: React.ReactNode;
   accent: string;
   route: GameRoute;
 };
@@ -31,24 +44,24 @@ const GAMES: GameEntry[] = [
     id: 'memory',
     titleKey: 'kids_game_memory_title',
     descKey: 'kids_game_memory_desc',
-    icon: '🃏',
-    accent: '#4FC3F7',
+    icon: <Text style={cardIcon}>🃏</Text>,
+    accent: ACCENTS.memory,
     route: '/games/memory',
   },
   {
     id: 'puzzle',
     titleKey: 'kids_game_puzzle_title',
     descKey: 'kids_game_puzzle_desc',
-    icon: '🧩',
-    accent: '#FFB74D',
+    icon: <Text style={cardIcon}>🧩</Text>,
+    accent: ACCENTS.puzzle,
     route: '/games/puzzle',
   },
   {
     id: 'board',
     titleKey: 'kids_game_board_title',
     descKey: 'kids_game_board_desc',
-    icon: '🎲',
-    accent: '#81C784',
+    icon: <Text style={cardIcon}>🎲</Text>,
+    accent: ACCENTS.board,
     route: '/games/board',
   },
 ];
@@ -72,10 +85,7 @@ export default function GamesHubScreen() {
 
   return (
     <View style={styles.outerContainer}>
-      <SafeAreaLinearGradient
-        colors={['rgb(63, 82, 108)', 'rgb(29, 40, 54)']}
-        style={styles.safeArea}
-      >
+      <SafeAreaLinearGradient colors={GAMES_GRADIENT} style={styles.safeArea}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -119,31 +129,30 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    maxWidth: 550,
+    maxWidth: SHELL_MAX_WIDTH,
     width: '100%',
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
-    // The tab bar is absolute and 70 px tall, so the last card must clear it.
-    paddingBottom: 90,
+    padding: SHELL_PADDING,
+    // The tab bar is absolute, so the last card must clear it.
+    paddingBottom: CONTENT_BOTTOM_PADDING,
   },
   header: {
     marginBottom: 28,
   },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: 'white',
+    ...TYPE.screen,
     marginBottom: 8,
   },
   headerSubtitle: {
-    fontSize: 15,
+    ...TYPE.plain,
+    // A step dimmer than `SECONDARY_TEXT`, as the hub has always printed it.
     color: 'rgba(255,255,255,0.6)',
   },
   cardList: {
-    gap: 12,
+    gap: SPACING.section,
   },
 });

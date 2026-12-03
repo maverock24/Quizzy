@@ -5,6 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Entrance } from '@/components/Entrance';
+import {
+  CONTENT_BOTTOM_PADDING,
+  GAMES_GRADIENT,
+  SHELL_MAX_WIDTH,
+  SHELL_PADDING,
+  TYPE,
+} from '@/components/games/theme';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 
 type GamesScreenShellProps = {
@@ -30,10 +37,7 @@ export function GamesScreenShell({
 
   return (
     <View style={styles.outerContainer}>
-      <SafeAreaLinearGradient
-        colors={['rgb(63, 82, 108)', 'rgb(29, 40, 54)']}
-        style={styles.safeArea}
-      >
+      <SafeAreaLinearGradient colors={GAMES_GRADIENT} style={styles.safeArea}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -66,16 +70,16 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    maxWidth: 550,
+    maxWidth: SHELL_MAX_WIDTH,
     width: '100%',
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
-    // The tab bar is absolute and 70 px tall, so the last row must clear it.
-    paddingBottom: 90,
+    padding: SHELL_PADDING,
+    // The tab bar is absolute, so the last row must clear it.
+    paddingBottom: CONTENT_BOTTOM_PADDING,
   },
   backRow: {
     flexDirection: 'row',
@@ -85,14 +89,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     marginBottom: 14,
   },
-  backLabel: {
-    fontSize: 15,
-    color: 'white',
-  },
+  backLabel: TYPE.plain,
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: 'white',
+    ...TYPE.subscreen,
     marginBottom: 20,
   },
 });

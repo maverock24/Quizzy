@@ -1,0 +1,106 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import {
+  RADIUS,
+  SPACING,
+  SURFACE,
+  TYPE,
+  withAlpha,
+} from '@/components/games/theme';
+
+/** One line of the panel: the best one is printed in the game's accent. */
+export type GameResultLine = {
+  text: string;
+  accent?: boolean;
+};
+
+type GameResultPanelProps = {
+  /** Already translated: resolving the keys is the caller's job. */
+  title: string;
+  /** The numbers the finished game earned, in the order they are read. */
+  lines: readonly GameResultLine[];
+  /** Already translated: the label on the one control here. */
+  actionLabel: string;
+  /** The game's accent, so its panel matches its hub card. */
+  accent: string;
+  /** Selected by the browser spec, which reads the same id per game. */
+  testID: string;
+  actionTestID: string;
+  onAction: () => void;
+};
+
+/**
+ * The panel a finished game leaves open: what happened, the child's best, and
+ * the one control that deals again. One component for all three games, so the
+ * only difference between them is the accent.
+ *
+ * The control names itself with a role and a label as well as its `testID`: it
+ * used to render as a plain `div` with no role at all.
+ */
+export function GameResultPanel({
+  title,
+  lines,
+  actionLabel,
+  accent,
+  testID,
+  actionTestID,
+  onAction,
+}: GameResultPanelProps) {
+  return (
+    <View
+      style={[styles.panel, { borderColor: withAlpha(accent, 0.4) }]}
+      testID={testID}
+    >
+      <Text style={styles.title}>{title}</Text>
+      {lines.map((line, index) => (
+        <Text
+          key={`${index}-${line.text}`}
+          style={line.accent ? [styles.best, { color: accent }] : styles.line}
+        >
+          {line.text}
+        </Text>
+      ))}
+      <Pressable
+        onPress={onAction}
+        style={[styles.action, { backgroundColor: withAlpha(accent, 0.2) }]}
+        accessibilityRole="button"
+        accessibilityLabel={actionLabel}
+        testID={actionTestID}
+      >
+        <Text style={styles.actionLabel}>{actionLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    marginTop: 22,
+    padding: SPACING.card,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    backgroundColor: SURFACE,
+  },
+  title: {
+    ...TYPE.result,
+    marginBottom: 8,
+  },
+  line: {
+    ...TYPE.resultLine,
+    marginBottom: 4,
+  },
+  best: {
+    ...TYPE.best,
+    marginBottom: 14,
+  },
+  action: {
+    alignSelf: 'flex-start',
+    paddingVertical: SPACING.buttonY,
+    paddingHorizontal: SPACING.buttonX,
+    borderRadius: RADIUS.chip,
+  },
+  actionLabel: TYPE.label,
+});
+
+export default GameResultPanel;

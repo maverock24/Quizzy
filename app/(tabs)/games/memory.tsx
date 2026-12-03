@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { GameResultPanel } from '@/components/games/GameResultPanel';
+import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import { MemoryTile } from '@/components/games/MemoryTile';
+import { ACCENTS } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
 import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
@@ -112,6 +115,17 @@ export default function MemoryScreen() {
 
   const bestMoves = progress.memory.bestMoves;
 
+  /** What the finished game earned, the best in the accent. */
+  const resultLines: GameResultLine[] = [
+    { text: `${t('kids_game_moves')}: ${moves}` },
+  ];
+  if (bestMoves !== undefined) {
+    resultLines.push({
+      text: t('kids_game_best_moves', { moves: bestMoves }),
+      accent: true,
+    });
+  }
+
   return (
     <GamesScreenShell title={t('kids_game_memory_title')} entranceBase={2}>
       <View style={styles.hud}>
@@ -147,24 +161,15 @@ export default function MemoryScreen() {
       </View>
 
       {finished ? (
-        <View style={styles.result} testID="memory-result">
-          <Text style={styles.resultTitle}>{t('kids_game_win')}</Text>
-          <Text style={styles.resultLine}>
-            {t('kids_game_moves')}: {moves}
-          </Text>
-          {bestMoves !== undefined ? (
-            <Text style={styles.resultBest}>
-              {t('kids_game_best_moves', { moves: bestMoves })}
-            </Text>
-          ) : null}
-          <Pressable
-            onPress={newGame}
-            style={styles.newGame}
-            testID="memory-new-game"
-          >
-            <Text style={styles.newGameLabel}>{t('kids_game_new_game')}</Text>
-          </Pressable>
-        </View>
+        <GameResultPanel
+          title={t('kids_game_win')}
+          lines={resultLines}
+          actionLabel={t('kids_game_new_game')}
+          accent={ACCENTS.memory}
+          testID="memory-result"
+          actionTestID="memory-new-game"
+          onAction={newGame}
+        />
       ) : null}
     </GamesScreenShell>
   );
@@ -187,42 +192,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-  },
-  result: {
-    marginTop: 22,
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(79,195,247,0.40)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  resultTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: 'white',
-    marginBottom: 8,
-  },
-  resultLine: {
-    fontSize: 15,
-    color: 'rgba(255,255,255,0.75)',
-    marginBottom: 4,
-  },
-  resultBest: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#4FC3F7',
-    marginBottom: 14,
-  },
-  newGame: {
-    alignSelf: 'flex-start',
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    backgroundColor: 'rgba(79,195,247,0.20)',
-  },
-  newGameLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: 'white',
   },
 });

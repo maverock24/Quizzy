@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import React, { useRef } from 'react';
+import React, { ReactNode, useRef } from 'react';
 import {
   Animated,
   Platform,
@@ -10,6 +10,14 @@ import {
 } from 'react-native';
 
 import { Entrance } from '@/components/Entrance';
+import {
+  RADIUS,
+  SECONDARY_TEXT,
+  SPACING,
+  SURFACE,
+  TYPE,
+  withAlpha,
+} from '@/components/games/theme';
 
 /**
  * One light tap, and only on a device that has haptics. The guard is
@@ -26,21 +34,13 @@ function tapFeedback() {
   }
 }
 
-/**
- * The accent at 25 % alpha for the card's border. The accents are six-digit
- * hex, so appending the alpha byte is the whole conversion.
- */
-function accentBorder(accent: string): string {
-  return `${accent}40`;
-}
-
 type GameCardProps = {
   /** Used for the `testID`, so the e2e spec can find this card. */
   id: string;
   title: string;
   description: string;
-  /** An emoji, rendered large inside the icon well. */
-  icon: string;
+  /** The game's mark, rendered large inside the icon well. */
+  icon: ReactNode;
   accent: string;
   /** The formatted personal best, once one exists. */
   best?: string;
@@ -91,14 +91,17 @@ export function GameCard({
         <Animated.View
           style={[
             styles.card,
-            { borderColor: accentBorder(accent) },
+            { borderColor: withAlpha(accent, 0.25) },
             { transform: [{ scale }] },
           ]}
         >
           <View
-            style={[styles.iconWell, { backgroundColor: accentBorder(accent) }]}
+            style={[
+              styles.iconWell,
+              { backgroundColor: withAlpha(accent, 0.25) },
+            ]}
           >
-            <Text style={styles.icon}>{icon}</Text>
+            {icon}
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>
@@ -118,36 +121,29 @@ export function GameCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
-    padding: 18,
+    backgroundColor: SURFACE,
+    borderRadius: RADIUS.card,
+    padding: SPACING.card,
     borderWidth: 1,
   },
   iconWell: {
     width: 56,
     height: 56,
-    borderRadius: 14,
+    borderRadius: RADIUS.icon,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
-  },
-  icon: {
-    fontSize: 28,
+    marginBottom: SPACING.hud,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: 'white',
+    ...TYPE.section,
     marginBottom: 6,
   },
   description: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.65)',
-    lineHeight: 20,
+    ...TYPE.body,
+    color: SECONDARY_TEXT,
   },
   best: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...TYPE.best,
     marginTop: 8,
   },
 });

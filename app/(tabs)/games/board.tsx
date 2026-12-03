@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BoardGrid } from '@/components/games/BoardGrid';
 import { DieButton } from '@/components/games/DieButton';
+import { GameResultPanel } from '@/components/games/GameResultPanel';
+import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
+import { ACCENTS } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
 import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
@@ -247,6 +250,12 @@ export default function BoardScreen() {
     state.turn === HUMAN ? legalMoves(state).map((move) => move.tokenId) : [];
   const winner = state.winner;
 
+  /** What the finished game earned: the moves, and the time it took. */
+  const resultLines: GameResultLine[] = [
+    { text: `${t('kids_game_moves')}: ${moves}` },
+    { text: `${t('kids_game_time')}: ${clock(elapsed)}` },
+  ];
+
   return (
     <GamesScreenShell title={t('kids_game_board_title')} entranceBase={2}>
       <Text style={styles.rules}>
@@ -293,24 +302,17 @@ export default function BoardScreen() {
       </View>
 
       {winner !== null ? (
-        <View style={styles.result} testID="board-result">
-          <Text style={styles.resultTitle}>
-            {winner === HUMAN ? t('kids_game_win') : t('kids_game_bot_wins')}
-          </Text>
-          <Text style={styles.resultLine}>
-            {t('kids_game_moves')}: {moves}
-          </Text>
-          <Text style={styles.resultLine}>
-            {t('kids_game_time')}: {clock(elapsed)}
-          </Text>
-          <Pressable
-            onPress={newGame}
-            style={styles.newGame}
-            testID="board-new-game"
-          >
-            <Text style={styles.newGameLabel}>{t('kids_game_new_game')}</Text>
-          </Pressable>
-        </View>
+        <GameResultPanel
+          title={
+            winner === HUMAN ? t('kids_game_win') : t('kids_game_bot_wins')
+          }
+          lines={resultLines}
+          actionLabel={t('kids_game_new_game')}
+          accent={ACCENTS.board}
+          testID="board-result"
+          actionTestID="board-new-game"
+          onAction={newGame}
+        />
       ) : null}
     </GamesScreenShell>
   );
@@ -333,7 +335,7 @@ const styles = StyleSheet.create({
   turn: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#81C784',
+    color: ACCENTS.board,
   },
   hudLabel: {
     fontSize: 13,
@@ -345,37 +347,5 @@ const styles = StyleSheet.create({
   rollRow: {
     marginTop: 18,
     alignItems: 'center',
-  },
-  result: {
-    marginTop: 22,
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(129,199,132,0.40)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  resultTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: 'white',
-    marginBottom: 8,
-  },
-  resultLine: {
-    fontSize: 15,
-    color: 'rgba(255,255,255,0.75)',
-    marginBottom: 4,
-  },
-  newGame: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    backgroundColor: 'rgba(129,199,132,0.20)',
-  },
-  newGameLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: 'white',
   },
 });

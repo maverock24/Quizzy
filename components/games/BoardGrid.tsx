@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { boardSideFor } from '@/components/games/theme';
 import {
   BoardState,
   GRID_CELLS,
@@ -20,12 +21,6 @@ import {
   boardGeometry,
   tokenPoint,
 } from '@/services/games/boardRules';
-
-/** What `GamesScreenShell` already leaves around its content. */
-const SHELL_PADDING = 20;
-
-/** The width the shell caps its content at. */
-const SHELL_MAX_WIDTH = 550;
 
 /** How much of a cell the drawn disc covers, inside the cell's press box. */
 const TOKEN_FILL = 0.42;
@@ -62,12 +57,6 @@ type DrawnCell = {
   point: Point;
   fill: string;
 };
-
-/** Side of the square board: the shell's content width, floored. */
-function boardSideFor(windowWidth: number): number {
-  const content = Math.min(windowWidth, SHELL_MAX_WIDTH) - SHELL_PADDING * 2;
-  return Math.max(Math.floor(content), 1);
-}
 
 /** The tint for an owned cell, or the neutral one for an empty quarter. */
 function tintFor(owner: PlayerId | null): string {
