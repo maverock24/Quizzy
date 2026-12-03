@@ -56,6 +56,14 @@ module.exports = {
       },
     },
     {
+      // Standalone Node scripts: CommonJS, no dependencies, not app code.
+      files: ['scripts/**'],
+      env: {
+        node: true,
+        commonjs: true,
+      },
+    },
+    {
       // Test files (jest globals)
       files: [
         '*.test.js',
