@@ -160,6 +160,15 @@ const styles = StyleSheet.create({
   },
   photo: {
     ...StyleSheet.absoluteFillObject,
+    // The width and height are load-bearing. React Native Web's `Image` puts the
+    // asset's own size into the style chain ahead of this one
+    // (`react-native-web/dist/exports/Image/index.js:273-276`), and an explicit
+    // width beats `left` plus `right` on an absolutely positioned box. Without
+    // these two lines the 512 px source renders inside the 82 px face and the
+    // child sees the top-left 16 percent of each photo. `resizeMode="cover"`
+    // then crops it square and centred.
+    width: '100%',
+    height: '100%',
   },
 });
 

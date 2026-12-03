@@ -21,9 +21,12 @@ const GAME_CARDS: GameCardCase[] = [
 
 /**
  * An onboarded English child, copied from `seedContext` in
- * `e2e/i18n-coverage.spec.ts`. Deleting `window.speechSynthesis` is the part
- * that matters: the voice loader re-renders the tree about once a second in
- * headless Chromium and hides screens behind the churn.
+ * `e2e/i18n-coverage.spec.ts`. The `speechSynthesis` stub is the part that
+ * matters: left alone, the voice loader re-renders the tree about once a second
+ * in headless Chromium and hides screens behind the churn. It is stubbed rather
+ * than deleted because `useReadAloud` guards on `'speechSynthesis' in window`
+ * and its `else` branch calls expo-speech's `Speech.stop()`, which throws on the
+ * web; deleting the property would break answering a question.
  */
 async function seedContext(browser: Browser): Promise<BrowserContext> {
   const context = await browser.newContext();
@@ -32,9 +35,57 @@ async function seedContext(browser: Browser): Promise<BrowserContext> {
     window.localStorage.setItem('onboardingCompleted', 'true');
     window.localStorage.setItem('userName', 'GamesUser');
     window.localStorage.setItem('language', 'en');
-    delete (window as unknown as { speechSynthesis?: unknown }).speechSynthesis;
+    window.speechSynthesis = {
+      cancel() {},
+      speak() {},
+      pause() {},
+      resume() {},
+      addEventListener() {},
+      removeEventListener() {},
+      getVoices: () => [],
+    } as unknown as SpeechSynthesis;
   });
   return context;
+}
+
+/**
+ * How far, in pixels, the photo on a card misses filling that card: the larger
+ * of the two edges. React Native Web sizes an `Image` from the asset unless the
+ * caller's style carries a width (`react-native-web/dist/exports/Image/
+ * index.js:273-276`), so a card whose photo is only `absoluteFillObject` draws
+ * its 512 px source inside an 82 px face and shows a corner of the animal. A
+ * card with no photo in it counts as infinite. The face draws a 1 px border, so
+ * the photo is expected to fill the card inset by that border.
+ */
+async function photoShortfall(page: Page, testId: string): Promise<number> {
+  return page.getByTestId(testId).evaluate((card) => {
+    const photo = card.querySelector<HTMLElement>('img');
+    if (!photo) {
+      return Number.POSITIVE_INFINITY;
+    }
+    let face: HTMLElement = photo;
+    while (face.parentElement && face.parentElement !== card) {
+      face = face.parentElement;
+    }
+    const border = getComputedStyle(face);
+    const width = (side: string) => parseFloat(border.getPropertyValue(side));
+    const cardBox = card.getBoundingClientRect();
+    const photoBox = photo.getBoundingClientRect();
+    return Math.max(
+      Math.abs(
+        photoBox.width -
+          (cardBox.width -
+            width('border-left-width') -
+            width('border-right-width')),
+      ),
+      Math.abs(
+        photoBox.height -
+          (cardBox.height -
+            width('border-top-width') -
+            width('border-bottom-width')),
+      ),
+    );
+  });
 }
 
 /**
@@ -187,6 +238,14 @@ test.describe('games', () => {
 
     // Two different tiles, matched or not: the count is one per flip either way.
     await page.getByTestId('memory-tile-0').click({ force: true });
+
+    // The photo on a turned card has to fill the card, not sit at its 512 px
+    // source size clipped by the face: a corner of the animal is not the
+    // animal. One pixel of rounding allowance on top of the face's border.
+    await expect
+      .poll(() => photoShortfall(page, 'memory-tile-0'))
+      .toBeLessThanOrEqual(1);
+
     await page.getByTestId('memory-tile-1').click({ force: true });
 
     await expect.poll(() => counterOf(page, 'memory-moves')).toBe(2);
