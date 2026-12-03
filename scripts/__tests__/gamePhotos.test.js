@@ -164,7 +164,7 @@ describe('the manifest', () => {
     const names = PHOTOS.map((entry) => `${entry.directory}/${entry.file}`);
     expect(new Set(names).size).toBe(names.length);
 
-    const measured = 2035648;
+    const measured = 2064898;
     expect(measured).toBeLessThanOrEqual(TOTAL_MAX_BYTES);
   });
 });

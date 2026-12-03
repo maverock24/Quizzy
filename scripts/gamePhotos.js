@@ -25,7 +25,7 @@ const PUZZLE_PARAMS = '?w=1200&h=1200&fit=crop&crop=entropy&q=80&fm=jpg';
 const MEMORY_MAX_BYTES = 80 * 1024;
 /** 500 KB: the same ceiling logic for the five big squares. */
 const PUZZLE_MAX_BYTES = 500 * 1024;
-/** 2.1 MB for the whole set. Measured set: 2,035,648 bytes. */
+/** 2.1 MB for the whole set. Measured set: 2,064,898 bytes. */
 const TOTAL_MAX_BYTES = Math.floor(2.1 * 1024 * 1024);
 
 const LICENCE = 'Unsplash License';
@@ -139,6 +139,9 @@ const PUZZLE_PHOTOS = [
     pageUrl:
       'https://unsplash.com/photos/landscape-photography-of-lake-and-mountain-73F4pKoUkM0',
     cdnUrl: 'https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5',
+    // Its source is 3:2, so a square crop spans the full height and only a focal-point zoom lifts the plain sky out of the top row.
+    params:
+      '?w=1200&h=1200&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.72&fp-z=1.8&q=80&fm=jpg',
   },
   {
     file: 'seceda.jpg',
@@ -164,7 +167,7 @@ function expand(photos, directory, params, size, maxBytes) {
   return photos.map((photo) => ({
     ...photo,
     directory,
-    params,
+    params: photo.params ?? params,
     width: size,
     height: size,
     maxBytes,
