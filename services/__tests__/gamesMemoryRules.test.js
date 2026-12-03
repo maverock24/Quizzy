@@ -7,7 +7,7 @@ import { canFlip, isBoardSolved, isMatch } from '../games/memoryRules';
 const CARDS = Array.from({ length: 16 }, (_, index) => ({
   id: `pair-${Math.floor(index / 2)}-${index % 2}`,
   pairId: `pair-${Math.floor(index / 2)}`,
-  label: `word-${index}`,
+  subject: `photo-${index}`,
 }));
 
 const ALL = CARDS.map((_, index) => index);

@@ -16,14 +16,6 @@ const essaysEn = require('../assets/essays_en.json');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const glossary = require('../assets/glossary.json');
 
-type Pair = { a: string; b: string };
-
-/** Topic name to the pairs a child can be dealt from it. */
-const gamePairs = require('../assets/games_pairs_en.json') as Record<
-  string,
-  Pair[]
->;
-
 type Locale = Record<string, string>;
 const LOCALES: Record<string, Locale> = { en, de, fi };
 const QUIZ_DATA: Record<string, unknown[]> = {
@@ -56,22 +48,7 @@ const INTENTIONAL_IDENTIFIERS = [
   /app\/modal\.tsx/g,
 ];
 
-/**
- * Both words of every curated pair. The memory board shows them on a German or
- * Finnish screen, so they are content and have to be stripped like quiz text.
- * Only the words: the topic keys are never rendered.
- */
-function pairWords(): string[] {
-  const words: string[] = [];
-  for (const pairs of Object.values(gamePairs)) {
-    for (const pair of pairs) {
-      words.push(pair.a, pair.b);
-    }
-  }
-  return words;
-}
-
-/** Every string in the quiz, essay, glossary and pair data, longest first. */
+/** Every string in the quiz, essay and glossary data, longest first. */
 function contentStrings(language: 'de' | 'fi'): string[] {
   const parts: string[] = [];
   const walk = (value: unknown) => {
@@ -90,7 +67,6 @@ function contentStrings(language: 'de' | 'fi'): string[] {
   walk(QUIZ_DATA[language]);
   walk(essaysEn);
   walk(glossary);
-  parts.push(...pairWords());
   // Longest first, so a title is removed before a word inside it.
   return [...new Set(parts)]
     .filter((p) => p.length > 2)

@@ -5,9 +5,21 @@ import {
 } from '../games/memoryDeck';
 
 /**
- * A small deterministic generator, the same shape the pair-source test uses.
- * A linear congruential step keeps it to one line and the same seed always
- * deals the same board.
+ * Eight invented photos, so a case can deal a board without reading the
+ * bundled content. The deck only carries `subject` and `image`, so a stand-in
+ * handle is as good as a `require` to it.
+ */
+function photosOf(count = MEMORY_PAIR_COUNT) {
+  return Array.from({ length: count }, (_unused, index) => ({
+    subject: `photo-${index}`,
+    image: index,
+  }));
+}
+
+/**
+ * A small deterministic generator, the same shape the puzzle test uses. A linear
+ * congruential step keeps it to one line and the same seed always deals the
+ * same board.
  */
 function seeded(seed) {
   let state = seed >>> 0;
@@ -32,7 +44,7 @@ function isPairedOrder(cards) {
 }
 
 describe('buildDeck', () => {
-  it('buildDeck() returns 16 cards, two for each of eight pairs', () => {
+  it('buildDeck() deals sixteen cards from eight photos', () => {
     const deck = buildDeck();
 
     expect(CARDS_PER_BOARD).toBe(16);
@@ -41,6 +53,12 @@ describe('buildDeck', () => {
     expect(new Set(deck.map((card) => card.pairId)).size).toBe(
       MEMORY_PAIR_COUNT,
     );
+    for (const card of deck) {
+      // The asset transformer decides what a `require` handle is, so the deck
+      // only promises that one is there.
+      expect(card.image).toBeDefined();
+      expect(typeof card.subject).toBe('string');
+    }
   });
 
   it('every pairId appears exactly twice', () => {
@@ -53,6 +71,22 @@ describe('buildDeck', () => {
     expect(counts.size).toBe(MEMORY_PAIR_COUNT);
     for (const count of counts.values()) {
       expect(count).toBe(2);
+    }
+  });
+
+  it('both cards of a pair show the same photo', () => {
+    // Distinct image handles handed in, so the two cards really prove it.
+    const deck = buildDeck({ photos: photosOf(), random: seeded(7) });
+    const byPair = new Map();
+    for (const card of deck) {
+      byPair.set(card.pairId, [...(byPair.get(card.pairId) || []), card]);
+    }
+
+    expect(byPair.size).toBe(MEMORY_PAIR_COUNT);
+    for (const cards of byPair.values()) {
+      expect(cards).toHaveLength(2);
+      expect(cards[0].image).toBe(cards[1].image);
+      expect(cards[0].subject).toBe(cards[1].subject);
     }
   });
 
@@ -72,54 +106,53 @@ describe('buildDeck', () => {
     expect(other).not.toEqual(first);
   });
 
-  it('buildDeck({ random: () => 0 }) does not return the solved order', () => {
+  it('buildDeck({ random: () => 0 }) does not return a paired order', () => {
     const deck = buildDeck({ random: () => 0 });
 
     expect(deck).toHaveLength(CARDS_PER_BOARD);
     expect(isPairedOrder(deck)).toBe(false);
   });
 
-  it('buildDeck({ pairCount: 99 }) is clamped to 16 cards, not 198', () => {
+  it('buildDeck({ pairCount: 99 }) is clamped to sixteen cards, not one hundred and ninety eight', () => {
     expect(buildDeck({ pairCount: 99, random: seeded(5) })).toHaveLength(
       CARDS_PER_BOARD,
     );
-    // The other end of the clamp: no board deals less than one pair.
-    expect(buildDeck({ pairCount: 0, random: seeded(5) })).toHaveLength(2);
+  });
+
+  it('buildDeck({ pairCount: 0 }) deals a single pair', () => {
+    const deck = buildDeck({ pairCount: 0, random: seeded(5) });
+
+    expect(deck).toHaveLength(2);
+    expect(deck[0].pairId).toBe(deck[1].pairId);
+    expect(deck[0].image).toBe(deck[1].image);
   });
 
   it('buildDeck survives a random source that answers exactly 1', () => {
-    // Pairs handed in, so the deck's own shuffle is the one being dealt: an
-    // unclamped draw would read `copy[16]`, which is `undefined`, and the deck
+    // Photos handed in, so the deck's own shuffle is the one being dealt: an
+    // unclamped draw would read `copy[8]`, which is `undefined`, and the deck
     // would then hold cards that are not cards.
-    const pairs = Array.from(
-      { length: MEMORY_PAIR_COUNT },
-      (_unused, index) => ({ a: `a${index}`, b: `b${index}` }),
-    );
-
-    const deck = buildDeck({ pairs, random: () => 1 });
+    const deck = buildDeck({ photos: photosOf(), random: () => 1 });
 
     expect(deck).toHaveLength(CARDS_PER_BOARD);
     for (const card of deck) {
       expect(typeof card.pairId).toBe('string');
-      expect(typeof card.label).toBe('string');
+      expect(typeof card.subject).toBe('string');
+      expect(typeof card.image).toBe('number');
     }
     // The dealt-order guard still holds: no pair sits next to itself.
     expect(isPairedOrder(deck)).toBe(false);
   });
 
-  it('buildDeck({ random: () => 1 }) deals the shipped content', () => {
-    // The loader shuffles the content before the deck does, so the same
-    // unclamped draw there put `undefined` into the dealt pairs and this threw
-    // before a board existed. Pairs handed in never reach that path.
-    let deck;
-    expect(() => {
-      deck = buildDeck({ random: () => 1 });
-    }).not.toThrow();
+  it('buildDeck({ photos }) deals from the photos it is handed, so a test needs no content file', () => {
+    const photos = photosOf();
+    const deck = buildDeck({ photos, random: seeded(9) });
 
-    expect(deck).toHaveLength(CARDS_PER_BOARD);
+    expect(new Set(deck.map((card) => card.pairId))).toEqual(
+      new Set(photos.map((photo) => photo.subject)),
+    );
     for (const card of deck) {
-      expect(typeof card.pairId).toBe('string');
-      expect(typeof card.label).toBe('string');
+      const photo = photos.find((one) => one.subject === card.subject);
+      expect(card.image).toBe(photo.image);
     }
   });
 });

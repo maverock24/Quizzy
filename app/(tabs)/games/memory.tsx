@@ -18,8 +18,8 @@ import { canFlip, isBoardSolved, isMatch } from '@/services/games/memoryRules';
 const MISS_RESOLVE_MS = 700;
 
 /**
- * The memory pairs game: find the two words that belong together. The deck is
- * dealt once per game, every tap goes through the pure rules, and a finished
+ * The memory pairs game: find the two cards showing the same animal. The deck
+ * is dealt once per game, every tap goes through the pure rules, and a finished
  * board is recorded and paid out exactly once.
  */
 export default function MemoryScreen() {
@@ -138,19 +138,20 @@ export default function MemoryScreen() {
         {deck.map((card, index) => {
           const faceUp = flipped.includes(index) || matched.includes(index);
           const isMatched = matched.includes(index);
-          // What a reader hears for one card: the word once it is face up,
-          // plus the fact that it is done.
+          // What a reader hears for one card: the animal's name once it is
+          // face up, plus the fact that it is done. The name is content, so it
+          // stays English on a German screen, the way the pair words did.
           const spoken = isMatched
-            ? `${card.label}, ${t('kids_game_card_matched')}`
+            ? `${card.subject}, ${t('kids_game_card_matched')}`
             : faceUp
-            ? card.label
+            ? card.subject
             : t('kids_game_card_hidden');
 
           return (
             <MemoryTile
               key={card.id}
               index={index}
-              label={card.label}
+              image={card.image}
               accessibilityLabel={spoken}
               faceUp={faceUp}
               matched={isMatched}

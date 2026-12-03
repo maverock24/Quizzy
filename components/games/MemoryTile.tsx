@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -13,8 +14,8 @@ const SPRING = { friction: 8, tension: 10 };
 type MemoryTileProps = {
   /** Position on the board, used for the `testID` and the press report. */
   index: number;
-  /** The pair word this card shows once it is face up. */
-  label: string;
+  /** The bundled photograph this card shows once it is face up. */
+  image: number;
   /** Already translated: what a reader hears for this card right now. */
   accessibilityLabel: string;
   faceUp: boolean;
@@ -31,14 +32,14 @@ type MemoryTileProps = {
  * turning, which is the read `components/Entrance.tsx:50-54` makes.
  *
  * Both faces stay in the tree, so the card carries its own name and state:
- * without them a reader announces "? lamb" for the card that is face down.
+ * without them a reader announces "? kitten" for the card that is face down.
  * The state travels as `aria-selected` for face up and as the `disabled` prop
  * for a matched card. React Native aliases both onto `accessibilityState`, and
  * react-native-web 0.19 renders `accessibilityState` as nothing.
  */
 export function MemoryTile({
   index,
-  label,
+  image,
   accessibilityLabel,
   faceUp,
   matched,
@@ -114,14 +115,12 @@ export function MemoryTile({
       <Animated.View
         style={[
           styles.face,
-          styles.word,
+          styles.photoFace,
           matched && styles.matched,
           { transform: [{ rotateY: backTurn }] },
         ]}
       >
-        <Text style={styles.label} numberOfLines={2}>
-          {label}
-        </Text>
+        <Image source={image} resizeMode="cover" style={styles.photo} />
       </Animated.View>
     </Pressable>
   );
@@ -140,15 +139,16 @@ const styles = StyleSheet.create({
     backfaceVisibility: 'hidden',
     borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 4,
   },
   hidden: {
     backgroundColor: 'rgba(255,255,255,0.10)',
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  word: {
+  photoFace: {
     backgroundColor: 'rgba(79,195,247,0.16)',
     borderColor: 'rgba(79,195,247,0.45)',
+    // The photo is the face, so it is clipped to the rounded border.
+    overflow: 'hidden',
   },
   matched: {
     opacity: 0.55,
@@ -158,11 +158,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: 'rgba(255,255,255,0.75)',
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: 'white',
-    textAlign: 'center',
+  photo: {
+    ...StyleSheet.absoluteFillObject,
   },
 });
 
