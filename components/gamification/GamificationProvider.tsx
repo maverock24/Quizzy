@@ -11,6 +11,7 @@ import React, {
   useEffect,
   useState,
 } from 'react';
+import { isRewardable } from '@/services/games/gameRewards';
 import {
   Achievement,
   AchievementProgress,
@@ -67,6 +68,7 @@ interface GamificationContextType {
   ) => NewlyUnlockedAchievement[];
   onCorrectAnswer: () => number; // Returns XP awarded
   addXP: (amount: number, reason?: string) => void;
+  awardGameXp: (points: number) => void;
 
   // Newly unlocked (for celebration modal)
   newlyUnlockedAchievements: NewlyUnlockedAchievement[];
@@ -194,6 +196,23 @@ export const GamificationProvider: React.FC<{ children: ReactNode }> = ({
       };
     });
   }, []);
+
+  /**
+   * The only payout a game gets: XP plus the daily streak, nothing else. It
+   * deliberately skips the quiz counters, the perfect-score count, the
+   * achievements and `onQuizComplete`, so a finished game cannot unlock a quiz
+   * achievement. `isRewardable` refuses a number the games cannot produce.
+   */
+  const awardGameXp = useCallback(
+    (points: number) => {
+      if (!isRewardable(points)) {
+        return;
+      }
+      updateStreak();
+      addXP(points, 'game');
+    },
+    [updateStreak, addXP],
+  );
 
   const onCorrectAnswer = useCallback((): number => {
     const xpAwarded = XP_REWARDS.CORRECT_ANSWER;
@@ -590,6 +609,7 @@ export const GamificationProvider: React.FC<{ children: ReactNode }> = ({
         onQuizComplete,
         onCorrectAnswer,
         addXP,
+        awardGameXp,
         newlyUnlockedAchievements,
         clearNewlyUnlocked,
         resetGamification,
