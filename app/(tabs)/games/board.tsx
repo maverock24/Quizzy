@@ -190,7 +190,11 @@ export default function BoardScreen() {
 
   return (
     <GamesScreenShell title={t('kids_game_board_title')} entranceBase={2}>
-      <Text style={styles.rules}>{t('kids_game_rules')}</Text>
+      <Text style={styles.rules}>
+        {t('kids_game_rules')}
+        {'\n'}
+        {t('kids_game_rules_capture')}
+      </Text>
 
       <View style={styles.hud}>
         <Text style={styles.turn} testID="board-turn">
@@ -222,7 +226,7 @@ export default function BoardScreen() {
       {winner !== null ? (
         <View style={styles.result} testID="board-result">
           <Text style={styles.resultTitle}>
-            {winner === HUMAN ? t('kids_game_win') : t('kids_game_turn_bot')}
+            {winner === HUMAN ? t('kids_game_win') : t('kids_game_bot_wins')}
           </Text>
           <Text style={styles.resultLine}>
             {t('kids_game_moves')}: {moves}
