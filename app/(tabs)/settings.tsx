@@ -565,6 +565,13 @@ export default function SettingsScreen() {
               <Text style={styles.buttonText}>{t('reset')}</Text>
             </Button>
           </View>
+
+          {/* Twemoji credit: the CC BY 4.0 duty is a visible attribution */}
+          <View style={[styles.settingItem, { borderBottomWidth: 0 }]}>
+            <Text style={styles.settingDescription}>
+              {t('settings_twemoji_credit')}
+            </Text>
+          </View>
         </View>
       </ScrollView>
       {/* User Quiz Edit Modal */}

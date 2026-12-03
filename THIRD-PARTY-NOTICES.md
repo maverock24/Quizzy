@@ -1,5 +1,25 @@
 # Third-party notices
 
+## Twemoji graphics
+
+The checkers pieces in `assets/games/` are part of the Twemoji set, taken unmodified from
+jdecked/twemoji v17.0.3, specifically `assets/svg/26ab.svg` (U+26AB MEDIUM BLACK CIRCLE) and
+`assets/svg/26aa.svg` (U+26AA MEDIUM WHITE CIRCLE).
+
+- Creator: Twitter, Inc. and other contributors, maintained by the Twemoji project
+  (https://github.com/jdecked/twemoji).
+- Copyright: Copyright 2019 Twitter, Inc and other contributors.
+- Licence: Creative Commons Attribution 4.0 International (CC-BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/. The full licence text is reproduced in
+  `LICENSE-GRAPHICS` in that repository:
+  https://raw.githubusercontent.com/jdecked/twemoji/main/LICENSE-GRAPHICS
+- Source of the material and the exact revision:
+  https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg
+- Modifications: none. The files are copied byte for byte as published. Recolouring, resizing or
+  recombining them would be adapted material and would have to be described here.
+- The licence carries no warranty: the graphics are provided "as-is", without warranties of any
+  kind, as set out in sections 5 and 6 of the licence above.
+
 ## Photos
 
 Bundled from Unsplash under the Unsplash License,
