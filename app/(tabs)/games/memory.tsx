@@ -121,16 +121,29 @@ export default function MemoryScreen() {
       </View>
 
       <View style={styles.board} testID="memory-board">
-        {deck.map((card, index) => (
-          <MemoryTile
-            key={card.id}
-            index={index}
-            label={card.label}
-            faceUp={flipped.includes(index) || matched.includes(index)}
-            matched={matched.includes(index)}
-            onPress={handlePress}
-          />
-        ))}
+        {deck.map((card, index) => {
+          const faceUp = flipped.includes(index) || matched.includes(index);
+          const isMatched = matched.includes(index);
+          // What a reader hears for one card: the word once it is face up,
+          // plus the fact that it is done.
+          const spoken = isMatched
+            ? `${card.label}, ${t('kids_game_card_matched')}`
+            : faceUp
+            ? card.label
+            : t('kids_game_card_hidden');
+
+          return (
+            <MemoryTile
+              key={card.id}
+              index={index}
+              label={card.label}
+              accessibilityLabel={spoken}
+              faceUp={faceUp}
+              matched={isMatched}
+              onPress={handlePress}
+            />
+          );
+        })}
       </View>
 
       {finished ? (

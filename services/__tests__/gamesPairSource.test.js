@@ -38,6 +38,20 @@ describe('the content', () => {
     }
   });
 
+  it('no word labels two different pairs', () => {
+    // A board is dealt from every topic, so a word used by two pairs can put
+    // two identical tiles on one board and neither of them matches the other.
+    const seen = new Map();
+    for (const pair of allPairs()) {
+      for (const word of [pair.a, pair.b]) {
+        seen.set(word, (seen.get(word) || 0) + 1);
+      }
+    }
+
+    const repeated = [...seen].filter(([, count]) => count > 1);
+    expect(repeated).toEqual([]);
+  });
+
   it('PAIR_TOPICS matches the keys of the JSON file exactly', () => {
     expect([...PAIR_TOPICS].sort()).toEqual(Object.keys(pairContent).sort());
   });
@@ -74,6 +88,18 @@ describe('loadPairSet', () => {
 
   it('loadPairSet({ count: 0 }) deals nothing', () => {
     expect(loadPairSet({ count: 0 })).toEqual([]);
+  });
+
+  it('loadPairSet({ random: () => 1 }) deals no undefined pair', () => {
+    // A source that answers exactly 1 draws one past the end of the array. The
+    // draw is clamped, so the deal is still made of pairs.
+    const dealt = loadPairSet({ count: 6, random: () => 1 });
+
+    expect(dealt).toHaveLength(6);
+    for (const pair of dealt) {
+      expect(typeof pair.a).toBe('string');
+      expect(typeof pair.b).toBe('string');
+    }
   });
 });
 

@@ -14,6 +14,8 @@ type PuzzleTileProps = {
   row: number;
   /** Which column of the picture shows through this tile. */
   col: number;
+  /** Already translated: what a reader hears for this piece. */
+  accessibilityLabel: string;
   selected: boolean;
   onPress: (slot: number) => void;
 };
@@ -23,6 +25,12 @@ type PuzzleTileProps = {
  * of the picture, offset so this window shows just its own piece. `left` and
  * `top` are negative multiples of the tile side, and the window clips with
  * `overflow: 'hidden'`, so a piece can never show a neighbour's pixels.
+ *
+ * The piece is a window onto a picture, which a reader has nothing to say
+ * about, so it carries its own name and whether it is the piece waiting to be
+ * swapped. `aria-selected` rather than `accessibilityState`: React Native
+ * aliases the `aria-*` names onto the same state, and react-native-web 0.19
+ * drops `accessibilityState`.
  */
 export function PuzzleTile({
   slot,
@@ -30,6 +38,7 @@ export function PuzzleTile({
   side,
   row,
   col,
+  accessibilityLabel,
   selected,
   onPress,
 }: PuzzleTileProps) {
@@ -37,6 +46,9 @@ export function PuzzleTile({
     <Pressable
       onPress={() => onPress(slot)}
       style={[styles.tile, { width: side, height: side }]}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      aria-selected={selected}
       testID={`puzzle-tile-${slot}`}
     >
       <Image

@@ -269,12 +269,22 @@ export default function BoardScreen() {
         </Text>
       </View>
 
-      <BoardGrid state={state} movable={movable} onTokenPress={handleToken} />
+      <BoardGrid
+        state={state}
+        movable={movable}
+        tokenLabels={[t('kids_game_your_token'), t('kids_game_bot_token')]}
+        onTokenPress={handleToken}
+      />
 
       <View style={styles.rollRow}>
         <DieButton
           value={state.roll}
           label={t('kids_game_roll')}
+          accessibilityLabel={
+            state.roll === null
+              ? t('kids_game_roll')
+              : t('kids_game_die_face', { value: state.roll })
+          }
           disabled={
             state.turn !== HUMAN || winner !== null || state.roll !== null
           }

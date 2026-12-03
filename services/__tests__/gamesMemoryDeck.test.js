@@ -106,4 +106,20 @@ describe('buildDeck', () => {
     // The dealt-order guard still holds: no pair sits next to itself.
     expect(isPairedOrder(deck)).toBe(false);
   });
+
+  it('buildDeck({ random: () => 1 }) deals the shipped content', () => {
+    // The loader shuffles the content before the deck does, so the same
+    // unclamped draw there put `undefined` into the dealt pairs and this threw
+    // before a board existed. Pairs handed in never reach that path.
+    let deck;
+    expect(() => {
+      deck = buildDeck({ random: () => 1 });
+    }).not.toThrow();
+
+    expect(deck).toHaveLength(CARDS_PER_BOARD);
+    for (const card of deck) {
+      expect(typeof card.pairId).toBe('string');
+      expect(typeof card.label).toBe('string');
+    }
+  });
 });

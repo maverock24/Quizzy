@@ -124,6 +124,8 @@ type BoardTokenProps = {
   target: number;
   /** Side of the disc drawn inside that box. */
   size: number;
+  /** Already translated: whose token this is, in the child's own terms. */
+  accessibilityLabel: string;
   movable: boolean;
   onPress: () => void;
 };
@@ -136,6 +138,13 @@ type BoardTokenProps = {
  * The press target is the cell the token stands on, not the disc: on an 11 by
  * 11 board inside the shell's cap that is the widest a tap can be, and the disc
  * keeps the size it always had. `hitSlop` widens it further at the edges.
+ *
+ * A token has no text, and "movable" is a 1 to 2 px border, so the pressable
+ * carries its owner's name and is disabled while the token cannot move, which
+ * is what `applyMove` already refuses. React Native aliases `disabled` onto
+ * `accessibilityState.disabled` and react-native-web renders it as
+ * `aria-disabled`; `accessibilityState` on its own renders nothing on the web
+ * build.
  */
 function BoardToken({
   owner,
@@ -144,6 +153,7 @@ function BoardToken({
   side,
   target,
   size,
+  accessibilityLabel,
   movable,
   onPress,
 }: BoardTokenProps) {
@@ -175,6 +185,9 @@ function BoardToken({
         style={styles.tokenPress}
         onPress={onPress}
         hitSlop={TOKEN_HIT_SLOP}
+        disabled={!movable}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
         testID={`board-token-${owner}-${tokenId}`}
       >
         <View
@@ -198,6 +211,11 @@ type BoardGridProps = {
   state: BoardState;
   /** Token ids the player can move right now, from `legalMoves`. */
   movable: number[];
+  /**
+   * Already translated: one spoken name per side, the human's first, so the
+   * tuple is indexed by `owner`.
+   */
+  tokenLabels: readonly [string, string];
   onTokenPress: (tokenId: number) => void;
 };
 
@@ -206,7 +224,12 @@ type BoardGridProps = {
  * views. The side is measured from the window and clamped to the shell's 550 px
  * cap, so the same drawing serves a phone and a desktop window.
  */
-export function BoardGrid({ state, movable, onTokenPress }: BoardGridProps) {
+export function BoardGrid({
+  state,
+  movable,
+  tokenLabels,
+  onTokenPress,
+}: BoardGridProps) {
   const { width } = useWindowDimensions();
   const side = boardSideFor(width);
   const cell = side / GRID_CELLS;
@@ -241,6 +264,7 @@ export function BoardGrid({ state, movable, onTokenPress }: BoardGridProps) {
           side={side}
           target={target}
           size={tokenSize}
+          accessibilityLabel={tokenLabels[token.owner]}
           movable={movable.includes(tokenId)}
           onPress={() => onTokenPress(tokenId)}
         />

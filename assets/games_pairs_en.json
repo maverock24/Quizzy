@@ -44,7 +44,7 @@
   "jobs": [
     { "a": "doctor", "b": "hospital" },
     { "a": "baker", "b": "oven" },
-    { "a": "farmer", "b": "tractor" },
+    { "a": "farmer", "b": "plow" },
     { "a": "teacher", "b": "school" },
     { "a": "firefighter", "b": "ladder" },
     { "a": "pilot", "b": "airplane" },

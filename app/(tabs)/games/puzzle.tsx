@@ -135,6 +135,7 @@ export default function PuzzleScreen() {
                 side={side}
                 row={row}
                 col={col}
+                accessibilityLabel={t('kids_game_piece', { number: slot + 1 })}
                 selected={selected === slot}
                 onPress={handlePress}
               />

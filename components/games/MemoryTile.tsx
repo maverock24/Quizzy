@@ -15,6 +15,8 @@ type MemoryTileProps = {
   index: number;
   /** The pair word this card shows once it is face up. */
   label: string;
+  /** Already translated: what a reader hears for this card right now. */
+  accessibilityLabel: string;
   faceUp: boolean;
   matched: boolean;
   onPress: (index: number) => void;
@@ -27,10 +29,17 @@ type MemoryTileProps = {
  *
  * With the OS "reduce motion" setting on, the card swaps sides instead of
  * turning, which is the read `components/Entrance.tsx:50-54` makes.
+ *
+ * Both faces stay in the tree, so the card carries its own name and state:
+ * without them a reader announces "? lamb" for the card that is face down.
+ * The state travels as `aria-selected` for face up and as the `disabled` prop
+ * for a matched card. React Native aliases both onto `accessibilityState`, and
+ * react-native-web 0.19 renders `accessibilityState` as nothing.
  */
 export function MemoryTile({
   index,
   label,
+  accessibilityLabel,
   faceUp,
   matched,
   onPress,
@@ -87,6 +96,10 @@ export function MemoryTile({
     <Pressable
       onPress={() => onPress(index)}
       style={styles.tile}
+      disabled={matched}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      aria-selected={faceUp}
       testID={`memory-tile-${index}`}
     >
       <Animated.View

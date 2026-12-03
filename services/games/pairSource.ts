@@ -55,7 +55,10 @@ export function pairsForTopic(topic: string): Pair[] {
  * Fisher-Yates over the copy `allPairs`/`pairsForTopic` already handed back, so
  * the JSON is never written to and the same seed deals the same set in the
  * same order. A count larger than the topic holds is clamped instead of
- * throwing, and a count that is not a positive number deals nothing.
+ * throwing, and a count that is not a positive number deals nothing. The draw
+ * is clamped into the array, the way `memoryDeck.ts` and `puzzleTiles.ts` clamp
+ * the same step, so a source that answers exactly 1 cannot read past the end
+ * and deal `undefined` into a board.
  */
 export function loadPairSet({
   count = DEFAULT_PAIR_COUNT,
@@ -67,7 +70,8 @@ export function loadPairSet({
   const size = Math.min(Math.max(wanted, 0), available.length);
 
   for (let i = available.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
+    const drawn = Math.floor(random() * (i + 1));
+    const j = Math.min(Math.max(drawn, 0), i);
     [available[i], available[j]] = [available[j], available[i]];
   }
 
