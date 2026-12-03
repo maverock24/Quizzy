@@ -16,6 +16,14 @@ const essaysEn = require('../assets/essays_en.json');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const glossary = require('../assets/glossary.json');
 
+type Pair = { a: string; b: string };
+
+/** Topic name to the pairs a child can be dealt from it. */
+const gamePairs = require('../assets/games_pairs_en.json') as Record<
+  string,
+  Pair[]
+>;
+
 type Locale = Record<string, string>;
 const LOCALES: Record<string, Locale> = { en, de, fi };
 const QUIZ_DATA: Record<string, unknown[]> = {
@@ -32,6 +40,7 @@ const ROUTE_NAMES = [
   'modal',
   'learn',
   'settings',
+  'games',
   'profile',
   'index',
   '(tabs)',
@@ -47,7 +56,22 @@ const INTENTIONAL_IDENTIFIERS = [
   /app\/modal\.tsx/g,
 ];
 
-/** Every string in the quiz, essay and glossary data, longest first. */
+/**
+ * Both words of every curated pair. The memory board shows them on a German or
+ * Finnish screen, so they are content and have to be stripped like quiz text.
+ * Only the words: the topic keys are never rendered.
+ */
+function pairWords(): string[] {
+  const words: string[] = [];
+  for (const pairs of Object.values(gamePairs)) {
+    for (const pair of pairs) {
+      words.push(pair.a, pair.b);
+    }
+  }
+  return words;
+}
+
+/** Every string in the quiz, essay, glossary and pair data, longest first. */
 function contentStrings(language: 'de' | 'fi'): string[] {
   const parts: string[] = [];
   const walk = (value: unknown) => {
@@ -66,6 +90,7 @@ function contentStrings(language: 'de' | 'fi'): string[] {
   walk(QUIZ_DATA[language]);
   walk(essaysEn);
   walk(glossary);
+  parts.push(...pairWords());
   // Longest first, so a title is removed before a word inside it.
   return [...new Set(parts)]
     .filter((p) => p.length > 2)
@@ -104,6 +129,19 @@ function englishOnlyValues(language: 'de' | 'fi') {
     .filter(({ english }) =>
       ALWAYS_ALLOWED.every((allowed) => !english.includes(allowed)),
     );
+}
+
+/**
+ * Clicks an element by `testID`, which react-native-web renders as
+ * `data-testid`. Used where a translated label would tie the sweep to copy.
+ */
+async function clickTestId(page: Page, testId: string) {
+  const target = page.getByTestId(testId).first();
+  // Scroll first: a tile can sit below the fold, where a click is refused.
+  await target.scrollIntoViewIfNeeded({ timeout: 10000 }).catch(() => {});
+  await target.click({ force: true, timeout: 20000 });
+  // The flip resolves on a spring, so the settled screen is read after it.
+  await page.waitForTimeout(1000);
 }
 
 /**
@@ -179,6 +217,15 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'onboarding', path: '/', onboarded: false },
     { name: 'home', path: '/' },
     { name: 'learn-hub', path: '/learn' },
+    { name: 'games-hub', path: '/games' },
+    { name: 'games-memory', path: '/games/memory' },
+    {
+      name: 'games:memory-playing',
+      path: '/games/memory',
+      enter: (page: Page) => clickTestId(page, 'memory-tile-0'),
+    },
+    { name: 'games-puzzle', path: '/games/puzzle' },
+    { name: 'games-board', path: '/games/board' },
     ...modes.map((key) => ({
       name: `learn:${key}`,
       path: '/learn',
