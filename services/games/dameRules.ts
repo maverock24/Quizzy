@@ -431,11 +431,16 @@ const RANK_ADVANCE = 3;
 /** What one move is worth to the bot. */
 function moveRank(state: DameState, move: Move): number {
   const mover = pieceById(state.pieces, move.pieceId);
-  if (mover === undefined || move.captures.length === 0) {
+  if (mover === undefined) {
     return RANK_ADVANCE;
   }
+  // A crowning step outranks every capture-less move, and it is checked before
+  // the quiet return below or it would be ranked as an ordinary advance.
   if (!mover.dame && move.to.row === crownRow(mover.owner)) {
     return RANK_CROWNING;
+  }
+  if (move.captures.length === 0) {
+    return RANK_ADVANCE;
   }
   const takesDame = move.captures.some((square) => {
     const victim = pieceAt(state, square.row, square.col);

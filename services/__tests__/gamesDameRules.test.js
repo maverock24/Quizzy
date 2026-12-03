@@ -451,6 +451,23 @@ it('botChoice crowns a man when it can', () => {
   });
 });
 
+it('botChoice prefers a crowning step over an ordinary step', () => {
+  // Quiet moves only, since capture is compulsory, so a crowning step can only
+  // lose this tie on rank order. Piece 0 comes first and merely advances;
+  // piece 1 steps onto row 0 and crowns.
+  const state = position([
+    [0, 3, 2],
+    [0, 1, 2],
+  ]);
+  expect(landings(legalMoves(state))).toEqual(['2,1', '2,3', '0,1', '0,3']);
+
+  expect(botChoice(state)).toEqual({
+    pieceId: 1,
+    to: { row: 0, col: 1 },
+    captures: [],
+  });
+});
+
 it('botChoice is the same move for the same position, twice', () => {
   const state = position([
     [0, 4, 3],
