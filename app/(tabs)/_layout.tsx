@@ -133,6 +133,15 @@ export default function TabLayout() {
             tabBarIcon: ({ color }) => <TabBarIcon name="gear" color={color} />,
           }}
         />
+        <Tabs.Screen
+          name="games"
+          options={{
+            title: t('tab_games'),
+            tabBarIcon: ({ color }) => (
+              <TabBarIcon name="gamepad" color={color} />
+            ),
+          }}
+        />
       </Tabs>
       <GlossaryModal />
     </View>
