@@ -1,5 +1,5 @@
 /**
- * Best results for the three solo games, and the pure merge that keeps them.
+ * Best results for each solo game, and the pure merge that keeps them.
  *
  * Nothing here throws. A corrupt blob, a missing key or a nonsensical outcome
  * is refused by falling back to the empty shape, because the caller is a screen
@@ -11,11 +11,23 @@
  * predecessor wrote; a stored one is still read by `parseProgress` and it is
  * never written again.
  */
-export type GameId = 'memory' | 'puzzle' | 'dame';
+export type GameId =
+  | 'memory'
+  | 'puzzle'
+  | 'dame'
+  | 'words'
+  | 'spelling'
+  | 'listening';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
   bestMoves?: number;
+  /**
+   * Fewest tries that finished a game, for the games that count tries rather
+   * than moves: spelling counts hints, listening counts wrong picks. Smaller is
+   * better, and `0` is a flawless round, so it is a real best.
+   */
+  bestTries?: number;
   /** Best star rating reached, 0 before the first win. */
   stars: number;
   /** How many times the game has been finished. */
@@ -25,12 +37,21 @@ export interface GameResult {
 /** What a finished game reports. Every field is optional. */
 export interface GameOutcome {
   moves?: number;
+  /** The round's smaller-is-better count, for the games that keep one. */
+  tries?: number;
   stars?: number;
 }
 
 export type GamesProgress = Record<GameId, GameResult>;
 
-export const GAME_IDS: readonly GameId[] = ['memory', 'puzzle', 'dame'];
+export const GAME_IDS: readonly GameId[] = [
+  'memory',
+  'puzzle',
+  'dame',
+  'words',
+  'spelling',
+  'listening',
+];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
 
@@ -38,6 +59,9 @@ export const EMPTY_PROGRESS: GamesProgress = {
   memory: emptyResult(),
   puzzle: emptyResult(),
   dame: emptyResult(),
+  words: emptyResult(),
+  spelling: emptyResult(),
+  listening: emptyResult(),
 };
 
 function emptyResult(): GameResult {
@@ -51,6 +75,17 @@ function emptyResult(): GameResult {
 function positive(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
     ? value
+    : undefined;
+}
+
+/**
+ * A stored smaller-is-better count. Unlike `positive`, `0` is a value here: it
+ * is a round with no hint and no miss, which is the best a game can be played.
+ * A negative, a non-finite number and a missing field are still "no best yet".
+ */
+function wholeNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
     : undefined;
 }
 
@@ -73,6 +108,10 @@ function readResult(raw: unknown): GameResult {
   const bestMoves = positive(stored.bestMoves);
   if (bestMoves !== undefined) {
     result.bestMoves = bestMoves;
+  }
+  const bestTries = wholeNumber(stored.bestTries);
+  if (bestTries !== undefined) {
+    result.bestTries = bestTries;
   }
   return result;
 }
@@ -103,14 +142,18 @@ export function parseProgress(raw: string | null): GamesProgress {
     // A stored board result is Dame's: the game was renamed, not dropped, so a
     // child keeps the best they set under the old id.
     dame: readResult(stored?.dame ?? stored?.board),
+    words: readResult(stored?.words),
+    spelling: readResult(stored?.spelling),
+    listening: readResult(stored?.listening),
   };
 }
 
 /**
  * Folds one finished game into a stored result. A value that is not a finite
  * number greater than zero is ignored, so a broken outcome cannot poison a
- * personal best, but the play still counts. The previous result is never
- * written to: the returned result is a new object.
+ * personal best, but the play still counts. A try count may be zero, which is
+ * the best a round can be. The previous result is never written to: the
+ * returned result is a new object.
  *
  * `improved` is true when any personal best was newly set or beaten, which is
  * what the reward layer pays out on.
@@ -126,6 +169,9 @@ export function mergeResult(
   if (base.bestMoves !== undefined) {
     result.bestMoves = base.bestMoves;
   }
+  if (base.bestTries !== undefined) {
+    result.bestTries = base.bestTries;
+  }
 
   const moves = positive(outcome.moves);
   if (
@@ -133,6 +179,15 @@ export function mergeResult(
     (result.bestMoves === undefined || moves < result.bestMoves)
   ) {
     result.bestMoves = moves;
+    improved = true;
+  }
+
+  const tries = wholeNumber(outcome.tries);
+  if (
+    tries !== undefined &&
+    (result.bestTries === undefined || tries < result.bestTries)
+  ) {
+    result.bestTries = tries;
     improved = true;
   }
 

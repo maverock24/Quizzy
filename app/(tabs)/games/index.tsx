@@ -15,6 +15,7 @@ import {
 } from '@/components/games/theme';
 import BlackDisc from '@/assets/games/pieces/26ab.svg';
 import WhiteDisc from '@/assets/games/pieces/26aa.svg';
+import { Entrance } from '@/components/Entrance';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { GameId, GameResult } from '@/services/games/gameProgress';
@@ -31,12 +32,23 @@ const CARD_DISC = 22;
 /** The Dame card shows the two pieces side by side, as the board draws them. */
 const cardDiscs = { flexDirection: 'row', gap: 6 } as const;
 
+/** The two headings the hub's cards sit under. */
+type GameGroupId = 'classics' | 'english';
+
 type GameEntry = {
   id: GameId;
   /** Resolved inside the component: a `t()` at module scope would freeze the
    * language at import time. */
   titleKey: string;
   descKey: string;
+  /** The label of this game's best line, resolved the same way. */
+  bestKey: string;
+  /**
+   * How a finished round is counted, which decides the shape of the best line.
+   * `hints` and `right` arrive with the games that store them.
+   */
+  metric: 'moves' | 'hints' | 'right';
+  group: GameGroupId;
   /** A node, not a string: the well holds a glyph today and art later. */
   icon: React.ReactNode;
   accent: string;
@@ -48,6 +60,9 @@ const GAMES: GameEntry[] = [
     id: 'memory',
     titleKey: 'kids_game_memory_title',
     descKey: 'kids_game_memory_desc',
+    bestKey: 'kids_game_best_moves',
+    metric: 'moves',
+    group: 'classics',
     icon: <Text style={cardIcon}>🃏</Text>,
     accent: ACCENTS.memory,
     route: '/games/memory',
@@ -56,6 +71,9 @@ const GAMES: GameEntry[] = [
     id: 'puzzle',
     titleKey: 'kids_game_puzzle_title',
     descKey: 'kids_game_puzzle_desc',
+    bestKey: 'kids_game_best_moves',
+    metric: 'moves',
+    group: 'classics',
     icon: <Text style={cardIcon}>🧩</Text>,
     accent: ACCENTS.puzzle,
     route: '/games/puzzle',
@@ -64,6 +82,9 @@ const GAMES: GameEntry[] = [
     id: 'dame',
     titleKey: 'kids_game_dame_title',
     descKey: 'kids_game_dame_desc',
+    bestKey: 'kids_game_best_moves',
+    metric: 'moves',
+    group: 'classics',
     icon: (
       <View style={cardDiscs}>
         <WhiteDisc width={CARD_DISC} height={CARD_DISC} />
@@ -75,17 +96,39 @@ const GAMES: GameEntry[] = [
   },
 ];
 
+/**
+ * The headings the cards are grouped under, in render order. `headingIndex` is
+ * the heading's place in the stagger, so it reads above the cards it labels.
+ */
+const GAME_GROUPS: {
+  id: GameGroupId;
+  titleKey: string;
+  headingIndex: number;
+}[] = [
+  { id: 'classics', titleKey: 'kids_game_group_classics', headingIndex: 0 },
+  { id: 'english', titleKey: 'kids_game_group_english', headingIndex: 3 },
+];
+
 export default function GamesHubScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { progress } = useGameProgress();
 
-  /** The best line for one game, or nothing before the first finish. */
-  const bestLine = (result: GameResult): string | undefined => {
-    if (result.bestMoves !== undefined) {
-      return t('kids_game_best_moves', { moves: result.bestMoves });
+  /**
+   * The best line for one game, or nothing before the first finish. One arm per
+   * metric, and only `moves` exists yet: the `hints` arm lands with spelling and
+   * the `right` arm with listening, each with the values it interpolates.
+   */
+  const bestLine = (
+    game: GameEntry,
+    result: GameResult,
+  ): string | undefined => {
+    switch (game.metric) {
+      case 'moves':
+        return result.bestMoves !== undefined
+          ? t(game.bestKey, { moves: result.bestMoves })
+          : undefined;
     }
-    return undefined;
   };
 
   return (
@@ -105,21 +148,40 @@ export default function GamesHubScreen() {
             </Text>
           </View>
 
-          <View style={styles.cardList}>
-            {GAMES.map((game, index) => (
-              <GameCard
-                key={game.id}
-                id={game.id}
-                title={t(game.titleKey)}
-                description={t(game.descKey)}
-                icon={game.icon}
-                accent={game.accent}
-                best={bestLine(progress[game.id])}
-                index={index}
-                onPress={() => router.push(game.route)}
-              />
-            ))}
-          </View>
+          {GAME_GROUPS.map((group) => {
+            const cards = GAMES.filter((game) => game.group === group.id);
+            if (cards.length === 0) {
+              // An empty group draws nothing at all, not a bare heading.
+              return null;
+            }
+            return (
+              <View key={group.id} style={styles.group}>
+                <Entrance index={group.headingIndex}>
+                  <Text
+                    style={styles.groupTitle}
+                    testID={`games-group-${group.id}`}
+                  >
+                    {t(group.titleKey)}
+                  </Text>
+                </Entrance>
+                <View style={styles.cardList}>
+                  {cards.map((game, index) => (
+                    <GameCard
+                      key={game.id}
+                      id={game.id}
+                      title={t(game.titleKey)}
+                      description={t(game.descKey)}
+                      icon={game.icon}
+                      accent={game.accent}
+                      best={bestLine(game, progress[game.id])}
+                      index={index}
+                      onPress={() => router.push(game.route)}
+                    />
+                  ))}
+                </View>
+              </View>
+            );
+          })}
         </ScrollView>
       </SafeAreaLinearGradient>
     </View>
@@ -156,6 +218,12 @@ const styles = StyleSheet.create({
     ...TYPE.plain,
     // A step dimmer than `SECONDARY_TEXT`, as the hub has always printed it.
     color: 'rgba(255,255,255,0.6)',
+  },
+  group: {
+    gap: SPACING.section,
+  },
+  groupTitle: {
+    ...TYPE.section,
   },
   cardList: {
     gap: SPACING.section,

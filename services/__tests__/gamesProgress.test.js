@@ -5,7 +5,7 @@ import {
   parseProgress,
 } from '../games/gameProgress';
 
-const GAME_IDS = ['memory', 'puzzle', 'dame'];
+const GAME_IDS = ['memory', 'puzzle', 'dame', 'words', 'spelling', 'listening'];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
 describe('EMPTY_PROGRESS', () => {
@@ -29,6 +29,21 @@ describe('parseProgress', () => {
     expect(parsed.memory).toEqual({ bestMoves: 14, stars: 2, plays: 3 });
     expect(parsed.puzzle).toEqual(EMPTY_RESULT);
     expect(parsed.dame).toEqual(EMPTY_RESULT);
+  });
+
+  it('parseProgress reads a stored bestTries and drops a negative one', () => {
+    const parsed = parseProgress(
+      JSON.stringify({
+        words: { bestTries: 0, stars: 1, plays: 2 },
+        spelling: { bestTries: -4, stars: 1, plays: 2 },
+        listening: { bestTries: 3, stars: 0, plays: 1 },
+      }),
+    );
+    // Zero hints is the best possible round, so it is a stored best, not a
+    // missing one. A negative count is refused rather than clamped.
+    expect(parsed.words).toEqual({ bestTries: 0, stars: 1, plays: 2 });
+    expect(parsed.spelling).toEqual({ stars: 1, plays: 2 });
+    expect(parsed.listening).toEqual({ bestTries: 3, stars: 0, plays: 1 });
   });
 
   it('parseProgress migrates a stored board result into dame', () => {
@@ -94,5 +109,37 @@ describe('mergeResult', () => {
     const copy = { ...previous };
     mergeResult(previous, { moves: 8, stars: 3 });
     expect(previous).toEqual(copy);
+  });
+
+  it('mergeResult keeps the smaller try count and calls only a smaller one an improvement', () => {
+    const better = mergeResult(
+      { bestTries: 3, stars: 1, plays: 2 },
+      { tries: 1 },
+    );
+    expect(better.result).toEqual({ bestTries: 1, stars: 1, plays: 3 });
+    expect(better.improved).toBe(true);
+
+    const same = mergeResult(
+      { bestTries: 1, stars: 1, plays: 2 },
+      { tries: 1 },
+    );
+    expect(same.result.bestTries).toBe(1);
+    expect(same.improved).toBe(false);
+  });
+
+  it('mergeResult stores a try count of zero, which is the best a round can be', () => {
+    const { result, improved } = mergeResult(undefined, { tries: 0 });
+    expect(result).toEqual({ bestTries: 0, stars: 0, plays: 1 });
+    expect(improved).toBe(true);
+  });
+
+  it('mergeResult keeps a bigger try count out of the best and still counts the play', () => {
+    const { result, improved } = mergeResult(
+      { bestTries: 2, stars: 1, plays: 4 },
+      { tries: 5 },
+    );
+    expect(result.bestTries).toBe(2);
+    expect(result.plays).toBe(5);
+    expect(improved).toBe(false);
   });
 });

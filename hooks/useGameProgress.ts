@@ -14,7 +14,7 @@ import {
 export const KIDS_GAMES_STORAGE_KEY = 'quizzy_kids_games';
 
 /**
- * The three games' best results, read from storage on mount and again every
+ * Every solo game's best results, read from storage on mount and again every
  * time the screen holding this hook is focused, and saved as one blob after
  * every change. `record` is the only writer and it reports whether the finished
  * game beat a personal best, which is what the reward layer pays out on.
