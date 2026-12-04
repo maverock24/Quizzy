@@ -1,12 +1,13 @@
 /**
- * The photo manifest for the memory game and the picture puzzle.
+ * The photo manifest for the memory game, the picture puzzle and the word
+ * photos.
  *
  * Every URL, size and credit below is copied verbatim from
- * `.scratch/dame-photos/research/3.md` sections 5.1, 5.2 and 5.3. This file is
- * the only place a CDN URL is written down: `scripts/checkGamePhotos.js` reads
- * the committed bytes back against these records, and
- * `scripts/checkGamePhotos.js --credits` prints the notices file from them, so
- * nothing is retyped by hand anywhere else.
+ * `.scratch/dame-photos/research/3.md` sections 5.1, 5.2 and 5.3, and from the
+ * Unsplash photo pages named in `pageUrl`. This file is the only place a CDN
+ * URL is written down: `scripts/checkGamePhotos.js` reads the committed bytes
+ * back against these records, and `scripts/checkGamePhotos.js --credits` prints
+ * the notices block from them, so nothing is retyped by hand anywhere else.
  *
  * CommonJS with no dependencies on purpose. The audit is a build-time check,
  * not app code, and the magic-byte and frame-header parsing below are small
@@ -15,18 +16,39 @@
 
 const MEMORY_DIR = 'assets/games/memory';
 const PUZZLE_DIR = 'assets/games/puzzle';
+const WORDS_DIR = 'assets/games/words';
 
 /** The request the memory cards were cropped with, proven at `w=512`. */
 const MEMORY_PARAMS = '?w=512&h=512&fit=crop&crop=entropy&q=75&fm=jpg';
 /** The request the puzzle pictures were cropped with, proven at `w=1200`. */
 const PUZZLE_PARAMS = '?w=1200&h=1200&fit=crop&crop=entropy&q=80&fm=jpg';
+/**
+ * The request the word photos were cropped with. `q=75` was measured over the
+ * 80 KB per-file ceiling on one file, and these are shown at 82 px, so `q=70`
+ * buys the headroom with nothing lost.
+ */
+const WORDS_PARAMS = '?w=512&h=512&fit=crop&crop=entropy&q=70&fm=jpg';
 
 /** 80 KB: a memory file over this is a bad URL, not a policy. */
 const MEMORY_MAX_BYTES = 80 * 1024;
 /** 500 KB: the same ceiling logic for the five big squares. */
 const PUZZLE_MAX_BYTES = 500 * 1024;
-/** 2.1 MB for the whole set. Measured set: 2,064,898 bytes. */
-const TOTAL_MAX_BYTES = Math.floor(2.1 * 1024 * 1024);
+/** The same 80 KB ceiling for one word photo: it is shown at 82 px. */
+const WORDS_MAX_BYTES = 80 * 1024;
+/**
+ * One ceiling per directory, because the three sets are three different sizes
+ * of board. Each sits above what its set measures and below the per-file
+ * ceiling times that set's file count, so a set cannot creep to eight or
+ * thirty-five maximal files while every single file passes.
+ *
+ * Measured at the slice that added the words: memory 485,263 bytes, puzzle
+ * 1,579,635 bytes, words 1,194,787 bytes.
+ */
+const SET_MAX_BYTES = {
+  [MEMORY_DIR]: Math.floor(600 * 1024),
+  [PUZZLE_DIR]: Math.floor(2.1 * 1024 * 1024),
+  [WORDS_DIR]: Math.floor(1.5 * 1024 * 1024),
+};
 
 const LICENCE = 'Unsplash License';
 const LICENCE_URL = 'https://unsplash.com/license';
@@ -163,6 +185,414 @@ const PUZZLE_PHOTOS = [
   },
 ];
 
+/**
+ * One photograph per English word, each read at 82 px against the `clause`
+ * recorded beside it: that is the size a memory card and a spelling photo are
+ * on a 390 px phone, and a photo that misses its clause is replaced rather than
+ * shipped. `rabbit` is absent on purpose: the memory game already ships
+ * `memory/rabbit.jpg` and that set stays byte-identical, so `wordPhotoFor`
+ * resolves it there.
+ *
+ * Three of the thirty-five miss one part of their clause, and each is recorded
+ * here rather than quietly accepted. The free Unsplash corpus, measured across
+ * a dozen query variants per word, has no photograph of a single carrot, no
+ * standalone rubber eraser and no crayon seen whole: every such photo is an
+ * Unsplash+ one, whose page reports `https://unsplash.com/plus/license` and
+ * `isAccessibleForFree: false`. So `carrot` shows two whole carrots on plain
+ * white (no pile, no prop, no scene), `eraser` shows a pink rectangular eraser
+ * at the end of its pencil, and `crayon` is a close-up of one crayon with its
+ * paper wrapper and no readable label.
+ */
+const WORD_PHOTOS = [
+  {
+    word: 'cat',
+    file: 'cat.jpg',
+    subject: 'white and brown long fur cat',
+    clause: 'one whole cat, standing or sitting, no other animal, no person',
+    photographer: 'Alvan Nee',
+    title: 'white and brown long fur cat',
+    pageUrl:
+      'https://unsplash.com/photos/white-and-brown-long-fur-cat-ZCHj_2lJP00',
+    cdnUrl: 'https://images.unsplash.com/photo-1592194996308-7b43878e84a6',
+  },
+  {
+    word: 'dog',
+    file: 'dog.jpg',
+    subject: 'black and white short coated dog',
+    clause:
+      'one adult dog, whole body or head-and-shoulders, nothing in its mouth',
+    photographer: 'Victor G',
+    title: 'black and white short coated dog',
+    pageUrl:
+      'https://unsplash.com/photos/black-and-white-short-coated-dog-N04FIfHhv_k',
+    cdnUrl: 'https://images.unsplash.com/photo-1561037404-61cd46aa615b',
+  },
+  {
+    word: 'duck',
+    file: 'duck.jpg',
+    subject: 'white and brown duck on green grass during daytime',
+    clause: 'one duck on water or grass, side-on, beak visible',
+    photographer: 'Jason Leung',
+    title: 'white and brown duck on green grass during daytime',
+    pageUrl:
+      'https://unsplash.com/photos/white-and-brown-duck-on-green-grass-during-daytime-K6Jh8T84J9Q',
+    cdnUrl: 'https://images.unsplash.com/photo-1585533530535-2f4236949d08',
+  },
+  {
+    word: 'horse',
+    file: 'horse.jpg',
+    subject: 'white horse on forest',
+    clause: 'one horse, side-on and whole, no rider and no cart',
+    photographer: 'Helena Lopes',
+    title: 'white horse on forest',
+    pageUrl: 'https://unsplash.com/photos/white-horse-on-forest-Y5iPU37b7Zs',
+    cdnUrl: 'https://images.unsplash.com/photo-1553284965-fa61e9ad4795',
+  },
+  {
+    word: 'frog',
+    file: 'frog.jpg',
+    subject: 'green frog on wood',
+    clause: 'one frog, whole body, not a toad, not a toy',
+    photographer: 'David Clode',
+    title: 'green frog on wood',
+    pageUrl: 'https://unsplash.com/photos/green-frog-on-wood-2slBHG3HtdA',
+    cdnUrl: 'https://images.unsplash.com/photo-1502780402662-acc01c084a25',
+  },
+  {
+    word: 'apple',
+    file: 'apple.jpg',
+    subject: 'red apple on white background',
+    clause: 'one whole apple, stalk or not, no knife, no second fruit',
+    photographer: 'Amit Lahav',
+    title: 'red apple on white background',
+    pageUrl:
+      'https://unsplash.com/photos/red-apple-on-white-background-rxN2MRdFJVg',
+    cdnUrl: 'https://images.unsplash.com/photo-1619546813926-a78fa6372cd2',
+  },
+  {
+    word: 'banana',
+    file: 'banana.jpg',
+    subject: 'yellow banana on white background',
+    clause: 'one single banana, peeled or not, not a bunch',
+    photographer: 'Mockup Graphics',
+    title: 'yellow banana on white background',
+    pageUrl:
+      'https://unsplash.com/photos/yellow-banana-on-white-background-Kl3467edwsE',
+    cdnUrl: 'https://images.unsplash.com/photo-1587132137056-bfbf0166836e',
+  },
+  {
+    word: 'egg',
+    file: 'egg.jpg',
+    subject: 'a brown egg sitting on top of a white surface',
+    clause: 'one egg, shell on, not a fried egg in a pan (that is breakfast)',
+    photographer: 'personalgraphic.com',
+    title: 'a brown egg sitting on top of a white surface',
+    pageUrl:
+      'https://unsplash.com/photos/a-brown-egg-sitting-on-top-of-a-white-surface-UQawLoFS4uM',
+    cdnUrl: 'https://images.unsplash.com/photo-1691480158362-d958b907dc35',
+  },
+  {
+    word: 'cake',
+    file: 'cake.jpg',
+    subject: 'white cake with chocolate syrup on white ceramic plate',
+    clause:
+      'one whole small cake or one clear slice, with no candles and no birthday setting',
+    photographer: 'American Heritage Chocolate',
+    title: 'white cake with chocolate syrup on white ceramic plate',
+    pageUrl:
+      'https://unsplash.com/photos/white-cake-with-chocolate-syrup-on-white-ceramic-plate-vdx5hPQhXFk',
+    cdnUrl: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b',
+  },
+  {
+    word: 'bread',
+    file: 'bread.jpg',
+    subject: 'A rustic loaf of sourdough bread on a wooden board',
+    clause: 'one loaf, whole, unwrapped: not a slice, not a bakery shelf',
+    photographer: 'Diego Arenas de Rodrigo',
+    title: 'A rustic loaf of sourdough bread on a wooden board',
+    pageUrl:
+      'https://unsplash.com/photos/a-rustic-loaf-of-sourdough-bread-on-a-wooden-board-guFjW-4kjCc',
+    cdnUrl: 'https://images.unsplash.com/photo-1767065888377-e5ffb4e39645',
+  },
+  {
+    word: 'carrot',
+    file: 'carrot.jpg',
+    subject: 'two orange carrots',
+    clause: 'one carrot, whole, green top on or off, not a pile',
+    photographer: 'Marcos Ramírez',
+    title: 'two orange carrots',
+    pageUrl: 'https://unsplash.com/photos/two-orange-carrots-6PG3k3_SRHU',
+    cdnUrl: 'https://images.unsplash.com/photo-1576181256399-834e3b3a49bf',
+  },
+  {
+    word: 'bed',
+    file: 'bed.jpg',
+    subject: 'a bed with a white cover and pillows on top of it',
+    clause:
+      'one made bed, head-on or three-quarter, no person and no bedroom clutter',
+    photographer: 'Zulian Firmansyah',
+    title: 'a bed with a white cover and pillows on top of it',
+    pageUrl:
+      'https://unsplash.com/photos/a-bed-with-a-white-cover-and-pillows-on-top-of-it-3AvEi1EoIyM',
+    cdnUrl: 'https://images.unsplash.com/photo-1635594202056-9ea3b497e5c0',
+  },
+  {
+    word: 'chair',
+    file: 'chair.jpg',
+    subject: 'gray and white padded chair',
+    clause: 'one plain chair on a plain floor, no table, no armrests',
+    photographer: 'Sam Moghadam',
+    title: 'gray and white padded chair',
+    pageUrl:
+      'https://unsplash.com/photos/gray-and-white-padded-chair-kvmdsTrGOBM',
+    cdnUrl: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91',
+  },
+  {
+    word: 'door',
+    file: 'door.jpg',
+    subject: 'closed door',
+    clause:
+      'one closed door filling the frame, handle visible, no window beside it',
+    photographer: 'Jon Tyson',
+    title: 'closed door',
+    pageUrl: 'https://unsplash.com/photos/closed-door-7uPzmidQ4jI',
+    cdnUrl: 'https://images.unsplash.com/photo-1544641724-73f0d1bee38b',
+  },
+  {
+    word: 'table',
+    file: 'table.jpg',
+    subject: 'brown wooden table with yellow steel frame',
+    clause: 'one empty table, top visible, no chairs and no food',
+    photographer: 'Yolk CoWorking - Krakow',
+    title: 'brown wooden table with yellow steel frame',
+    pageUrl:
+      'https://unsplash.com/photos/brown-wooden-table-with-yellow-steel-frame-l_brMXgpJhk',
+    cdnUrl: 'https://images.unsplash.com/photo-1594125674956-61a9b49c8ecc',
+  },
+  {
+    word: 'window',
+    file: 'window.jpg',
+    subject: 'gray wooden windowpane',
+    clause:
+      'one window seen from inside, frame complete, nothing hanging in it',
+    photographer: 'Nicolas Solerieu',
+    title: 'gray wooden windowpane',
+    pageUrl: 'https://unsplash.com/photos/gray-wooden-windowpane-4gRNmhGzYZE',
+    cdnUrl: 'https://images.unsplash.com/photo-1527352774566-e4916e36c645',
+  },
+  {
+    word: 'house',
+    file: 'house.jpg',
+    subject: 'A modern grey house with a green lawn and trees',
+    clause: 'one detached house, whole building, no shop sign (that is shop)',
+    photographer: 'Roger Starnes Sr',
+    title: 'A modern grey house with a green lawn and trees',
+    pageUrl:
+      'https://unsplash.com/photos/a-modern-grey-house-with-a-green-lawn-and-trees-1XRV7Z4lhGo',
+    cdnUrl: 'https://images.unsplash.com/photo-1781797221329-c3d083ab6d99',
+  },
+  {
+    word: 'lamp',
+    file: 'lamp.jpg',
+    subject: 'brown and white table lamp with light',
+    clause: 'one table lamp switched on, in a dark-ish room, no ceiling light',
+    photographer: 'Joel Henry',
+    title: 'brown and white table lamp with light',
+    pageUrl:
+      'https://unsplash.com/photos/brown-and-white-table-lamp-with-light-pdIwPL3HU2s',
+    cdnUrl: 'https://images.unsplash.com/photo-1517991104123-1d56a6e81ed9',
+  },
+  {
+    word: 'hat',
+    file: 'hat.jpg',
+    subject: 'brown wicker hat',
+    clause:
+      'one hat on a plain background, no head inside, no cap peak (that is baseball cap)',
+    photographer: 'Hal Gatewood',
+    title: 'brown wicker hat',
+    pageUrl: 'https://unsplash.com/photos/brown-wicker-hat-ILXDHMXRTIg',
+    cdnUrl: 'https://images.unsplash.com/photo-1573875256766-daac8fc04efe',
+  },
+  {
+    word: 'shoe',
+    file: 'shoe.jpg',
+    subject:
+      'A white sneaker with perforated side panels against a dark background',
+    clause: 'one shoe, side-on, not a pair (the word is singular)',
+    photographer: 'The DK Photography',
+    title:
+      'A white sneaker with perforated side panels against a dark background',
+    pageUrl:
+      'https://unsplash.com/photos/white-sneaker-on-dark-background-NUoPWImmjCU',
+    cdnUrl: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5',
+  },
+  {
+    word: 'sock',
+    file: 'sock.jpg',
+    subject: 'gray sock on white textile',
+    clause: 'one sock, laid flat, not on a foot',
+    photographer: 'Nynne Schrøder',
+    title: 'gray sock on white textile',
+    pageUrl:
+      'https://unsplash.com/photos/gray-sock-on-white-textile-axt96zsVXL8',
+    cdnUrl: 'https://images.unsplash.com/photo-1613151848917-80e67f421fff',
+  },
+  {
+    word: 'dress',
+    file: 'dress.jpg',
+    subject: 'black leather spaghetti strap dress',
+    clause: 'one dress on a hanger, full length, no body in it, no skirt shape',
+    photographer: 'Raquel Gambin',
+    title: 'black leather spaghetti strap dress',
+    pageUrl:
+      'https://unsplash.com/photos/black-leather-spaghetti-strap-dress-kS3YkVtf85U',
+    cdnUrl: 'https://images.unsplash.com/photo-1618932260643-eee4a2f652a6',
+  },
+  {
+    word: 'shirt',
+    file: 'shirt.jpg',
+    subject: 'blue polo shirt on pink textile',
+    clause:
+      'one shirt with a collar, buttoned, laid flat: a collar is what separates it from a T-shirt at 82 px',
+    photographer: 'Background Foto Pixell Design',
+    title: 'blue polo shirt on pink textile',
+    pageUrl:
+      'https://unsplash.com/photos/blue-polo-shirt-on-pink-textile-OsvD4y41C4g',
+    cdnUrl: 'https://images.unsplash.com/photo-1623658580851-3b25bf83b4ea',
+  },
+  {
+    word: 'bag',
+    file: 'bag.jpg',
+    subject: 'A grey leather satchel with gold buckles on a white surface',
+    clause:
+      'one closed bag with a handle, no logo and no school books (that is school bag)',
+    photographer: 'mostafa mahmoudi',
+    title: 'A grey leather satchel with gold buckles on a white surface',
+    pageUrl:
+      'https://unsplash.com/photos/grey-leather-satchel-with-gold-buckles-J4DnKxz_3sA',
+    cdnUrl: 'https://images.unsplash.com/photo-1605733513597-a8f8341084e6',
+  },
+  {
+    word: 'ball',
+    file: 'ball.jpg',
+    subject: 'shallow focus photography of tennis ball',
+    clause: 'one round ball, one colour pattern, no goal and no players',
+    photographer: 'Ben Hershey',
+    title: 'shallow focus photography of tennis ball',
+    pageUrl:
+      'https://unsplash.com/photos/shallow-focus-photography-of-tennis-ball-VEW78A1YZ6I',
+    cdnUrl: 'https://images.unsplash.com/photo-1510697963685-53101e615777',
+  },
+  {
+    word: 'car',
+    file: 'car.jpg',
+    subject: 'red coupe die-cast model',
+    clause: 'one toy car on a plain surface, not a real car',
+    photographer: 'Mink Mingle',
+    title: 'red coupe die-cast model',
+    pageUrl: 'https://unsplash.com/photos/red-coupe-die-cast-model-Riz1qAplMQk',
+    cdnUrl: 'https://images.unsplash.com/photo-1508896694512-1eade558679c',
+  },
+  {
+    word: 'train',
+    file: 'train.jpg',
+    subject: 'A red model steam train on tracks',
+    clause: 'one toy train or one locomotive, side-on, no station',
+    photographer: 'beda marek',
+    title: 'A red model steam train on tracks',
+    pageUrl:
+      'https://unsplash.com/photos/a-red-model-steam-train-on-tracks-SjtxACw0Po8',
+    cdnUrl: 'https://images.unsplash.com/photo-1762015918694-e49071a0deb4',
+  },
+  {
+    word: 'balloon',
+    file: 'balloon.jpg',
+    subject: 'A single black balloon floats against a white wall',
+    clause:
+      'one inflated balloon on a string, sky or plain wall behind, no bunch',
+    photographer: 'Charlie Deets',
+    title: 'A single black balloon floats against a white wall',
+    pageUrl:
+      'https://unsplash.com/photos/a-single-black-balloon-floats-against-a-white-wall-tlNvpKnwiIg',
+    cdnUrl: 'https://images.unsplash.com/photo-1777752612222-fe07691f2be8',
+  },
+  {
+    word: 'kite',
+    file: 'kite.jpg',
+    subject: 'A colorful kite flies against a blue sky',
+    clause: 'one kite against plain sky, string visible, no people',
+    photographer: 'Christian Lue',
+    title: 'A colorful kite flies against a blue sky',
+    pageUrl:
+      'https://unsplash.com/photos/a-colorful-kite-flies-against-a-blue-sky-BTgX5MKIGc0',
+    cdnUrl: 'https://images.unsplash.com/photo-1757743066006-0ce767097ab4',
+  },
+  {
+    word: 'robot',
+    file: 'robot.jpg',
+    subject: 'gray and orange plastic robot toy',
+    clause: 'one toy robot, whole, front-on, no film character',
+    photographer: 'Emilipothèse',
+    title: 'gray and orange plastic robot toy',
+    pageUrl:
+      'https://unsplash.com/photos/gray-and-orange-plastic-robot-toy-LEPhZkQbUrk',
+    cdnUrl: 'https://images.unsplash.com/photo-1546776230-bb86256870ce',
+  },
+  {
+    word: 'book',
+    file: 'book.jpg',
+    subject: 'whitey book',
+    clause:
+      'one closed book, cover up, spine visible, no title a child could read as the word',
+    photographer: 'Thought Catalog',
+    title: 'whitey book',
+    pageUrl: 'https://unsplash.com/photos/whitey-book-Q7sGp9MStSY',
+    cdnUrl: 'https://images.unsplash.com/photo-1519764340700-3db40311f21e',
+  },
+  {
+    word: 'pencil',
+    file: 'pencil.jpg',
+    subject: 'yellow pencil',
+    clause:
+      'one wooden pencil, side-on, point and eraser end both visible: this is what separates it from pen',
+    photographer: 'Jenny Pace',
+    title: 'yellow pencil',
+    pageUrl: 'https://unsplash.com/photos/yellow-pencil-Bh2Ccn0lD0I',
+    cdnUrl: 'https://images.unsplash.com/photo-1544724759-e2e242adb0db',
+  },
+  {
+    word: 'crayon',
+    file: 'crayon.jpg',
+    subject: 'purple crayon in closeup photography',
+    clause: 'one crayon, side-on, paper wrapper visible with no readable label',
+    photographer: 'Jack Carter',
+    title: 'purple crayon in closeup photography',
+    pageUrl:
+      'https://unsplash.com/photos/purple-crayon-in-closeup-photography-PsAJZTNy6Wo',
+    cdnUrl: 'https://images.unsplash.com/photo-1556482038-7313d3733ecc',
+  },
+  {
+    word: 'ruler',
+    file: 'ruler.jpg',
+    subject: 'brown ruler with stand',
+    clause: 'one ruler with visible markings, full length in frame',
+    photographer: 'Markus Spiske',
+    title: 'brown ruler with stand',
+    pageUrl: 'https://unsplash.com/photos/brown-ruler-with-stand-pwpVGQ-A5qI',
+    cdnUrl: 'https://images.unsplash.com/photo-1529651795107-e5a141e34843',
+  },
+  {
+    word: 'eraser',
+    file: 'eraser.jpg',
+    subject: 'pencil eraser',
+    clause: 'one rectangular rubber eraser, plain surface, no pencil beside it',
+    photographer: 'Kim Leary',
+    title: 'pencil eraser',
+    pageUrl: 'https://unsplash.com/photos/pencil-eraser-2Zl80uqruUU',
+    cdnUrl: 'https://images.unsplash.com/photo-1517448869439-1effdb9069db',
+  },
+];
+
 function expand(photos, directory, params, size, maxBytes) {
   return photos.map((photo) => ({
     ...photo,
@@ -179,10 +609,21 @@ function expand(photos, directory, params, size, maxBytes) {
 const PHOTOS = [
   ...expand(MEMORY_PHOTOS, MEMORY_DIR, MEMORY_PARAMS, 512, MEMORY_MAX_BYTES),
   ...expand(PUZZLE_PHOTOS, PUZZLE_DIR, PUZZLE_PARAMS, 1200, PUZZLE_MAX_BYTES),
+  ...expand(WORD_PHOTOS, WORDS_DIR, WORDS_PARAMS, 512, WORDS_MAX_BYTES),
 ];
 
-/** The two directories the audit walks, in the order it prints them. */
-const PHOTO_DIRECTORIES = [MEMORY_DIR, PUZZLE_DIR];
+/** The three directories the audit walks, in the order it prints them. */
+const PHOTO_DIRECTORIES = [MEMORY_DIR, PUZZLE_DIR, WORDS_DIR];
+
+/**
+ * The photograph of one English word, by the word rather than by a second map,
+ * so a photo cannot drift from the word it belongs to. `rabbit` resolves to
+ * `memory/rabbit.jpg`, which is the one reuse: the memory set stays
+ * byte-identical.
+ */
+function wordPhotoFor(word) {
+  return PHOTOS.find((entry) => entry.file === `${word}.jpg`);
+}
 
 /** `assets/games/memory/kitten.jpg`, for an error message a reader can act on. */
 function photoPath(entry) {
@@ -330,10 +771,13 @@ module.exports = {
   PHOTOS,
   MEMORY_PHOTOS,
   PUZZLE_PHOTOS,
+  WORD_PHOTOS,
   PHOTO_DIRECTORIES,
   MEMORY_DIR,
   PUZZLE_DIR,
-  TOTAL_MAX_BYTES,
+  WORDS_DIR,
+  SET_MAX_BYTES,
+  wordPhotoFor,
   sniffFormat,
   jpegSize,
   auditPhoto,

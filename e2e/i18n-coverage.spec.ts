@@ -26,6 +26,56 @@ const QUIZ_DATA: Record<string, unknown[]> = {
 /** Brand and bare units that read the same in every language. */
 const ALWAYS_ALLOWED = ['Quizzy'];
 
+/**
+ * The English words the word games print as content. Copied here rather than
+ * imported, because this file is a browser spec and the module uses
+ * `require()` of an mp3, which the Metro asset graph resolves and Playwright's
+ * Node loader does not. `gamesEnglishWords.test.js` reads this array out of
+ * the file and fails if it drifts from `services/games/englishWords.ts`.
+ *
+ * Stripping them is scoped to the game screens and removes whole words only:
+ * seven of the 36 are substrings of an English interface value, so the
+ * plain-substring path the quiz data uses would blind the sweep.
+ */
+const GAME_WORDS = [
+  'cat',
+  'dog',
+  'duck',
+  'rabbit',
+  'horse',
+  'frog',
+  'apple',
+  'banana',
+  'egg',
+  'cake',
+  'bread',
+  'carrot',
+  'bed',
+  'chair',
+  'door',
+  'table',
+  'window',
+  'house',
+  'lamp',
+  'hat',
+  'shoe',
+  'sock',
+  'dress',
+  'shirt',
+  'bag',
+  'ball',
+  'car',
+  'train',
+  'balloon',
+  'kite',
+  'robot',
+  'book',
+  'pencil',
+  'crayon',
+  'ruler',
+  'eraser',
+];
+
 /** Route names the router can leak as a default header title. */
 const ROUTE_NAMES = [
   'multiplayer',
@@ -143,6 +193,21 @@ async function clickLabel(page: Page, text: string) {
 function wordPattern(value: string) {
   const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^\\p{L}])${escaped}([^\\p{L}]|$)`, 'u');
+}
+
+/**
+ * Removes the English game words, whole words only, on the game screens. The
+ * word games print their words as content, the way the quiz screens print quiz
+ * content; a whole-word strip hides nothing else, and case 8 of
+ * `gamesEnglishWords.test.js` proves it: no English interface value equals one
+ * of these words.
+ */
+function stripGameWords(text: string): string {
+  let out = text;
+  for (const word of GAME_WORDS) {
+    out = out.replace(wordPattern(word), ' ');
+  }
+  return out;
 }
 
 /** The text around a hit, so a failure says where it came from. */
@@ -363,6 +428,11 @@ async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
     text = text.replace(identifier, ' ');
   }
   text = stripContent(text, language);
+  // The word games print their vocabulary; only their screens strip it, and
+  // only as whole words.
+  if (screen.path.startsWith('/games')) {
+    text = stripGameWords(text);
+  }
 
   for (const { key, english } of candidates) {
     if (wordPattern(english).test(text)) {

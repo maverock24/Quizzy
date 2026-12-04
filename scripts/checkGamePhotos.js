@@ -1,10 +1,11 @@
 /**
  * Re-checks every committed game photo against the manifest that names it.
  *
- * `node scripts/checkGamePhotos.js` walks the two photo directories, audits
- * each file and prints one line per photo, then the set total against the
- * 2.1 MB ceiling. `--credits` prints the photos section of
- * `THIRD-PARTY-NOTICES.md`, so no URL in that file is retyped by hand.
+ * `node scripts/checkGamePhotos.js` walks the three photo directories, audits
+ * each file and prints one line per photo, then each set's total against its
+ * own ceiling. `--credits` prints the `## Photos` block of
+ * `THIRD-PARTY-NOTICES.md` and nothing else, so pasting it over that block
+ * cannot delete the Twemoji notice above it.
  *
  * A file that fails is deleted and fetched again. There is no `--force`.
  */
@@ -15,7 +16,7 @@ const path = require('path');
 const {
   PHOTOS,
   PHOTO_DIRECTORIES,
-  TOTAL_MAX_BYTES,
+  SET_MAX_BYTES,
   auditPhoto,
   creditsLine,
 } = require('./gamePhotos');
@@ -26,7 +27,7 @@ function kib(bytes) {
   return `${(bytes / 1024).toFixed(2)} KiB`;
 }
 
-/** The notices block: the licence stated once, then one line per file. */
+/** The notices block, from `## Photos` down: the licence once, then the files. */
 function creditsSection() {
   const photos = PHOTOS.slice().sort((a, b) =>
     `${a.directory}/${a.file}`.localeCompare(`${b.directory}/${b.file}`),
@@ -40,8 +41,6 @@ function creditsSection() {
   ];
 
   const lines = [
-    '# Third-party notices',
-    '',
     '## Photos',
     '',
     ...intro,
@@ -96,9 +95,14 @@ function auditAll() {
   );
 
   let total = 0;
+  const perSet = new Map();
   for (const entry of sorted) {
     const facts = auditPhoto(entry, readPhoto(entry));
     total += facts.bytes;
+    perSet.set(
+      entry.directory,
+      (perSet.get(entry.directory) ?? 0) + facts.bytes,
+    );
     const name = `${entry.directory}/${entry.file}`.padEnd(36);
     const size = String(facts.bytes).padStart(7);
     console.log(
@@ -107,18 +111,26 @@ function auditAll() {
     );
   }
 
-  if (total > TOTAL_MAX_BYTES) {
-    throw new Error(
-      `the set is ${total} bytes (${kib(
-        total,
-      )}), over its ${TOTAL_MAX_BYTES} ` + 'byte ceiling',
-    );
+  // One ceiling per set: three boards of three different sizes.
+  for (const directory of PHOTO_DIRECTORIES) {
+    const bytes = perSet.get(directory) ?? 0;
+    const ceiling = SET_MAX_BYTES[directory];
+    if (bytes > ceiling) {
+      throw new Error(
+        `${directory} is ${bytes} bytes (${kib(bytes)}), over its ` +
+          `${ceiling} byte ceiling`,
+      );
+    }
   }
 
-  console.log(
-    `\n${sorted.length} files, ${total} bytes (${kib(total)}), ceiling ` +
-      `${TOTAL_MAX_BYTES} bytes`,
-  );
+  console.log(`\n${sorted.length} files, ${total} bytes (${kib(total)})`);
+  for (const directory of PHOTO_DIRECTORIES) {
+    const bytes = perSet.get(directory) ?? 0;
+    console.log(
+      `${directory.padEnd(24)} ${String(bytes).padStart(9)} bytes ` +
+        `(ceiling ${SET_MAX_BYTES[directory]})`,
+    );
+  }
   return total;
 }
 

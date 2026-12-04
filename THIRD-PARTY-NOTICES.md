@@ -40,3 +40,54 @@ horse-running.jpg | "running white horse" | Helena Lopes | https://unsplash.com/
 lake-dusk.jpg | "landscape photography of lake and mountain" | Tobias Keller | https://unsplash.com/photos/landscape-photography-of-lake-and-mountain-73F4pKoUkM0 | Unsplash License, https://unsplash.com/license
 mountain-lake.jpg | "white mountain near body of water" | Pietro De Grandi | https://unsplash.com/photos/white-mountain-near-body-of-water-Q5dMq3cKqec | Unsplash License, https://unsplash.com/license
 seceda.jpg | "seceda mountains in ortisei italy" | Daniela Kokina | https://unsplash.com/photos/seceda-mountains-in-ortisei-italy-hOhlYhAiizc | Unsplash License, https://unsplash.com/license
+apple.jpg | "red apple on white background" | Amit Lahav | https://unsplash.com/photos/red-apple-on-white-background-rxN2MRdFJVg | Unsplash License, https://unsplash.com/license
+bag.jpg | "A grey leather satchel with gold buckles on a white surface" | mostafa mahmoudi | https://unsplash.com/photos/grey-leather-satchel-with-gold-buckles-J4DnKxz_3sA | Unsplash License, https://unsplash.com/license
+ball.jpg | "shallow focus photography of tennis ball" | Ben Hershey | https://unsplash.com/photos/shallow-focus-photography-of-tennis-ball-VEW78A1YZ6I | Unsplash License, https://unsplash.com/license
+balloon.jpg | "A single black balloon floats against a white wall" | Charlie Deets | https://unsplash.com/photos/a-single-black-balloon-floats-against-a-white-wall-tlNvpKnwiIg | Unsplash License, https://unsplash.com/license
+banana.jpg | "yellow banana on white background" | Mockup Graphics | https://unsplash.com/photos/yellow-banana-on-white-background-Kl3467edwsE | Unsplash License, https://unsplash.com/license
+bed.jpg | "a bed with a white cover and pillows on top of it" | Zulian Firmansyah | https://unsplash.com/photos/a-bed-with-a-white-cover-and-pillows-on-top-of-it-3AvEi1EoIyM | Unsplash License, https://unsplash.com/license
+book.jpg | "whitey book" | Thought Catalog | https://unsplash.com/photos/whitey-book-Q7sGp9MStSY | Unsplash License, https://unsplash.com/license
+bread.jpg | "A rustic loaf of sourdough bread on a wooden board" | Diego Arenas de Rodrigo | https://unsplash.com/photos/a-rustic-loaf-of-sourdough-bread-on-a-wooden-board-guFjW-4kjCc | Unsplash License, https://unsplash.com/license
+cake.jpg | "white cake with chocolate syrup on white ceramic plate" | American Heritage Chocolate | https://unsplash.com/photos/white-cake-with-chocolate-syrup-on-white-ceramic-plate-vdx5hPQhXFk | Unsplash License, https://unsplash.com/license
+car.jpg | "red coupe die-cast model" | Mink Mingle | https://unsplash.com/photos/red-coupe-die-cast-model-Riz1qAplMQk | Unsplash License, https://unsplash.com/license
+carrot.jpg | "two orange carrots" | Marcos Ramírez | https://unsplash.com/photos/two-orange-carrots-6PG3k3_SRHU | Unsplash License, https://unsplash.com/license
+cat.jpg | "white and brown long fur cat" | Alvan Nee | https://unsplash.com/photos/white-and-brown-long-fur-cat-ZCHj_2lJP00 | Unsplash License, https://unsplash.com/license
+chair.jpg | "gray and white padded chair" | Sam Moghadam | https://unsplash.com/photos/gray-and-white-padded-chair-kvmdsTrGOBM | Unsplash License, https://unsplash.com/license
+crayon.jpg | "purple crayon in closeup photography" | Jack Carter | https://unsplash.com/photos/purple-crayon-in-closeup-photography-PsAJZTNy6Wo | Unsplash License, https://unsplash.com/license
+dog.jpg | "black and white short coated dog" | Victor G | https://unsplash.com/photos/black-and-white-short-coated-dog-N04FIfHhv_k | Unsplash License, https://unsplash.com/license
+door.jpg | "closed door" | Jon Tyson | https://unsplash.com/photos/closed-door-7uPzmidQ4jI | Unsplash License, https://unsplash.com/license
+dress.jpg | "black leather spaghetti strap dress" | Raquel Gambin | https://unsplash.com/photos/black-leather-spaghetti-strap-dress-kS3YkVtf85U | Unsplash License, https://unsplash.com/license
+duck.jpg | "white and brown duck on green grass during daytime" | Jason Leung | https://unsplash.com/photos/white-and-brown-duck-on-green-grass-during-daytime-K6Jh8T84J9Q | Unsplash License, https://unsplash.com/license
+egg.jpg | "a brown egg sitting on top of a white surface" | personalgraphic.com | https://unsplash.com/photos/a-brown-egg-sitting-on-top-of-a-white-surface-UQawLoFS4uM | Unsplash License, https://unsplash.com/license
+eraser.jpg | "pencil eraser" | Kim Leary | https://unsplash.com/photos/pencil-eraser-2Zl80uqruUU | Unsplash License, https://unsplash.com/license
+frog.jpg | "green frog on wood" | David Clode | https://unsplash.com/photos/green-frog-on-wood-2slBHG3HtdA | Unsplash License, https://unsplash.com/license
+hat.jpg | "brown wicker hat" | Hal Gatewood | https://unsplash.com/photos/brown-wicker-hat-ILXDHMXRTIg | Unsplash License, https://unsplash.com/license
+horse.jpg | "white horse on forest" | Helena Lopes | https://unsplash.com/photos/white-horse-on-forest-Y5iPU37b7Zs | Unsplash License, https://unsplash.com/license
+house.jpg | "A modern grey house with a green lawn and trees" | Roger Starnes Sr | https://unsplash.com/photos/a-modern-grey-house-with-a-green-lawn-and-trees-1XRV7Z4lhGo | Unsplash License, https://unsplash.com/license
+kite.jpg | "A colorful kite flies against a blue sky" | Christian Lue | https://unsplash.com/photos/a-colorful-kite-flies-against-a-blue-sky-BTgX5MKIGc0 | Unsplash License, https://unsplash.com/license
+lamp.jpg | "brown and white table lamp with light" | Joel Henry | https://unsplash.com/photos/brown-and-white-table-lamp-with-light-pdIwPL3HU2s | Unsplash License, https://unsplash.com/license
+pencil.jpg | "yellow pencil" | Jenny Pace | https://unsplash.com/photos/yellow-pencil-Bh2Ccn0lD0I | Unsplash License, https://unsplash.com/license
+robot.jpg | "gray and orange plastic robot toy" | Emilipothèse | https://unsplash.com/photos/gray-and-orange-plastic-robot-toy-LEPhZkQbUrk | Unsplash License, https://unsplash.com/license
+ruler.jpg | "brown ruler with stand" | Markus Spiske | https://unsplash.com/photos/brown-ruler-with-stand-pwpVGQ-A5qI | Unsplash License, https://unsplash.com/license
+shirt.jpg | "blue polo shirt on pink textile" | Background Foto Pixell Design | https://unsplash.com/photos/blue-polo-shirt-on-pink-textile-OsvD4y41C4g | Unsplash License, https://unsplash.com/license
+shoe.jpg | "A white sneaker with perforated side panels against a dark background" | The DK Photography | https://unsplash.com/photos/white-sneaker-on-dark-background-NUoPWImmjCU | Unsplash License, https://unsplash.com/license
+sock.jpg | "gray sock on white textile" | Nynne Schrøder | https://unsplash.com/photos/gray-sock-on-white-textile-axt96zsVXL8 | Unsplash License, https://unsplash.com/license
+table.jpg | "brown wooden table with yellow steel frame" | Yolk CoWorking - Krakow | https://unsplash.com/photos/brown-wooden-table-with-yellow-steel-frame-l_brMXgpJhk | Unsplash License, https://unsplash.com/license
+train.jpg | "A red model steam train on tracks" | beda marek | https://unsplash.com/photos/a-red-model-steam-train-on-tracks-SjtxACw0Po8 | Unsplash License, https://unsplash.com/license
+window.jpg | "gray wooden windowpane" | Nicolas Solerieu | https://unsplash.com/photos/gray-wooden-windowpane-4gRNmhGzYZE | Unsplash License, https://unsplash.com/license
+
+## Speech audio
+
+The 36 word recordings in `assets/sounds/words/` are synthetic speech rendered
+locally with Kokoro-82M, one voice (`af_heart`), one take per word, encoded to
+24 kHz mono mp3 at 48 kbps. They are rendered once and committed, so every
+device plays the same file.
+
+- Model: Kokoro-82M by hexgrad, weights under the Apache License 2.0,
+  https://huggingface.co/hexgrad/Kokoro-82M. The model card records that the
+  training audio was public domain, Apache/MIT or CC BY, and that the weights may
+  be deployed anywhere.
+- Output: no attribution obligation of its own. The files are the model's own
+  output, produced here, and carry no third-party recording and no sampled voice.
+- Tooling: `kokoro` 0.9.4, `ffmpeg` with libmp3lame. Nothing was changed after
+  synthesis beyond the mp3 encode.

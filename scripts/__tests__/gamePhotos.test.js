@@ -2,7 +2,10 @@ import {
   PHOTOS,
   MEMORY_DIR,
   PUZZLE_DIR,
-  TOTAL_MAX_BYTES,
+  WORDS_DIR,
+  SET_MAX_BYTES,
+  WORD_PHOTOS,
+  wordPhotoFor,
   sniffFormat,
   jpegSize,
   auditPhoto,
@@ -142,14 +145,16 @@ describe('auditPhoto', () => {
 });
 
 describe('the manifest', () => {
-  test('the manifest names thirteen files, eight for memory and five for the puzzle, and every entry carries its photographer, page and licence', () => {
-    expect(PHOTOS).toHaveLength(13);
+  test('the manifest names forty-eight files, and every entry carries its photographer, page and licence', () => {
+    expect(PHOTOS).toHaveLength(48);
 
     const memory = PHOTOS.filter((entry) => entry.directory === MEMORY_DIR);
     const puzzle = PHOTOS.filter((entry) => entry.directory === PUZZLE_DIR);
+    const words = PHOTOS.filter((entry) => entry.directory === WORDS_DIR);
     expect(memory).toHaveLength(8);
     expect(puzzle).toHaveLength(5);
-    expect(memory.length + puzzle.length).toBe(PHOTOS.length);
+    expect(words).toHaveLength(35);
+    expect(memory.length + puzzle.length + words.length).toBe(PHOTOS.length);
 
     for (const entry of PHOTOS) {
       expect(entry.photographer).toBeTruthy();
@@ -163,8 +168,51 @@ describe('the manifest', () => {
 
     const names = PHOTOS.map((entry) => `${entry.directory}/${entry.file}`);
     expect(new Set(names).size).toBe(names.length);
+  });
 
-    const measured = 2064898;
-    expect(measured).toBeLessThanOrEqual(TOTAL_MAX_BYTES);
+  test('each set sits under its own byte ceiling, which is what bounds the growth', () => {
+    // Measured at the slice that added the word photos.
+    const measured = {
+      [MEMORY_DIR]: 485263,
+      [PUZZLE_DIR]: 1579635,
+      [WORDS_DIR]: 1194787,
+    };
+
+    expect(Object.keys(SET_MAX_BYTES).sort()).toEqual(
+      [MEMORY_DIR, PUZZLE_DIR, WORDS_DIR].sort(),
+    );
+    for (const directory of [MEMORY_DIR, PUZZLE_DIR, WORDS_DIR]) {
+      expect(measured[directory]).toBeLessThanOrEqual(SET_MAX_BYTES[directory]);
+      // A ceiling above the per-file ceilings times the file count bounds nothing.
+      const files = PHOTOS.filter((entry) => entry.directory === directory);
+      expect(SET_MAX_BYTES[directory]).toBeLessThan(
+        files.reduce((sum, entry) => sum + entry.maxBytes, 0),
+      );
+    }
+  });
+
+  test('wordPhotoFor finds a word photo by its word, and resolves rabbit to the memory photo', () => {
+    expect(WORD_PHOTOS).toHaveLength(35);
+
+    const cat = wordPhotoFor('cat');
+    expect(cat.directory).toBe(WORDS_DIR);
+    expect(cat.file).toBe('cat.jpg');
+    expect(cat.clause).toBeTruthy();
+    expect(cat.width).toBe(512);
+    expect(cat.height).toBe(512);
+
+    // The one reuse: the memory game's own file, byte-identical.
+    const rabbit = wordPhotoFor('rabbit');
+    expect(rabbit.directory).toBe(MEMORY_DIR);
+    expect(rabbit.file).toBe('rabbit.jpg');
+
+    // A word nobody photographed is undefined, not the first entry.
+    expect(wordPhotoFor('unicorn')).toBeUndefined();
+
+    for (const photo of WORD_PHOTOS) {
+      expect(photo.word).toBe(photo.file.replace(/\.jpg$/, ''));
+      expect(wordPhotoFor(photo.word).directory).toBe(WORDS_DIR);
+      expect(wordPhotoFor(photo.word).file).toBe(photo.file);
+    }
   });
 });
