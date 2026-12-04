@@ -156,8 +156,21 @@ export function buildDeck({
 
   let order = shuffle(dealt.flatMap(cardsForPair), random);
   // A two-card board is its own pair, so there is nothing to break there.
-  for (let retry = 0; order.length > 2 && isPairedOrder(order); retry += 1) {
-    order = retry < MAX_RESHUFFLES ? shuffle(order, random) : rotateOnce(order);
+  //
+  // Bounded on purpose, the same way `wordMemoryDeck` is: when every card
+  // shares one `pairId` the pairing is universal, no permutation can break it,
+  // and an unbounded `while` would spin instead of returning a board.
+  if (order.length > 2) {
+    for (
+      let retry = 0;
+      retry < MAX_RESHUFFLES && isPairedOrder(order);
+      retry += 1
+    ) {
+      order = shuffle(order, random);
+    }
+    if (isPairedOrder(order)) {
+      order = rotateOnce(order);
+    }
   }
   return order;
 }

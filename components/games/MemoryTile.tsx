@@ -8,6 +8,8 @@ import {
   Text,
 } from 'react-native';
 
+import { withAlpha } from '@/components/games/theme';
+
 /** How a card turns, copied from the flashcards so the two read the same. */
 const SPRING = { friction: 8, tension: 10 };
 
@@ -16,6 +18,15 @@ type MemoryTileProps = {
   index: number;
   /** The bundled photograph this card shows once it is face up. */
   image: number;
+  /** What a word card prints, and what its face is. */
+  word?: string;
+  /**
+   * Which face the card draws once it is turned over: a photograph, or the
+   * word centred on the same frame. Every pair of a board carries one of each.
+   */
+  face: 'photo' | 'word';
+  /** The game's accent, which colours the turned face's border and body. */
+  accent: string;
   /** Already translated: what a reader hears for this card right now. */
   accessibilityLabel: string;
   faceUp: boolean;
@@ -28,11 +39,17 @@ type MemoryTileProps = {
  * two faces are stacked and each hides its back, so the card shows one side at
  * a time (`components/Flashcards.tsx:59-79,173-180`).
  *
+ * The turned face is either a photograph or the word it shows, drawn on the
+ * same frame with the same border, in the game's own accent: a word card is a
+ * photo card with its picture swapped for centred lowercase text.
+ *
  * With the OS "reduce motion" setting on, the card swaps sides instead of
  * turning, which is the read `components/Entrance.tsx:50-54` makes.
  *
  * Both faces stay in the tree, so the card carries its own name and state:
  * without them a reader announces "? kitten" for the card that is face down.
+ * The two faces of one pair are named differently by the screen, because a
+ * reader that hears the same noun twice cannot tell them apart.
  * The state travels as `aria-selected` for face up and as the `disabled` prop
  * for a matched card. React Native aliases both onto `accessibilityState`, and
  * react-native-web 0.19 renders `accessibilityState` as nothing.
@@ -40,6 +57,9 @@ type MemoryTileProps = {
 export function MemoryTile({
   index,
   image,
+  word,
+  face,
+  accent,
   accessibilityLabel,
   faceUp,
   matched,
@@ -115,12 +135,22 @@ export function MemoryTile({
       <Animated.View
         style={[
           styles.face,
-          styles.photoFace,
+          styles.backFace,
+          {
+            backgroundColor: withAlpha(accent, 0.16),
+            borderColor: withAlpha(accent, 0.45),
+          },
           matched && styles.matched,
           { transform: [{ rotateY: backTurn }] },
         ]}
       >
-        <Image source={image} resizeMode="cover" style={styles.photo} />
+        {face === 'word' ? (
+          <Text style={styles.word} numberOfLines={1}>
+            {word}
+          </Text>
+        ) : (
+          <Image source={image} resizeMode="cover" style={styles.photo} />
+        )}
       </Animated.View>
     </Pressable>
   );
@@ -144,10 +174,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.10)',
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  photoFace: {
-    backgroundColor: 'rgba(79,195,247,0.16)',
-    borderColor: 'rgba(79,195,247,0.45)',
-    // The photo is the face, so it is clipped to the rounded border.
+  backFace: {
+    // The face is what fills the card, so each is clipped to the rounded
+    // border: a photograph and a long word alike.
     overflow: 'hidden',
   },
   matched: {
@@ -157,6 +186,14 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     color: 'rgba(255,255,255,0.75)',
+  },
+  word: {
+    // The size at which the longest word on the list (`balloon`) still fits an
+    // 82 px card. No `adjustsFontSizeToFit`: a longer word overflows its box
+    // where someone can see it rather than shrinking out of legibility.
+    fontSize: 18,
+    fontWeight: '700',
+    color: 'white',
   },
   photo: {
     ...StyleSheet.absoluteFillObject,

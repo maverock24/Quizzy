@@ -5,9 +5,13 @@
  * Pure and total like the rest of `services/games/`. An index outside the deck,
  * a leftover flip or a negative card count is refused by returning `false`
  * rather than by throwing, because the caller is a screen on a child's device.
+ *
+ * The deck is only ever read for `pairId`, so both word-memory decks and the
+ * animal-photo deck are boards to these rules.
  */
 
-import { MemoryCard } from './memoryDeck';
+/** What the rules need from a card: the pair it belongs to, and nothing else. */
+type BoardCard = { pairId: string };
 
 /**
  * True when the tile at `index` may be turned face up: it has to exist, it must
@@ -15,7 +19,7 @@ import { MemoryCard } from './memoryDeck';
  * already be a pair waiting to turn back over.
  */
 export function canFlip(
-  cards: MemoryCard[],
+  cards: readonly BoardCard[],
   flipped: number[],
   matched: number[],
   index: number,
@@ -41,7 +45,7 @@ export function canFlip(
  * way it is not two cards.
  */
 export function isMatch(
-  cards: MemoryCard[],
+  cards: readonly BoardCard[],
   first: number,
   second: number,
 ): boolean {
