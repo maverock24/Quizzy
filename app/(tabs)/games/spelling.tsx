@@ -14,6 +14,7 @@ import {
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
+import { useQuiz } from '@/components/Quizprovider';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
@@ -206,6 +207,7 @@ export default function SpellingScreen() {
   const { record, progress } = useGameProgress();
   const { tap, match, miss } = useFeedback();
   const { playWord } = useWordAudio();
+  const { audioEnabled } = useQuiz();
   const { width } = useWindowDimensions();
 
   const [dealt, setDealt] = useState<Dealt>(deal);
@@ -262,12 +264,15 @@ export default function SpellingScreen() {
   const studyWord = useCallback(
     (handle: number) => {
       void playWord(handle).then((playing) => {
-        if (!playing) {
+        // A play the child asked for, or the study beat, that produced nothing:
+        // keep the word on screen and say why. With sound switched off the word
+        // is meant to be read, so nothing is wrong and nothing is said.
+        if (!playing && audioEnabled) {
           setSoundFailed(true);
         }
       });
     },
-    [playWord],
+    [audioEnabled, playWord],
   );
 
   /**
@@ -476,7 +481,9 @@ export default function SpellingScreen() {
       {current ? (
         <Pressable
           onPress={() => {
-            void playWord(current.audio);
+            // The same path as the study beat, so a blocked play keeps the word
+            // on screen instead of leaving a button that looks live.
+            studyWord(current.audio);
           }}
           accessibilityRole="button"
           accessibilityLabel={t('kids_game_hear_word')}

@@ -119,9 +119,14 @@ export default function ListeningScreen() {
     async (handle: number) => {
       if (await playWord(handle)) return;
       setShowWord(true);
-      setSoundFailed(true);
+      // With the app's sound switched off the word is meant to be read, so the
+      // "no sound" note would be both wrong and noisy: only a play that should
+      // have happened and did not earns it.
+      if (audioEnabled) {
+        setSoundFailed(true);
+      }
     },
-    [playWord],
+    [audioEnabled, playWord],
   );
 
   // Leaving the screen drops whatever was still counting down.
