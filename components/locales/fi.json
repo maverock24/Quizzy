@@ -517,6 +517,8 @@
   "kids_game_card_matched": "Löytyi",
   "kids_game_card_word": "sana",
   "kids_game_words_coaching": "Kuva ja sen sana",
+  "kids_game_level_easy": "Helppo 7-9",
+  "kids_game_level_hard": "Vaikea 10-16",
   "kids_game_spelling_title": "Kirjoita sana",
   "kids_game_spelling_desc": "Napauta kirjaimet järjestyksessä",
   "kids_game_word_progress": "Sana {{n}} / {{total}}",

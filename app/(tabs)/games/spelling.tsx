@@ -14,6 +14,7 @@ import {
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
+import { LevelPicker } from '@/components/games/LevelPicker';
 import { useQuiz } from '@/components/Quizprovider';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
@@ -34,6 +35,9 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { useWordAudio } from '@/hooks/useWordAudio';
 import { rewardFor } from '@/services/games/gameRewards';
+import { HARD_WORDS, PHOTO_WORDS } from '@/services/games/englishWords';
+import type { EnglishWord } from '@/services/games/englishWords';
+import type { GameLevel } from '@/services/games/gameProgress';
 import {
   nextWord,
   pulseTile,
@@ -55,9 +59,19 @@ const ADVANCE_MS = 900;
 /** The word being spelled, and the round it belongs to. */
 type Dealt = { round: SpellingRound; word: WordState };
 
-/** The first word of a fresh round, already dealt and ready to show. */
-function deal(): Dealt {
-  const round = startRound();
+/**
+ * The words one level deals. Easy is the thirty-six photographed A1 words this
+ * screen has always dealt; hard is the glossed A2 and B1 words, which carry no
+ * picture and no recording, so the study beat is the word itself (the gloss
+ * carrier is S3's work).
+ */
+function poolFor(level: GameLevel): readonly EnglishWord[] {
+  return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
+}
+
+/** The first word of a fresh round at this level, dealt and ready to show. */
+function deal(level: GameLevel): Dealt {
+  const round = startRound({ words: poolFor(level) });
   const first = round.words[0];
   return { round, word: startWord(first ? first.word : '') };
 }
@@ -205,13 +219,14 @@ function LetterTile({
 export default function SpellingScreen() {
   const { t } = useTranslation();
   const { awardGameXp } = useGamification();
-  const { record, progress } = useGameProgress();
+  const { record, progress, levels, setLevel } = useGameProgress();
   const { tap, match, miss } = useFeedback();
   const { playWord } = useWordAudio();
   const { audioEnabled } = useQuiz();
   const { width } = useWindowDimensions();
 
-  const [dealt, setDealt] = useState<Dealt>(deal);
+  const level = levels.spelling;
+  const [dealt, setDealt] = useState<Dealt>(() => deal(level));
   /** True while the word is showing itself, before the boxes empty. */
   const [studying, setStudying] = useState(true);
   /** A word that did not play: it stays written out and the screen says why. */
@@ -225,6 +240,8 @@ export default function SpellingScreen() {
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round pays out once, however many renders follow it. */
   const settled = useRef(false);
+  /** The level the round on screen was dealt at, so a change can re-deal it. */
+  const dealtLevel = useRef<GameLevel>(level);
 
   const { round, word } = dealt;
   const current = round.words[round.done];
@@ -321,6 +338,28 @@ export default function SpellingScreen() {
     awardGameXp(rewardFor(improved));
   }, [round.finished, round.hints, record, awardGameXp]);
 
+  /** A fresh round at `nextLevel`, from the same entry point every restart takes. */
+  const beginRound = useCallback(
+    (nextLevel: GameLevel) => {
+      clearStudyTimer();
+      clearAdvanceTimer();
+      settled.current = false;
+      beginWord(deal(nextLevel));
+    },
+    [beginWord, clearAdvanceTimer, clearStudyTimer],
+  );
+
+  // A stored level arrives after the first render, because storage is read
+  // asynchronously: the round dealt on easy is replaced by one at the level the
+  // child actually left behind, so a hard round never opens on easy words.
+  useEffect(() => {
+    if (dealtLevel.current === level) {
+      return;
+    }
+    dealtLevel.current = level;
+    beginRound(level);
+  }, [beginRound, level]);
+
   /** Move the round on by one word, or leave the result panel open. */
   const advance = (fromRound: SpellingRound, fromWord: WordState) => {
     const next = nextWord(fromRound, fromWord.hints);
@@ -380,10 +419,7 @@ export default function SpellingScreen() {
   };
 
   const newGame = () => {
-    clearStudyTimer();
-    clearAdvanceTimer();
-    settled.current = false;
-    beginWord(deal());
+    beginRound(level);
   };
 
   /** What the boxes hold: the whole word while studying, the placed letters after. */
@@ -419,6 +455,13 @@ export default function SpellingScreen() {
 
   return (
     <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+      <LevelPicker
+        level={level}
+        easyLabel={t('kids_game_level_easy')}
+        hardLabel={t('kids_game_level_hard')}
+        accent={ACCENTS.spelling}
+        onChange={(next) => setLevel('spelling', next)}
+      />
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="spelling-progress">
           {t('kids_game_word_progress', {
@@ -428,7 +471,7 @@ export default function SpellingScreen() {
         </Text>
       </View>
 
-      {current ? (
+      {current && current.image !== undefined ? (
         <View style={styles.photoFrame}>
           <Image
             source={current.image}
@@ -494,8 +537,9 @@ export default function SpellingScreen() {
 
       {/* After the sixth word there is nothing left to hear, so the control is
           not drawn at all: a disabled button that looks live is worse than no
-          button, and the panel below is the only thing to press. */}
-      {current ? (
+          button, and the panel below is the only thing to press. A gloss-only
+          word has no recording either, so the control is not drawn for it. */}
+      {current && current.audio !== undefined ? (
         <Pressable
           onPress={() => {
             // The same path as the study beat, so a blocked play keeps the word

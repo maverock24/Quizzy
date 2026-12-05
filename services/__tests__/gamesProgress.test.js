@@ -1,13 +1,24 @@
 import {
+  EMPTY_LEVELS,
   EMPTY_PROGRESS,
   EMPTY_RESULT,
   formatBestTime,
+  formatProgress,
+  mergeLevel,
   mergeResult,
   parseProgress,
 } from '../games/gameProgress';
 
 const GAME_IDS = ['memory', 'puzzle', 'dame', 'words', 'spelling', 'listening'];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
+
+/** A blob with no results and no levels: what a child who never played has. */
+const EMPTY_STATE = { results: EMPTY_PROGRESS, levels: EMPTY_LEVELS };
+
+/** A stored level, read back the way the hook reads it. */
+function storedLevels(blob) {
+  return parseProgress(JSON.stringify(blob)).levels;
+}
 
 describe('EMPTY_PROGRESS', () => {
   it('has an empty result for each game and no key beyond them', () => {
@@ -18,18 +29,31 @@ describe('EMPTY_PROGRESS', () => {
   });
 });
 
+describe('EMPTY_LEVELS', () => {
+  it('has one easy level for each game and no key beyond them', () => {
+    expect(Object.keys(EMPTY_LEVELS).sort()).toEqual(SORTED_GAME_IDS);
+    for (const id of GAME_IDS) {
+      expect(EMPTY_LEVELS[id]).toBe('easy');
+    }
+  });
+});
+
 describe('parseProgress', () => {
   it('returns the empty shape for a missing blob', () => {
-    expect(parseProgress(null)).toEqual(EMPTY_PROGRESS);
+    expect(parseProgress(null)).toEqual(EMPTY_STATE);
   });
 
   it('keeps a partial legacy blob readable', () => {
     const parsed = parseProgress(
       JSON.stringify({ memory: { bestMoves: 14, stars: 2, plays: 3 } }),
     );
-    expect(parsed.memory).toEqual({ bestMoves: 14, stars: 2, plays: 3 });
-    expect(parsed.puzzle).toEqual(EMPTY_RESULT);
-    expect(parsed.dame).toEqual(EMPTY_RESULT);
+    expect(parsed.results.memory).toEqual({
+      bestMoves: 14,
+      stars: 2,
+      plays: 3,
+    });
+    expect(parsed.results.puzzle).toEqual(EMPTY_RESULT);
+    expect(parsed.results.dame).toEqual(EMPTY_RESULT);
   });
 
   it('parseProgress reads a stored bestTries and drops a negative one', () => {
@@ -42,9 +66,13 @@ describe('parseProgress', () => {
     );
     // Zero hints is the best possible round, so it is a stored best, not a
     // missing one. A negative count is refused rather than clamped.
-    expect(parsed.words).toEqual({ bestTries: 0, stars: 1, plays: 2 });
-    expect(parsed.spelling).toEqual({ stars: 1, plays: 2 });
-    expect(parsed.listening).toEqual({ bestTries: 3, stars: 0, plays: 1 });
+    expect(parsed.results.words).toEqual({ bestTries: 0, stars: 1, plays: 2 });
+    expect(parsed.results.spelling).toEqual({ stars: 1, plays: 2 });
+    expect(parsed.results.listening).toEqual({
+      bestTries: 3,
+      stars: 0,
+      plays: 1,
+    });
   });
 
   it('parseProgress keeps a stored bestTimeMs and drops a non-positive one', () => {
@@ -56,23 +84,31 @@ describe('parseProgress', () => {
     );
     // A time of zero is not a game played: it is a broken number, so it is
     // refused rather than stored as the unbeatable best.
-    expect(parsed.puzzle).toEqual({ bestTimeMs: 31000, stars: 1, plays: 2 });
-    expect(parsed.memory).toEqual({ stars: 1, plays: 2 });
+    expect(parsed.results.puzzle).toEqual({
+      bestTimeMs: 31000,
+      stars: 1,
+      plays: 2,
+    });
+    expect(parsed.results.memory).toEqual({ stars: 1, plays: 2 });
   });
 
   it('parseProgress reads a blob without a best time', () => {
     const parsed = parseProgress(
       JSON.stringify({ puzzle: { bestMoves: 12, stars: 1, plays: 1 } }),
     );
-    expect(parsed.puzzle).toEqual({ bestMoves: 12, stars: 1, plays: 1 });
-    expect(parsed.puzzle.bestTimeMs).toBeUndefined();
+    expect(parsed.results.puzzle).toEqual({
+      bestMoves: 12,
+      stars: 1,
+      plays: 1,
+    });
+    expect(parsed.results.puzzle.bestTimeMs).toBeUndefined();
   });
 
   it('parseProgress migrates a stored board result into dame', () => {
     const parsed = parseProgress(
       JSON.stringify({ board: { bestMoves: 21, stars: 1, plays: 4 } }),
     );
-    expect(parsed.dame).toEqual({ bestMoves: 21, stars: 1, plays: 4 });
+    expect(parsed.results.dame).toEqual({ bestMoves: 21, stars: 1, plays: 4 });
   });
 
   it('parseProgress keeps a stored dame result and does not let board overwrite it', () => {
@@ -82,12 +118,105 @@ describe('parseProgress', () => {
         dame: { bestMoves: 18, stars: 1, plays: 2 },
       }),
     );
-    expect(parsed.dame).toEqual({ bestMoves: 18, stars: 1, plays: 2 });
+    expect(parsed.results.dame).toEqual({ bestMoves: 18, stars: 1, plays: 2 });
   });
 
   it("parseProgress('not json at all') returns the empty shape and does not throw", () => {
     expect(() => parseProgress('not json at all')).not.toThrow();
-    expect(parseProgress('not json at all')).toEqual(EMPTY_PROGRESS);
+    expect(parseProgress('not json at all')).toEqual(EMPTY_STATE);
+  });
+});
+
+describe('levels in the blob', () => {
+  it('a blob written before levels existed reads as every game on easy', () => {
+    // The shape a build without levels wrote: the six results flat, and no
+    // `levels` key at all. Nothing is lost and no child is moved.
+    const parsed = parseProgress(
+      JSON.stringify({
+        memory: { bestMoves: 14, stars: 2, plays: 3 },
+        spelling: { bestTries: 2, stars: 1, plays: 5 },
+      }),
+    );
+    expect(parsed.levels).toEqual(EMPTY_LEVELS);
+    expect(parsed.results.spelling).toEqual({
+      bestTries: 2,
+      stars: 1,
+      plays: 5,
+    });
+  });
+
+  it('a stored level survives a read, and every absent one stays easy', () => {
+    const levels = storedLevels({ levels: { spelling: 'hard' } });
+    expect(levels.spelling).toBe('hard');
+    // A levels map for one game is not a licence to guess at another.
+    for (const id of GAME_IDS.filter((entry) => entry !== 'spelling')) {
+      expect(levels[id]).toBe('easy');
+    }
+  });
+
+  it('an unknown, corrupt or wrongly typed level falls back to easy', () => {
+    const levels = storedLevels({
+      levels: {
+        memory: 'medium',
+        puzzle: 'HARD',
+        dame: 3,
+        words: null,
+        spelling: { level: 'hard' },
+        listening: 'hard',
+      },
+    });
+    expect(levels).toEqual({
+      ...EMPTY_LEVELS,
+      listening: 'hard',
+    });
+  });
+
+  it('a levels map that is not an object reads as all easy', () => {
+    for (const raw of ['hard', 7, null, [], true]) {
+      expect(storedLevels({ levels: raw })).toEqual(EMPTY_LEVELS);
+    }
+  });
+
+  it('mergeLevel writes one game without touching another game or any result', () => {
+    const before = {
+      results: { spelling: { bestTries: 1, stars: 2, plays: 3 } },
+      levels: { ...EMPTY_LEVELS, listening: 'hard' },
+    };
+    const levels = mergeLevel(before.levels, 'spelling', 'hard');
+    expect(levels.spelling).toBe('hard');
+    // The other game's level is still there: a write is one key, not a map.
+    expect(levels.listening).toBe('hard');
+    // The inputs are not written to, and the results never moved.
+    expect(before.levels.spelling).toBe('easy');
+    expect(before.results.spelling).toEqual({
+      bestTries: 1,
+      stars: 2,
+      plays: 3,
+    });
+    // Read back through the shape the hook stores: one blob, both halves.
+    const blob = JSON.parse(formatProgress(before.results, levels));
+    expect(blob.levels).toEqual({
+      ...EMPTY_LEVELS,
+      spelling: 'hard',
+      listening: 'hard',
+    });
+    expect(blob.spelling).toEqual({ bestTries: 1, stars: 2, plays: 3 });
+  });
+
+  it('formatProgress keeps the results flat and round-trips through parseProgress', () => {
+    const results = {
+      ...EMPTY_PROGRESS,
+      listening: { bestTries: 0, stars: 3, plays: 4 },
+    };
+    const levels = mergeLevel(EMPTY_LEVELS, 'listening', 'hard');
+    const raw = formatProgress(results, levels);
+    const blob = JSON.parse(raw);
+    // The six results sit where every earlier build wrote them; the levels are
+    // the one new key beside them.
+    expect(blob.memory).toEqual(EMPTY_RESULT);
+    expect(blob.listening).toEqual({ bestTries: 0, stars: 3, plays: 4 });
+    expect(blob.levels).toEqual(levels);
+    expect(parseProgress(raw)).toEqual({ results, levels });
   });
 });
 

@@ -24,20 +24,23 @@ export const LISTENING_OPTIONS = 4;
 export const MAX_WRONG_PICKS = 3;
 
 /**
- * What the rules need from a word: the three fields the choice is made on and
- * the handle the photo is drawn from. Narrower than `EnglishWord`, so a test
- * can build a pool with no content file, and the bundled records satisfy it as
- * they are.
+ * What the rules need from a word. Narrower than `EnglishWord`, so a test can
+ * build a pool with no content file, and the bundled records satisfy it as they
+ * are. Only `word` is always there: a photographed word carries a `theme`, a
+ * `group` and an `image`, and a glossed word above A1 carries none of them and a
+ * `gloss` instead, which is the option card the hard level draws.
  */
 export interface ListeningWord {
   /** The word itself, lowercase: what the child hears. */
   word: string;
-  /** The theme a distractor is drawn from first. */
-  theme: WordTheme;
+  /** The theme a distractor is drawn from first, on a photographed word. */
+  theme?: WordTheme;
   /** The confusable set: never offered as the target's own distractor. */
-  group: string;
+  group?: string;
   /** The `require` handle of the bundled photograph. */
-  image: number;
+  image?: number;
+  /** The one clause that carries the word's meaning when no photo does. */
+  gloss?: string;
 }
 
 export interface ListeningOptions {
@@ -99,12 +102,17 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
 }
 
 /**
- * The four photos one word is asked against: the target and three distractors,
+ * The four options one word is asked against: the target and three distractors,
  * shuffled. A distractor is never the target, never a word already dealt, and
  * never a member of the target's `group`. The target's theme is drawn from
  * first; another theme tops it up under the same exclusion when the theme
  * cannot supply three, which keeps a short theme a thinner question rather than
  * a crash and a repeated photo rather than a fourth.
+ *
+ * The exclusions only bite when the field is there to compare: a glossed word
+ * carries no `group`, and two glossed words sharing "no group" are not a pair a
+ * child could confuse. The theme pass is the whole pool for a glossed target,
+ * whose theme is absent, so a level's glosses are dealt as one set.
  */
 export function optionsFor(
   target: ListeningWord,
@@ -116,7 +124,9 @@ export function optionsFor(
     const picked: ListeningWord[] = [];
     const candidates = shuffle(
       from.filter(
-        (entry) => !taken.has(entry.word) && entry.group !== target.group,
+        (entry) =>
+          !taken.has(entry.word) &&
+          (entry.group === undefined || entry.group !== target.group),
       ),
       random,
     );

@@ -846,6 +846,15 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
 export const PHOTO_WORDS: readonly PhotoWord[] =
   ENGLISH_WORDS.filter(isPhotoWord);
 
+/**
+ * Every word above A1: the eighty glossed A2 and B1 words, and the pool the
+ * hard level deals from. No photograph and no recording carries any of them, so
+ * a game that shows a picture cannot draw here; the gloss is the carrier.
+ */
+export const HARD_WORDS: readonly EnglishWord[] = ENGLISH_WORDS.filter(
+  (entry) => entry.level !== 'a1',
+);
+
 export interface PickWordsOptions {
   /** How many words to deal. Clamped into `0..pool.length`. */
   count: number;

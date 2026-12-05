@@ -13,6 +13,7 @@ import {
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
+import { LevelPicker } from '@/components/games/LevelPicker';
 import {
   ACCENTS,
   CONTROL_BORDER,
@@ -31,11 +32,13 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { useWordAudio } from '@/hooks/useWordAudio';
 import {
+  HARD_WORDS,
+  PHOTO_WORDS,
   ROUND_WORDS,
-  isPhotoWord,
   pickRound,
 } from '@/services/games/englishWords';
-import type { PhotoWord } from '@/services/games/englishWords';
+import type { EnglishWord } from '@/services/games/englishWords';
+import type { GameLevel } from '@/services/games/gameProgress';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   choose,
@@ -60,14 +63,41 @@ const ADVANCE_MS = 900;
 const REVEAL_MS = 1600;
 
 /**
- * Listening: the word is spoken and the child picks the photo it means.
+ * The words one level deals. Easy is the thirty-six photographed A1 words, the
+ * only words a recording carries; hard is the glossed A2 and B1 words, which
+ * have neither a picture nor a recording and are offered as gloss cards.
+ */
+function poolFor(level: GameLevel): readonly EnglishWord[] {
+  return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
+}
+
+/**
+ * The options one item may draw from: the target's own level only, so a round
+ * of six never asks a B1 gloss beside an A2 one and the hard level cannot be
+ * answered by "the harder-looking card".
+ */
+function optionsAt(
+  words: readonly EnglishWord[],
+  target: EnglishWord,
+): readonly EnglishWord[] {
+  return words.filter((entry) => entry.level === target.level);
+}
+
+/**
+ * Listening: the word is spoken and the child picks the card it means.
  *
- * Nothing gates the four photos on the recording finishing, because a failed
+ * The card is a photograph on the easy level, which is the only level a
+ * recording carries, and a one-clause gloss on the hard level, where no word has
+ * a picture or a recording. A gloss-only word is therefore written out rather
+ * than played: nothing fails, the child is reading the word and matching it to
+ * its meaning instead of hearing it.
+ *
+ * Nothing gates the four options on the recording finishing, because a failed
  * load fires no completion callback and a gate would deadlock the screen.
- * Replay is one button and unlimited, and cannot leak the answer because the
- * answer is a photo; the only thing that leaks is the written word, which is
- * behind its own button. With the app's sound off, that word is shown instead
- * of played and the game is still playable (D17).
+ * Replay is one button and unlimited, and cannot leak the answer: the answer is
+ * a photograph or a gloss, never the word, which has its own button. With the
+ * app's sound off, the word is shown instead of played and the game is still
+ * playable (D17).
  *
  * A wrong pick is marked and stays, so the child narrows the field by looking
  * rather than by remembering; the third one reveals the answer and the item
@@ -78,24 +108,35 @@ export default function ListeningScreen() {
   const { t } = useTranslation();
   const { audioEnabled } = useQuiz();
   const { awardGameXp } = useGamification();
-  const { record, progress } = useGameProgress();
+  const { record, progress, levels, setLevel } = useGameProgress();
   const { match, miss } = useFeedback();
   const { playWord } = useWordAudio();
   const { width } = useWindowDimensions();
 
-  // Only a word a photograph carries can be a listening option, so the pool
-  // is narrowed where it is dealt rather than three fields being optional.
-  const [words, setWords] = useState<readonly PhotoWord[]>(() =>
-    pickRound().filter(isPhotoWord),
+  // Only a word the level's pool carries can be an option, so the pool is the
+  // level: easy deals the photographed words a recording plays, hard the glossed
+  // words above A1, and every option comes from the target's own level.
+  const level = levels.listening;
+  const [words, setWords] = useState<readonly EnglishWord[]>(() =>
+    pickRound({ words: poolFor(level) }),
   );
   const [index, setIndex] = useState(0);
   /** Items that took at least one wrong pick: the round's stored count. */
   const [misses, setMisses] = useState(0);
   const [item, setItem] = useState<ListeningItem | null>(() => {
     const first = words[0];
-    return first ? startItem(first) : null;
+    return first
+      ? startItem(first, { words: optionsAt(poolFor(level), first) })
+      : null;
   });
-  const [showWord, setShowWord] = useState(() => !audioEnabled);
+  /**
+   * The written word, shown from the start when the app is muted or when the
+   * word has no recording at all. A gloss-only word cannot be heard: its card is
+   * the gloss, and the word is the thing being read and matched to it.
+   */
+  const [showWord, setShowWord] = useState(
+    () => !audioEnabled || words[0]?.audio === undefined,
+  );
   /** A word that did not play: the screen says so instead of going quiet. */
   const [soundFailed, setSoundFailed] = useState(false);
 
@@ -103,6 +144,8 @@ export default function ListeningScreen() {
   /** A finished round pays out once, however many renders follow it. */
   const settled = useRef(false);
   const started = useRef(false);
+  /** The level the round on screen was dealt at, so a change can re-deal it. */
+  const dealtLevel = useRef<GameLevel>(level);
 
   const current = words[index];
   const finished = index >= words.length;
@@ -123,9 +166,16 @@ export default function ListeningScreen() {
    * rather than to silence: a blocked autoplay rejects rather than throws at
    * the child, and a silent screen looks broken when the game is still on. The
    * photos are never gated on this, so nothing waits for the recording.
+   *
+   * A word with no recording at all takes the same fallback without the note: a
+   * gloss-only word was never going to be heard, so nothing failed.
    */
   const playOrReveal = useCallback(
-    async (handle: number) => {
+    async (handle: number | undefined) => {
+      if (handle === undefined) {
+        setShowWord(true);
+        return;
+      }
       if (await playWord(handle)) return;
       setShowWord(true);
       // With the app's sound switched off the word is meant to be read, so the
@@ -171,15 +221,15 @@ export default function ListeningScreen() {
     awardGameXp(rewardFor(improved));
   }, [finished, misses, record, awardGameXp]);
 
-  /** Deal the next word: fresh photos, the word hidden again, the word played. */
+  /** Deal the next word: fresh options, the word hidden again, the word played. */
   const beginWord = useCallback(
-    (word: PhotoWord) => {
-      setItem(startItem(word));
-      setShowWord(!audioEnabled);
+    (word: EnglishWord) => {
+      setItem(startItem(word, { words: optionsAt(poolFor(level), word) }));
+      setShowWord(!audioEnabled || word.audio === undefined);
       setSoundFailed(false);
       void playOrReveal(word.audio);
     },
-    [audioEnabled, playOrReveal],
+    [audioEnabled, level, playOrReveal],
   );
 
   /** The current item is over: count it, then deal the next or stop. */
@@ -210,7 +260,7 @@ export default function ListeningScreen() {
 
     if (result.outcome === 'revealed') {
       miss();
-      if (current) {
+      if (current?.audio !== undefined) {
         void playWord(current.audio);
       }
       advanceTimer.current = setTimeout(() => {
@@ -221,7 +271,7 @@ export default function ListeningScreen() {
     }
 
     match();
-    if (current) {
+    if (current?.audio !== undefined) {
       void playWord(current.audio);
     }
     advanceTimer.current = setTimeout(() => {
@@ -230,21 +280,43 @@ export default function ListeningScreen() {
     }, ADVANCE_MS);
   };
 
+  /** A fresh round at `nextLevel`, from the same entry point every restart takes. */
+  const startRound = useCallback(
+    (nextLevel: GameLevel) => {
+      clearAdvanceTimer();
+      settled.current = false;
+      setMisses(0);
+      setIndex(0);
+      const pool = poolFor(nextLevel);
+      const fresh = pickRound({ words: pool });
+      setWords(fresh);
+      const first = fresh[0];
+      setItem(
+        first ? startItem(first, { words: optionsAt(pool, first) }) : null,
+      );
+      setShowWord(!audioEnabled || first?.audio === undefined);
+      setSoundFailed(false);
+      if (first) {
+        void playOrReveal(first.audio);
+      }
+    },
+    [audioEnabled, clearAdvanceTimer, playOrReveal],
+  );
+
   const newGame = () => {
-    clearAdvanceTimer();
-    settled.current = false;
-    setMisses(0);
-    setIndex(0);
-    const fresh = pickRound().filter(isPhotoWord);
-    setWords(fresh);
-    const first = fresh[0];
-    setItem(first ? startItem(first) : null);
-    setShowWord(!audioEnabled);
-    setSoundFailed(false);
-    if (first) {
-      void playOrReveal(first.audio);
-    }
+    startRound(level);
   };
+
+  // A stored level arrives after the first render, because storage is read
+  // asynchronously: the round dealt on easy is replaced by one at the level the
+  // child actually left behind, so a hard round never opens on photo words.
+  useEffect(() => {
+    if (dealtLevel.current === level) {
+      return;
+    }
+    dealtLevel.current = level;
+    startRound(level);
+  }, [level, startRound]);
 
   const right = rightFirstTime(misses);
   const resultLines: GameResultLine[] = [
@@ -276,6 +348,13 @@ export default function ListeningScreen() {
 
   return (
     <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+      <LevelPicker
+        level={level}
+        easyLabel={t('kids_game_level_easy')}
+        hardLabel={t('kids_game_level_hard')}
+        accent={ACCENTS.listening}
+        onChange={(next) => setLevel('listening', next)}
+      />
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="listening-progress">
           {t('kids_game_word_progress', {
@@ -300,10 +379,15 @@ export default function ListeningScreen() {
                 disabled={item.done}
                 accessibilityRole="button"
                 // Positional, never the word: a photo named by its word hands
-                // the answer to a screen reader.
-                accessibilityLabel={t('kids_game_picture', {
-                  number: optionIndex + 1,
-                })}
+                // the answer to a screen reader. A gloss card carries its own
+                // text, which the reader announces without any help.
+                accessibilityLabel={
+                  option.image !== undefined
+                    ? t('kids_game_picture', {
+                        number: optionIndex + 1,
+                      })
+                    : undefined
+                }
                 aria-selected={crossed}
                 style={[
                   styles.option,
@@ -321,26 +405,38 @@ export default function ListeningScreen() {
                 ]}
                 testID={`listening-option-${optionIndex}`}
               >
-                <Image
-                  source={option.image}
-                  resizeMode="cover"
-                  style={[
-                    styles.photo,
-                    { width: photoSide, height: photoSide },
-                    // The 3 px ring is drawn inside this box, so at
-                    // `photoSide` the ring sits on the photograph's own
-                    // pixels: on a light one it measured 1.42:1 and the
-                    // reveal read as nothing. Four px off each edge leaves a
-                    // dark band between the two, and the ring measures 7.1:1
-                    // against that band, so it is visible on a light photo and
-                    // on a dark one alike.
-                    isAnswer && {
-                      width: photoSide - ANSWER_BAND * 2,
-                      height: photoSide - ANSWER_BAND * 2,
-                    },
-                    crossed && styles.photoCrossed,
-                  ]}
-                />
+                {option.image !== undefined ? (
+                  <Image
+                    source={option.image}
+                    resizeMode="cover"
+                    style={[
+                      styles.photo,
+                      { width: photoSide, height: photoSide },
+                      // The 3 px ring is drawn inside this box, so at
+                      // `photoSide` the ring sits on the photograph's own
+                      // pixels: on a light one it measured 1.42:1 and the
+                      // reveal read as nothing. Four px off each edge leaves a
+                      // dark band between the two, and the ring measures 7.1:1
+                      // against that band, so it is visible on a light photo and
+                      // on a dark one alike.
+                      isAnswer && {
+                        width: photoSide - ANSWER_BAND * 2,
+                        height: photoSide - ANSWER_BAND * 2,
+                      },
+                      crossed && styles.photoCrossed,
+                    ]}
+                  />
+                ) : (
+                  // A gloss card: the same 171 px square, the same tap and the
+                  // same cross, with the carrier's one sentence where the
+                  // photograph used to be.
+                  <Text
+                    style={[styles.gloss, crossed && styles.photoCrossed]}
+                    testID={`listening-gloss-${optionIndex}`}
+                  >
+                    {option.gloss ?? ''}
+                  </Text>
+                )}
                 {crossed ? (
                   <View style={styles.cross} pointerEvents="none">
                     <FontAwesome name="times" size={44} color="white" />
@@ -371,20 +467,30 @@ export default function ListeningScreen() {
           show, so the controls go rather than sitting there disabled. */}
       {!finished ? (
         <View style={styles.controls}>
-          <Pressable
-            onPress={() => {
-              if (current) {
-                void playOrReveal(current.audio);
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('kids_game_hear_word')}
-            style={styles.control}
-            testID="listening-replay"
-          >
-            <FontAwesome name="volume-up" size={18} color={ACCENTS.listening} />
-            <Text style={styles.controlLabel}>{t('kids_game_hear_word')}</Text>
-          </Pressable>
+          {/* A word with no recording has nothing to replay, and a button that
+              only reveals the word it cannot play is worse than no button. */}
+          {current?.audio !== undefined ? (
+            <Pressable
+              onPress={() => {
+                if (current) {
+                  void playOrReveal(current.audio);
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('kids_game_hear_word')}
+              style={styles.control}
+              testID="listening-replay"
+            >
+              <FontAwesome
+                name="volume-up"
+                size={18}
+                color={ACCENTS.listening}
+              />
+              <Text style={styles.controlLabel}>
+                {t('kids_game_hear_word')}
+              </Text>
+            </Pressable>
+          ) : null}
 
           <Pressable
             onPress={() => setShowWord(true)}
@@ -431,6 +537,17 @@ const styles = StyleSheet.create({
   },
   photo: {
     borderRadius: RADIUS.tile - 2,
+  },
+  /**
+   * The gloss inside an option card. It is the body size rather than a label:
+   * the longest gloss is 51 characters, which is four lines at 14/20 inside a
+   * 171 px card, and the card is the same size a photo gets.
+   */
+  gloss: {
+    ...TYPE.body,
+    color: 'white',
+    textAlign: 'center',
+    paddingHorizontal: 8,
   },
   photoCrossed: {
     opacity: 0.35,

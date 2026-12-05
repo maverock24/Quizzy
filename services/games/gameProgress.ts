@@ -49,7 +49,26 @@ export interface GameOutcome {
   stars?: number;
 }
 
+/**
+ * The two levels a child can pick for a game. The level is the content's
+ * difficulty, not the round's length: `easy` deals the photographed A1 words
+ * this app already had, and `hard` the glossed words above them.
+ */
+export type GameLevel = 'easy' | 'hard';
+
 export type GamesProgress = Record<GameId, GameResult>;
+
+/**
+ * One level per game, stored beside the results in the same blob. A game with
+ * no stored level reads as `easy`, which is the content a child already had.
+ */
+export type GameLevels = Record<GameId, GameLevel>;
+
+/** Both halves of the stored blob: its results and the levels beside them. */
+export interface GamesState {
+  results: GamesProgress;
+  levels: GameLevels;
+}
 
 export const GAME_IDS: readonly GameId[] = [
   'memory',
@@ -69,6 +88,16 @@ export const EMPTY_PROGRESS: GamesProgress = {
   words: emptyResult(),
   spelling: emptyResult(),
   listening: emptyResult(),
+};
+
+/** Every game on its easy level, which is what a blob with no levels means. */
+export const EMPTY_LEVELS: GameLevels = {
+  memory: 'easy',
+  puzzle: 'easy',
+  dame: 'easy',
+  words: 'easy',
+  spelling: 'easy',
+  listening: 'easy',
 };
 
 function emptyResult(): GameResult {
@@ -127,6 +156,32 @@ function readResult(raw: unknown): GameResult {
   return result;
 }
 
+/**
+ * One stored level. Only the exact word `hard` is a hard level: a missing key,
+ * a number, a future build's name and a corrupted string all read as `easy`,
+ * because a child must not be dropped into content they cannot read by a blob
+ * this code did not write.
+ */
+function readLevel(value: unknown): GameLevel {
+  return value === 'hard' ? 'hard' : 'easy';
+}
+
+/** The stored levels map, with every absent or unusable game left easy. */
+function readLevels(raw: unknown): GameLevels {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...EMPTY_LEVELS };
+  }
+  const stored = raw as Record<string, unknown>;
+  return {
+    memory: readLevel(stored.memory),
+    puzzle: readLevel(stored.puzzle),
+    dame: readLevel(stored.dame),
+    words: readLevel(stored.words),
+    spelling: readLevel(stored.spelling),
+    listening: readLevel(stored.listening),
+  };
+}
+
 function readBlob(raw: string | null): Record<string, unknown> | null {
   if (!raw) {
     return null;
@@ -143,20 +198,51 @@ function readBlob(raw: string | null): Record<string, unknown> | null {
 
 /**
  * Reads a stored blob. Unknown keys are dropped, missing keys come back empty,
- * so a blob written by an older build stays readable.
+ * so a blob written by an older build stays readable. A blob from before
+ * levels existed has no `levels` key at all, and reads as every game on easy:
+ * the content the child was already playing.
  */
-export function parseProgress(raw: string | null): GamesProgress {
+export function parseProgress(raw: string | null): GamesState {
   const stored = readBlob(raw);
   return {
-    memory: readResult(stored?.memory),
-    puzzle: readResult(stored?.puzzle),
-    // A stored board result is Dame's: the game was renamed, not dropped, so a
-    // child keeps the best they set under the old id.
-    dame: readResult(stored?.dame ?? stored?.board),
-    words: readResult(stored?.words),
-    spelling: readResult(stored?.spelling),
-    listening: readResult(stored?.listening),
+    results: {
+      memory: readResult(stored?.memory),
+      puzzle: readResult(stored?.puzzle),
+      // A stored board result is Dame's: the game was renamed, not dropped, so a
+      // child keeps the best they set under the old id.
+      dame: readResult(stored?.dame ?? stored?.board),
+      words: readResult(stored?.words),
+      spelling: readResult(stored?.spelling),
+      listening: readResult(stored?.listening),
+    },
+    levels: readLevels(stored?.levels),
   };
+}
+
+/**
+ * The blob exactly as it is stored: the six results flat, where every build so
+ * far has written them, and the levels map beside them under one key. Written
+ * here rather than at the call site so the read and the write cannot disagree
+ * about the shape, and so the same function serialises a blob for comparison.
+ */
+export function formatProgress(
+  results: GamesProgress,
+  levels: GameLevels,
+): string {
+  return JSON.stringify({ ...results, levels });
+}
+
+/**
+ * One game's level, folded into the levels map. A write for one game leaves
+ * every other game's level alone, and the map it was given is never written to.
+ * The results are not part of this map, so a level write cannot touch one.
+ */
+export function mergeLevel(
+  levels: GameLevels,
+  gameId: GameId,
+  level: GameLevel,
+): GameLevels {
+  return { ...levels, [gameId]: readLevel(level) };
 }
 
 /**

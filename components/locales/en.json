@@ -517,6 +517,8 @@
   "kids_game_card_matched": "Matched",
   "kids_game_card_word": "word",
   "kids_game_words_coaching": "A picture and its word",
+  "kids_game_level_easy": "Easy 7-9",
+  "kids_game_level_hard": "Hard 10-16",
   "kids_game_spelling_title": "Spelling",
   "kids_game_spelling_desc": "Tap the letters in order",
   "kids_game_word_progress": "Word {{n}} / {{total}}",

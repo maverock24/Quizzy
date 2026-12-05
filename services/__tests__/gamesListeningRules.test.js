@@ -239,6 +239,40 @@ describe('listening rules', () => {
     expect(item.missed).toBe(false);
   });
 
+  it('a glossed pool deals four distinct gloss options, with no photo and no shared-group exclusion', () => {
+    // The hard level's pool: every word carries a gloss and none carries a
+    // theme, a group or an image. Two glossed words have no group to share, so
+    // the group rule must not exclude them all, which is what comparing two
+    // undefined groups did.
+    const glossed = [
+      'tent',
+      'purpose',
+      'journey',
+      'weather',
+      'advice',
+      'notice',
+    ];
+    const pool = glossed.map((name) => ({
+      word: name,
+      gloss: `what ${name} means`,
+    }));
+    const target = pool[0];
+
+    const dealt = optionsFor(target, { words: pool, random: seeded(3) });
+    expect(dealt).toHaveLength(LISTENING_OPTIONS);
+    expect(new Set(dealt.map((entry) => entry.word)).size).toBe(
+      LISTENING_OPTIONS,
+    );
+    expect(dealt).toContain(target);
+    for (const option of dealt) {
+      expect(option.gloss).toBe(`what ${option.word} means`);
+      expect(option.image).toBeUndefined();
+    }
+
+    const item = startItem(target, { words: pool, random: noShuffle });
+    expect(item.options[item.answer]).toBe(target);
+  });
+
   it('an empty pool and a pool smaller than four are refused by returning what is available, not by throwing', () => {
     const target = word('a', 'animals', 'x');
 
