@@ -10,7 +10,7 @@
  */
 
 import type { EnglishWord } from './englishWords';
-import { pickRound } from './englishWords';
+import { PHOTO_WORDS, pickRound } from './englishWords';
 
 /** One letter of the rack, in the order the tiles were dealt. */
 export type RackTile = string;
@@ -185,7 +185,7 @@ export function startRound({
   words,
   random,
 }: StartRoundOptions = {}): SpellingRound {
-  const dealt = pickRound({ words, random });
+  const dealt = pickRound({ words: words ?? PHOTO_WORDS, random });
   return {
     words: dealt,
     done: 0,

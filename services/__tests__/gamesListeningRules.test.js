@@ -1,4 +1,4 @@
-import { ENGLISH_WORDS, ROUND_WORDS, pickRound } from '../games/englishWords';
+import { PHOTO_WORDS, ROUND_WORDS, pickRound } from '../games/englishWords';
 import {
   LISTENING_OPTIONS,
   MAX_WRONG_PICKS,
@@ -79,8 +79,8 @@ describe('listening rules', () => {
   });
 
   it("no distractor shares the target's group, for every one of the 36 words", () => {
-    expect(ENGLISH_WORDS).toHaveLength(36);
-    for (const target of ENGLISH_WORDS) {
+    expect(PHOTO_WORDS).toHaveLength(36);
+    for (const target of PHOTO_WORDS) {
       const options = optionsFor(target, { random: seeded(11) });
       const distractors = options.filter((entry) => entry.word !== target.word);
 
@@ -92,7 +92,7 @@ describe('listening rules', () => {
   });
 
   it("every distractor comes from the target's own theme, for every one of the 36 words", () => {
-    for (const target of ENGLISH_WORDS) {
+    for (const target of PHOTO_WORDS) {
       const options = optionsFor(target, { random: seeded(13) });
       const distractors = options.filter((entry) => entry.word !== target.word);
 

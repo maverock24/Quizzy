@@ -30,8 +30,12 @@ import { useGamification } from '@/components/gamification';
 import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { useWordAudio } from '@/hooks/useWordAudio';
-import { ROUND_WORDS, pickRound } from '@/services/games/englishWords';
-import type { EnglishWord } from '@/services/games/englishWords';
+import {
+  ROUND_WORDS,
+  isPhotoWord,
+  pickRound,
+} from '@/services/games/englishWords';
+import type { PhotoWord } from '@/services/games/englishWords';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   choose,
@@ -79,7 +83,11 @@ export default function ListeningScreen() {
   const { playWord } = useWordAudio();
   const { width } = useWindowDimensions();
 
-  const [words, setWords] = useState<readonly EnglishWord[]>(() => pickRound());
+  // Only a word a photograph carries can be a listening option, so the pool
+  // is narrowed where it is dealt rather than three fields being optional.
+  const [words, setWords] = useState<readonly PhotoWord[]>(() =>
+    pickRound().filter(isPhotoWord),
+  );
   const [index, setIndex] = useState(0);
   /** Items that took at least one wrong pick: the round's stored count. */
   const [misses, setMisses] = useState(0);
@@ -165,7 +173,7 @@ export default function ListeningScreen() {
 
   /** Deal the next word: fresh photos, the word hidden again, the word played. */
   const beginWord = useCallback(
-    (word: EnglishWord) => {
+    (word: PhotoWord) => {
       setItem(startItem(word));
       setShowWord(!audioEnabled);
       setSoundFailed(false);
@@ -227,7 +235,7 @@ export default function ListeningScreen() {
     settled.current = false;
     setMisses(0);
     setIndex(0);
-    const fresh = pickRound();
+    const fresh = pickRound().filter(isPhotoWord);
     setWords(fresh);
     const first = fresh[0];
     setItem(first ? startItem(first) : null);

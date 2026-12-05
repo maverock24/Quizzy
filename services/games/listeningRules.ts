@@ -15,7 +15,7 @@
  */
 
 import type { WordTheme } from './englishWords';
-import { ENGLISH_WORDS, ROUND_WORDS } from './englishWords';
+import { PHOTO_WORDS, ROUND_WORDS } from './englishWords';
 
 /** How many photos one question shows, the answer included. */
 export const LISTENING_OPTIONS = 4;
@@ -108,7 +108,7 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
  */
 export function optionsFor(
   target: ListeningWord,
-  { words = ENGLISH_WORDS, random = Math.random }: ListeningOptions = {},
+  { words = PHOTO_WORDS, random = Math.random }: ListeningOptions = {},
 ): ListeningWord[] {
   const taken = new Set<string>([target.word]);
 

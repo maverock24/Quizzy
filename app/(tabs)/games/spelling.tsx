@@ -367,7 +367,9 @@ export default function SpellingScreen() {
 
     // Spelled: hear it once more, then let the next word in.
     match();
-    if (current) {
+    // A gloss-only word has no recording, so there is nothing to play; the
+    // photo words are unaffected, which is every word this screen deals.
+    if (current && current.audio !== undefined) {
       void playWord(current.audio);
     }
     clearAdvanceTimer();
@@ -498,7 +500,9 @@ export default function SpellingScreen() {
           onPress={() => {
             // The same path as the study beat, so a blocked play keeps the word
             // on screen instead of leaving a button that looks live.
-            studyWord(current.audio);
+            if (current.audio !== undefined) {
+              studyWord(current.audio);
+            }
           }}
           accessibilityRole="button"
           accessibilityLabel={t('kids_game_hear_word')}

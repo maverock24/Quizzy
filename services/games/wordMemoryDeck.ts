@@ -9,7 +9,7 @@
  * is injected so a test can deal the same board twice.
  */
 
-import { ENGLISH_WORDS } from './englishWords';
+import { PHOTO_WORDS } from './englishWords';
 import { MEMORY_PAIR_COUNT } from './memoryDeck';
 
 /** How often a deal is retried before the board is turned over by hand. */
@@ -118,7 +118,7 @@ function rotateOnce(cards: WordMemoryCard[]): WordMemoryCard[] {
  * turned over by one instead, so the deal always terminates.
  */
 export function buildWordDeck({
-  words = ENGLISH_WORDS,
+  words = PHOTO_WORDS,
   pairCount,
   random = Math.random,
 }: BuildWordDeckOptions = {}): WordMemoryCard[] {
