@@ -1,4 +1,10 @@
-import { PHOTO_WORDS, ROUND_WORDS, pickRound } from '../games/englishWords';
+import {
+  ENGLISH_WORDS,
+  HARD_WORDS,
+  PHOTO_WORDS,
+  ROUND_WORDS,
+  pickRound,
+} from '../games/englishWords';
 import {
   LISTENING_OPTIONS,
   MAX_WRONG_PICKS,
@@ -271,6 +277,142 @@ describe('listening rules', () => {
 
     const item = startItem(target, { words: pool, random: noShuffle });
     expect(item.options[item.answer]).toBe(target);
+  });
+
+  it("a hard-level item is four gloss cards at the target's level, drawn from the bundled glossed words", () => {
+    expect(HARD_WORDS).toHaveLength(80);
+
+    for (const target of HARD_WORDS) {
+      const item = startItem(target, {
+        words: HARD_WORDS,
+        random: seeded(19),
+      });
+
+      expect(item.options).toHaveLength(LISTENING_OPTIONS);
+      expect(new Set(item.options.map((entry) => entry.word)).size).toBe(
+        LISTENING_OPTIONS,
+      );
+      for (const option of item.options) {
+        // The carrier is the gloss: no option in a hard item has a picture.
+        expect(option.gloss).toBeTruthy();
+        expect(option.image).toBeUndefined();
+        expect(option.level).toBe(target.level);
+      }
+      expect(item.options[item.answer].word).toBe(target.word);
+    }
+  });
+
+  it('an easy-level item is four photographs and no gloss card, for every one of the 36 words', () => {
+    for (const target of PHOTO_WORDS) {
+      const item = startItem(target, {
+        words: PHOTO_WORDS,
+        random: seeded(23),
+      });
+
+      expect(item.options).toHaveLength(LISTENING_OPTIONS);
+      for (const option of item.options) {
+        expect(option.image).toBeTruthy();
+        expect(option.level).toBe('a1');
+        expect(option.level).toBe(target.level);
+      }
+    }
+  });
+
+  it('no item mixes a photograph with a gloss, whichever pool the target came from', () => {
+    for (const target of ENGLISH_WORDS) {
+      const item = startItem(target, {
+        words: ENGLISH_WORDS,
+        random: seeded(29),
+      });
+      const photographed = target.image !== undefined;
+
+      expect(item.options).toHaveLength(LISTENING_OPTIONS);
+      for (const option of item.options) {
+        expect(option.image !== undefined).toBe(photographed);
+        expect(option.level).toBe(target.level);
+      }
+    }
+  });
+
+  it('a gloss is never dealt beside a photograph at the same level and theme', () => {
+    // The bundled list cannot catch this on its own: no photograph carries an
+    // a2 word and a glossed a1 word is the only one of its theme, so the level
+    // rule alone keeps the carriers apart. A pool where they do collide is the
+    // case that proves the carrier rule is a rule and not a side effect.
+    const photo = (name) => ({
+      word: name,
+      level: 'a2',
+      theme: 'animals',
+      group: name,
+      image: 1,
+    });
+    const glossed = (name) => ({
+      word: name,
+      level: 'a2',
+      theme: 'animals',
+      gloss: `what ${name} is`,
+    });
+    const target = photo('cat');
+    const pool = [
+      target,
+      glossed('aaa'),
+      glossed('bbb'),
+      glossed('ccc'),
+      glossed('ddd'),
+      photo('dog'),
+      photo('duck'),
+      photo('frog'),
+    ];
+
+    const dealt = optionsFor(target, { words: pool, random: noShuffle });
+    expect(dealt).toHaveLength(LISTENING_OPTIONS);
+    for (const option of dealt) {
+      expect(option.image).toBe(1);
+      expect(option.gloss).toBeUndefined();
+    }
+
+    // The other way round, from the glossed side of the same pool.
+    const glossedTarget = pool[1];
+    const glossDealt = optionsFor(glossedTarget, {
+      words: pool,
+      random: noShuffle,
+    });
+    expect(glossDealt).toHaveLength(LISTENING_OPTIONS);
+    for (const option of glossDealt) {
+      expect(option.image).toBeUndefined();
+      expect(option.gloss).toBeTruthy();
+    }
+  });
+
+  it('the group exclusion still bites inside a gloss pool that carries groups', () => {
+    // Glossed words normally carry no group, so this is the case that proves
+    // the rule is kept rather than dropped when the carrier changes: `tent`
+    // never offers `campfire`, a gloss a child would confuse it with.
+    const glossed = (name, group) => ({
+      word: name,
+      level: 'a2',
+      group,
+      gloss: `what ${name} means`,
+    });
+    const pool = [
+      glossed('tent', 'camping'),
+      glossed('campfire', 'camping'),
+      glossed('purpose', 'other'),
+      glossed('journey', 'other'),
+      glossed('weather', 'other'),
+      glossed('advice', 'other'),
+    ];
+    const target = pool[0];
+
+    // `noShuffle` so the pool order decides: `campfire` sits second, so a rule
+    // that stopped excluding it would deal it and redden the case.
+    const dealt = optionsFor(target, { words: pool, random: noShuffle });
+    expect(dealt).toHaveLength(LISTENING_OPTIONS);
+    expect(dealt.map((entry) => entry.word)).not.toContain('campfire');
+    for (const option of dealt) {
+      expect(option.gloss).toBeTruthy();
+      expect(option.level).toBe('a2');
+    }
   });
 
   it('an empty pool and a pool smaller than four are refused by returning what is available, not by throwing', () => {

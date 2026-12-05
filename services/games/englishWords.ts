@@ -1,10 +1,11 @@
 /**
  * The English vocabulary the word games draw from: one hundred and twenty
  * records across three levels, each carried by one of two things. Thirty-six
- * carry a bundled photograph and its recording, and are the words a child can
- * be shown a picture of. Eighty-four carry a one clause English gloss instead,
- * and no picture and no recording at all: nothing in `assets/` shows a
- * `butterfly` or a `purpose`.
+ * carry a bundled photograph, and are the words a child can be shown a
+ * picture of. Eighty-four carry a one clause English gloss instead and no
+ * picture at all: nothing in `assets/` shows a `butterfly` or a `purpose`.
+ * Every one of the 120 carries a recording, so the hard level hears its word
+ * and picks the gloss that defines it.
  *
  * The list is our own selection, screened word by word against the Cambridge
  * English Pre A1 Starters, A1 Movers and A2 Flyers word lists for the A1 and A2
@@ -49,19 +50,19 @@ export interface EnglishWord {
   level: EnglishLevel;
   /**
    * The theme a listening question draws its distractors from. Only a word a
-   * photograph carries has one: a gloss-only word is never a listening option
-   * until the game knows how to draw four glosses at one level.
+   * photograph carries has one: a glossed word is dealt as a gloss card on the
+   * hard level, where a theme would have nothing to group.
    */
   theme?: WordTheme;
   /**
    * The confusable set. Two words a small thumbnail can confuse share a group,
    * and the listening game never offers one as the other's distractor. Absent
-   * on a gloss-only word, for the same reason as `theme`.
+   * on a glossed word, for the same reason as `theme`.
    */
   group?: string;
   /** The `require` handle of the bundled photograph, if one carries the word. */
   image?: number;
-  /** The `require` handle of the bundled recording, if one carries the word. */
+  /** The `require` handle of the bundled recording: every word has one. */
   audio?: number;
   /**
    * One clause in plain English that defines the word without using it. Every
@@ -415,21 +416,25 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
     word: 'tree',
     level: 'a1',
     gloss: 'a tall plant with a hard stem and leaves',
+    audio: require('../../assets/sounds/words/tree.mp3'),
   },
   {
     word: 'water',
     level: 'a1',
     gloss: 'the clear liquid you drink every day',
+    audio: require('../../assets/sounds/words/water.mp3'),
   },
   {
     word: 'breakfast',
     level: 'a1',
     gloss: 'the first meal you eat in the morning',
+    audio: require('../../assets/sounds/words/breakfast.mp3'),
   },
   {
     word: 'grandmother',
     level: 'a1',
     gloss: 'the mother of your mum or dad',
+    audio: require('../../assets/sounds/words/grandmother.mp3'),
   },
 
   // A2. No photograph carries any of these: all fifty are gloss-only, and the
@@ -438,251 +443,301 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
     word: 'conversation',
     level: 'a2',
     gloss: 'when people talk with each other',
+    audio: require('../../assets/sounds/words/conversation.mp3'),
   },
   {
     word: 'photographer',
     level: 'a2',
     gloss: 'a person who takes pictures with a camera',
+    audio: require('../../assets/sounds/words/photographer.mp3'),
   },
   {
     word: 'competition',
     level: 'a2',
     gloss: 'an event where people try to win',
+    audio: require('../../assets/sounds/words/competition.mp3'),
   },
   {
     word: 'dictionary',
     level: 'a2',
     gloss: 'a book that tells you what words mean',
+    audio: require('../../assets/sounds/words/dictionary.mp3'),
   },
   {
     word: 'strawberry',
     level: 'a2',
     gloss: 'a small soft red fruit with tiny seeds',
+    audio: require('../../assets/sounds/words/strawberry.mp3'),
   },
   {
     word: 'butterfly',
     level: 'a2',
     gloss: 'an insect with big coloured wings',
+    audio: require('../../assets/sounds/words/butterfly.mp3'),
   },
   {
     word: 'ambulance',
     level: 'a2',
     gloss: 'a van that takes ill people to hospital',
+    audio: require('../../assets/sounds/words/ambulance.mp3'),
   },
   {
     word: 'suitcase',
     level: 'a2',
     gloss: 'a big bag for your clothes when you travel',
+    audio: require('../../assets/sounds/words/suitcase.mp3'),
   },
   {
     word: 'umbrella',
     level: 'a2',
     gloss: 'you hold it over your head in the rain',
+    audio: require('../../assets/sounds/words/umbrella.mp3'),
   },
   {
     word: 'calendar',
     level: 'a2',
     gloss: 'a chart of the days and months of a year',
+    audio: require('../../assets/sounds/words/calendar.mp3'),
   },
   {
     word: 'dinosaur',
     level: 'a2',
     gloss: 'a huge animal that lived long, long ago',
+    audio: require('../../assets/sounds/words/dinosaur.mp3'),
   },
   {
     word: 'scissors',
     level: 'a2',
     gloss: 'a tool with two sharp parts for cutting',
+    audio: require('../../assets/sounds/words/scissors.mp3'),
   },
   {
     word: 'museum',
     level: 'a2',
     gloss: 'a place where you can see old things',
+    audio: require('../../assets/sounds/words/museum.mp3'),
   },
   {
     word: 'desert',
     level: 'a2',
     gloss: 'a very dry place with sand and little rain',
+    audio: require('../../assets/sounds/words/desert.mp3'),
   },
   {
     word: 'ocean',
     level: 'a2',
     gloss: 'a very big sea',
+    audio: require('../../assets/sounds/words/ocean.mp3'),
   },
   {
     word: 'tent',
     level: 'a2',
     gloss: 'a cloth house you sleep in when you camp',
+    audio: require('../../assets/sounds/words/tent.mp3'),
   },
   {
     word: 'arrive',
     level: 'a2',
     gloss: 'to get to a place',
+    audio: require('../../assets/sounds/words/arrive.mp3'),
   },
   {
     word: 'borrow',
     level: 'a2',
     gloss: 'to take something and give it back later',
+    audio: require('../../assets/sounds/words/borrow.mp3'),
   },
   {
     word: 'decide',
     level: 'a2',
     gloss: 'to choose what to do',
+    audio: require('../../assets/sounds/words/decide.mp3'),
   },
   {
     word: 'explain',
     level: 'a2',
     gloss: 'to make something clear so others understand',
+    audio: require('../../assets/sounds/words/explain.mp3'),
   },
   {
     word: 'improve',
     level: 'a2',
     gloss: 'to become better at something',
+    audio: require('../../assets/sounds/words/improve.mp3'),
   },
   {
     word: 'invent',
     level: 'a2',
     gloss: 'to make something new for the first time',
+    audio: require('../../assets/sounds/words/invent.mp3'),
   },
   {
     word: 'prefer',
     level: 'a2',
     gloss: 'to like one thing more than another',
+    audio: require('../../assets/sounds/words/prefer.mp3'),
   },
   {
     word: 'prepare',
     level: 'a2',
     gloss: 'to get something ready before you need it',
+    audio: require('../../assets/sounds/words/prepare.mp3'),
   },
   {
     word: 'remember',
     level: 'a2',
     gloss: 'to keep something in your mind and not lose it',
+    audio: require('../../assets/sounds/words/remember.mp3'),
   },
   {
     word: 'repair',
     level: 'a2',
     gloss: 'to fix something that is broken',
+    audio: require('../../assets/sounds/words/repair.mp3'),
   },
   {
     word: 'repeat',
     level: 'a2',
     gloss: 'to say or do something again',
+    audio: require('../../assets/sounds/words/repeat.mp3'),
   },
   {
     word: 'whisper',
     level: 'a2',
     gloss: 'to speak very quietly so others cannot hear',
+    audio: require('../../assets/sounds/words/whisper.mp3'),
   },
   {
     word: 'disappear',
     level: 'a2',
     gloss: 'to go away and not be seen',
+    audio: require('../../assets/sounds/words/disappear.mp3'),
   },
   {
     word: 'shout',
     level: 'a2',
     gloss: 'to say something very loudly',
+    audio: require('../../assets/sounds/words/shout.mp3'),
   },
   {
     word: 'amazing',
     level: 'a2',
     gloss: 'very surprising and exciting',
+    audio: require('../../assets/sounds/words/amazing.mp3'),
   },
   {
     word: 'broken',
     level: 'a2',
     gloss: 'damaged and not working',
+    audio: require('../../assets/sounds/words/broken.mp3'),
   },
   {
     word: 'cheap',
     level: 'a2',
     gloss: 'costing little money',
+    audio: require('../../assets/sounds/words/cheap.mp3'),
   },
   {
     word: 'delicious',
     level: 'a2',
     gloss: 'tasting very good',
+    audio: require('../../assets/sounds/words/delicious.mp3'),
   },
   {
     word: 'empty',
     level: 'a2',
     gloss: 'with nothing inside',
+    audio: require('../../assets/sounds/words/empty.mp3'),
   },
   {
     word: 'enormous',
     level: 'a2',
     gloss: 'very, very big',
+    audio: require('../../assets/sounds/words/enormous.mp3'),
   },
   {
     word: 'excellent',
     level: 'a2',
     gloss: 'as good as something can be',
+    audio: require('../../assets/sounds/words/excellent.mp3'),
   },
   {
     word: 'expensive',
     level: 'a2',
     gloss: 'costing a lot of money',
+    audio: require('../../assets/sounds/words/expensive.mp3'),
   },
   {
     word: 'friendly',
     level: 'a2',
     gloss: 'kind and nice to other people',
+    audio: require('../../assets/sounds/words/friendly.mp3'),
   },
   {
     word: 'interesting',
     level: 'a2',
     gloss: 'making you want to know more',
+    audio: require('../../assets/sounds/words/interesting.mp3'),
   },
   {
     word: 'noisy',
     level: 'a2',
     gloss: 'making a lot of sound',
+    audio: require('../../assets/sounds/words/noisy.mp3'),
   },
   {
     word: 'popular',
     level: 'a2',
     gloss: 'liked by many people',
+    audio: require('../../assets/sounds/words/popular.mp3'),
   },
   {
     word: 'strange',
     level: 'a2',
     gloss: 'unusual and hard to understand',
+    audio: require('../../assets/sounds/words/strange.mp3'),
   },
   {
     word: 'wonderful',
     level: 'a2',
     gloss: 'so good that it makes you happy',
+    audio: require('../../assets/sounds/words/wonderful.mp3'),
   },
   {
     word: 'suddenly',
     level: 'a2',
     gloss: 'quickly, when you did not expect it',
+    audio: require('../../assets/sounds/words/suddenly.mp3'),
   },
   {
     word: 'twice',
     level: 'a2',
     gloss: 'two times',
+    audio: require('../../assets/sounds/words/twice.mp3'),
   },
   {
     word: 'perhaps',
     level: 'a2',
     gloss: 'used when you are not sure if something is true',
+    audio: require('../../assets/sounds/words/perhaps.mp3'),
   },
   {
     word: 'together',
     level: 'a2',
     gloss: 'with another person or other people',
+    audio: require('../../assets/sounds/words/together.mp3'),
   },
   {
     word: 'already',
     level: 'a2',
     gloss: 'before now or earlier than you expected',
+    audio: require('../../assets/sounds/words/already.mp3'),
   },
   {
     word: 'immediately',
     level: 'a2',
     gloss: 'right away, with no waiting',
+    audio: require('../../assets/sounds/words/immediately.mp3'),
   },
 
   // B1. Gloss-only too, and the longest words in the list live here and in A2.
@@ -690,166 +745,197 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
     word: 'knowledge',
     level: 'b1',
     gloss: 'all the things a person has learned and understands',
+    audio: require('../../assets/sounds/words/knowledge.mp3'),
   },
   {
     word: 'experience',
     level: 'b1',
     gloss: 'the things you have done and felt in your life',
+    audio: require('../../assets/sounds/words/experience.mp3'),
   },
   {
     word: 'opinion',
     level: 'b1',
     gloss: 'what you think about something',
+    audio: require('../../assets/sounds/words/opinion.mp3'),
   },
   {
     word: 'purpose',
     level: 'b1',
     gloss: 'why you do something or why it exists',
+    audio: require('../../assets/sounds/words/purpose.mp3'),
   },
   {
     word: 'distance',
     level: 'b1',
     gloss: 'the space between two places',
+    audio: require('../../assets/sounds/words/distance.mp3'),
   },
   {
     word: 'pollution',
     level: 'b1',
     gloss: 'dirty air or water caused by waste',
+    audio: require('../../assets/sounds/words/pollution.mp3'),
   },
   {
     word: 'education',
     level: 'b1',
     gloss: 'the teaching and learning you get at school',
+    audio: require('../../assets/sounds/words/education.mp3'),
   },
   {
     word: 'attention',
     level: 'b1',
     gloss: 'watching or listening to something carefully',
+    audio: require('../../assets/sounds/words/attention.mp3'),
   },
   {
     word: 'energy',
     level: 'b1',
     gloss: 'the power in your body to move and be active',
+    audio: require('../../assets/sounds/words/energy.mp3'),
   },
   {
     word: 'imagination',
     level: 'b1',
     gloss: 'the power to make pictures and stories in your mind',
+    audio: require('../../assets/sounds/words/imagination.mp3'),
   },
   {
     word: 'achieve',
     level: 'b1',
     gloss: 'to do something good after trying hard',
+    audio: require('../../assets/sounds/words/achieve.mp3'),
   },
   {
     word: 'avoid',
     level: 'b1',
     gloss: 'to stay away from someone or something',
+    audio: require('../../assets/sounds/words/avoid.mp3'),
   },
   {
     word: 'complain',
     level: 'b1',
     gloss: 'to say that something is not good enough',
+    audio: require('../../assets/sounds/words/complain.mp3'),
   },
   {
     word: 'continue',
     level: 'b1',
     gloss: 'to keep going and not stop',
+    audio: require('../../assets/sounds/words/continue.mp3'),
   },
   {
     word: 'encourage',
     level: 'b1',
     gloss: 'to tell someone that they can do it',
+    audio: require('../../assets/sounds/words/encourage.mp3'),
   },
   {
     word: 'protect',
     level: 'b1',
     gloss: 'to keep someone or something safe',
+    audio: require('../../assets/sounds/words/protect.mp3'),
   },
   {
     word: 'suggest',
     level: 'b1',
     gloss: 'to offer an idea for someone to think about',
+    audio: require('../../assets/sounds/words/suggest.mp3'),
   },
   {
     word: 'notice',
     level: 'b1',
     gloss: 'to see something and become aware of it',
+    audio: require('../../assets/sounds/words/notice.mp3'),
   },
   {
     word: 'allow',
     level: 'b1',
     gloss: 'to say that someone may do something',
+    audio: require('../../assets/sounds/words/allow.mp3'),
   },
   {
     word: 'refuse',
     level: 'b1',
     gloss: 'to say no to something you are asked to do',
+    audio: require('../../assets/sounds/words/refuse.mp3'),
   },
   {
     word: 'confident',
     level: 'b1',
     gloss: 'sure that you can do something well',
+    audio: require('../../assets/sounds/words/confident.mp3'),
   },
   {
     word: 'nervous',
     level: 'b1',
     gloss: 'afraid and worried about something',
+    audio: require('../../assets/sounds/words/nervous.mp3'),
   },
   {
     word: 'responsible',
     level: 'b1',
     gloss: 'having the duty to look after something',
+    audio: require('../../assets/sounds/words/responsible.mp3'),
   },
   {
     word: 'serious',
     level: 'b1',
     gloss: 'so bad that it needs real care',
+    audio: require('../../assets/sounds/words/serious.mp3'),
   },
   {
     word: 'successful',
     level: 'b1',
     gloss: 'getting the result you wanted',
+    audio: require('../../assets/sounds/words/successful.mp3'),
   },
   {
     word: 'curious',
     level: 'b1',
     gloss: 'wanting to learn about things',
+    audio: require('../../assets/sounds/words/curious.mp3'),
   },
   {
     word: 'creative',
     level: 'b1',
     gloss: 'good at making new things or ideas',
+    audio: require('../../assets/sounds/words/creative.mp3'),
   },
   {
     word: 'honest',
     level: 'b1',
     gloss: 'always telling the truth',
+    audio: require('../../assets/sounds/words/honest.mp3'),
   },
   {
     word: 'necessary',
     level: 'b1',
     gloss: 'needed for something to happen',
+    audio: require('../../assets/sounds/words/necessary.mp3'),
   },
   {
     word: 'recently',
     level: 'b1',
     gloss: 'not long ago',
+    audio: require('../../assets/sounds/words/recently.mp3'),
   },
 ];
 
 /**
  * The thirty-six words a photograph carries, in list order. Every game that
  * shows a picture draws from this rather than from `ENGLISH_WORDS`, because a
- * gloss-only word has nothing to show at 171 px and nothing to play.
+ * glossed word has nothing to show at 171 px.
  */
 export const PHOTO_WORDS: readonly PhotoWord[] =
   ENGLISH_WORDS.filter(isPhotoWord);
 
 /**
  * Every word above A1: the eighty glossed A2 and B1 words, and the pool the
- * hard level deals from. No photograph and no recording carries any of them, so
- * a game that shows a picture cannot draw here; the gloss is the carrier.
+ * hard level deals from. No photograph carries any of them, so a game that
+ * shows a picture cannot draw here; the gloss is the card the child picks from,
+ * and the recording is what the level plays first.
  */
 export const HARD_WORDS: readonly EnglishWord[] = ENGLISH_WORDS.filter(
   (entry) => entry.level !== 'a1',

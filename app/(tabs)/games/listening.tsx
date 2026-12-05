@@ -63,34 +63,22 @@ const ADVANCE_MS = 900;
 const REVEAL_MS = 1600;
 
 /**
- * The words one level deals. Easy is the thirty-six photographed A1 words, the
- * only words a recording carries; hard is the glossed A2 and B1 words, which
- * have neither a picture nor a recording and are offered as gloss cards.
+ * The words one level deals. Easy is the thirty-six photographed A1 words; hard
+ * is the glossed A2 and B1 words, which have no picture and are offered as four
+ * gloss cards. Every one of the 120 has a recording, so both levels play the
+ * word rather than writing it out.
  */
 function poolFor(level: GameLevel): readonly EnglishWord[] {
   return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
 }
 
 /**
- * The options one item may draw from: the target's own level only, so a round
- * of six never asks a B1 gloss beside an A2 one and the hard level cannot be
- * answered by "the harder-looking card".
- */
-function optionsAt(
-  words: readonly EnglishWord[],
-  target: EnglishWord,
-): readonly EnglishWord[] {
-  return words.filter((entry) => entry.level === target.level);
-}
-
-/**
  * Listening: the word is spoken and the child picks the card it means.
  *
- * The card is a photograph on the easy level, which is the only level a
- * recording carries, and a one-clause gloss on the hard level, where no word has
- * a picture or a recording. A gloss-only word is therefore written out rather
- * than played: nothing fails, the child is reading the word and matching it to
- * its meaning instead of hearing it.
+ * The card is a photograph on the easy level and a one-clause gloss on the hard
+ * level, where no word has a picture. The rules keep the two apart: every
+ * option shares the target's carrier and its level, so an item is four photos
+ * or four glosses and never a gloss beside the only picture on the board.
  *
  * Nothing gates the four options on the recording finishing, because a failed
  * load fires no completion callback and a gate would deadlock the screen.
@@ -125,14 +113,13 @@ export default function ListeningScreen() {
   const [misses, setMisses] = useState(0);
   const [item, setItem] = useState<ListeningItem | null>(() => {
     const first = words[0];
-    return first
-      ? startItem(first, { words: optionsAt(poolFor(level), first) })
-      : null;
+    return first ? startItem(first, { words: poolFor(level) }) : null;
   });
   /**
-   * The written word, shown from the start when the app is muted or when the
-   * word has no recording at all. A gloss-only word cannot be heard: its card is
-   * the gloss, and the word is the thing being read and matched to it.
+   * The written word, shown from the start when the app is muted. The handle is
+   * optional in the type and no word in the list is without one, so the second
+   * half of this stays as the fallback for a record that ever loses its file:
+   * the word is read rather than the screen sitting silent.
    */
   const [showWord, setShowWord] = useState(
     () => !audioEnabled || words[0]?.audio === undefined,
@@ -168,7 +155,7 @@ export default function ListeningScreen() {
    * photos are never gated on this, so nothing waits for the recording.
    *
    * A word with no recording at all takes the same fallback without the note: a
-   * gloss-only word was never going to be heard, so nothing failed.
+   * missing handle was never going to be heard, so nothing failed.
    */
   const playOrReveal = useCallback(
     async (handle: number | undefined) => {
@@ -224,7 +211,7 @@ export default function ListeningScreen() {
   /** Deal the next word: fresh options, the word hidden again, the word played. */
   const beginWord = useCallback(
     (word: EnglishWord) => {
-      setItem(startItem(word, { words: optionsAt(poolFor(level), word) }));
+      setItem(startItem(word, { words: poolFor(level) }));
       setShowWord(!audioEnabled || word.audio === undefined);
       setSoundFailed(false);
       void playOrReveal(word.audio);
@@ -291,9 +278,7 @@ export default function ListeningScreen() {
       const fresh = pickRound({ words: pool });
       setWords(fresh);
       const first = fresh[0];
-      setItem(
-        first ? startItem(first, { words: optionsAt(pool, first) }) : null,
-      );
+      setItem(first ? startItem(first, { words: pool }) : null);
       setShowWord(!audioEnabled || first?.audio === undefined);
       setSoundFailed(false);
       if (first) {

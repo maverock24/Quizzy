@@ -197,7 +197,7 @@ describe('the word list', () => {
     }
   });
 
-  test('the eighty-four gloss-only words are glossed, with neither a photo nor a recording, and every a2 and b1 word is one of them', () => {
+  test('the eighty-four glossed words carry a gloss and a recording and no photo, and every a2 and b1 word is one of them', () => {
     const glossed = ENGLISH_WORDS.filter((entry) => !isPhotoWord(entry));
     expect(glossed).toHaveLength(84);
     expect(PHOTO_WORDS).toHaveLength(36);
@@ -205,7 +205,9 @@ describe('the word list', () => {
     for (const entry of glossed) {
       expect(LEVELS).toContain(entry.level);
       expect(entry.image).toBeUndefined();
-      expect(entry.audio).toBeUndefined();
+      // S4: the 84 were rendered with the same voice as the 36, so every word
+      // in the list can be heard and hard-level listening is a listening task.
+      expect(entry.audio).toBeTruthy();
       expect(entry.gloss).toBeTruthy();
     }
 
@@ -215,7 +217,7 @@ describe('the word list', () => {
     for (const entry of aboveA1) {
       expect(entry.gloss).toBeTruthy();
       expect(entry.image).toBeUndefined();
-      expect(entry.audio).toBeUndefined();
+      expect(entry.audio).toBeTruthy();
     }
 
     // The other way round: a word with no photo carries a gloss, whatever its
@@ -280,14 +282,23 @@ describe('the word list', () => {
     }
   });
 
-  test('every photo word has its mp3 on disk, between 2,000 bytes and 20,000 bytes', () => {
-    for (const entry of PHOTO_WORDS) {
+  test('every one of the 120 words has its mp3 on disk, between 2,000 bytes and 20,000 bytes, one file each', () => {
+    for (const entry of ENGLISH_WORDS) {
       const file = path.join(SOUNDS, `${entry.word}.mp3`);
       expect(fs.existsSync(file)).toBe(true);
       const { size } = fs.statSync(file);
       expect(size).toBeGreaterThanOrEqual(2000);
       expect(size).toBeLessThanOrEqual(20000);
     }
+
+    // One file per word and nothing else: a recording named after a word the
+    // list does not carry would be played by nothing and shipped for ever.
+    const files = fs
+      .readdirSync(SOUNDS)
+      .filter((name) => name.endsWith('.mp3'))
+      .map((name) => name.slice(0, -'.mp3'.length))
+      .sort();
+    expect(files).toEqual(ENGLISH_WORDS.map((entry) => entry.word).sort());
   });
 
   test('the photo words split six animals, six food, seven home, six clothes, six toys and five school', () => {

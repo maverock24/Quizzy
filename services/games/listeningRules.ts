@@ -1,71 +1,87 @@
 /**
- * The listening game's rules: the four photos one word is asked against, the
+ * The listening game's rules: the four options one word is asked against, the
  * item a child works through, and the failure count the round is scored on.
  *
  * Pure and total like the rest of `services/games/`. No React, no `t()`, no
  * storage, no clock, nothing throws. Randomness is injected and every draw is
- * clamped, so a source that answers exactly `1` still deals four photos rather
+ * clamped, so a source that answers exactly `1` still deals four options rather
  * than reading past the end of a pool.
  *
- * The distractor rule is the mechanism behind "no two photos a seven year old
- * could describe with one word": a distractor never shares the target's
- * `group`. It comes from the target's own theme first, because the themes are
- * where a child's vocabulary is, and another theme tops it up when a theme is
- * too short to give three.
+ * Two rules decide what an option may be, and they are what keeps a card from
+ * standing out. An option **shares the target's carrier**: four photographs on
+ * the easy level, four gloss cards on the hard one, never a picture beside a
+ * sentence. And an option **shares the target's level**, so the harder-looking
+ * card is never the answer. On top of both, the distractor rule is the
+ * mechanism behind "no two photographs a seven year old could describe with one
+ * word": a distractor never shares the target's `group`. It comes from the
+ * target's own theme first, because the themes are where a child's vocabulary
+ * is, and another theme tops it up when a theme is too short to give three.
+ *
+ * The group rule only bites where a group exists: a glossed word carries none,
+ * so two glosses are never excluded from each other for sharing "no group".
  */
 
-import type { WordTheme } from './englishWords';
+import type { EnglishLevel, WordTheme } from './englishWords';
 import { PHOTO_WORDS, ROUND_WORDS } from './englishWords';
 
-/** How many photos one question shows, the answer included. */
+/** How many option cards one question shows, the answer included. */
 export const LISTENING_OPTIONS = 4;
 
-/** Wrong picks a photo costs before the right one is revealed. */
+/** Wrong picks an option costs before the right one is revealed. */
 export const MAX_WRONG_PICKS = 3;
 
 /**
  * What the rules need from a word. Narrower than `EnglishWord`, so a test can
  * build a pool with no content file, and the bundled records satisfy it as they
  * are. Only `word` is always there: a photographed word carries a `theme`, a
- * `group` and an `image`, and a glossed word above A1 carries none of them and a
- * `gloss` instead, which is the option card the hard level draws.
+ * `group` and an `image`, and a glossed word above A1 carries none of them and
+ * a `gloss` instead, which is the option card the hard level draws.
  */
 export interface ListeningWord {
   /** The word itself, lowercase: what the child hears. */
   word: string;
+  /**
+   * The level the word is tagged with. An option never leaves the target's own
+   * level, so an item is never answered by the card that looks harder.
+   */
+  level?: EnglishLevel;
   /** The theme a distractor is drawn from first, on a photographed word. */
   theme?: WordTheme;
   /** The confusable set: never offered as the target's own distractor. */
   group?: string;
-  /** The `require` handle of the bundled photograph. */
+  /**
+   * The `require` handle of the bundled photograph. Its presence is the
+   * carrier: a photographed option draws a picture, a photograph-less one draws
+   * its `gloss`.
+   */
   image?: number;
   /** The one clause that carries the word's meaning when no photo does. */
   gloss?: string;
 }
 
 export interface ListeningOptions {
-  /** The pool to draw from. Omitted draws from the bundled thirty-six. */
+  /** The pool to draw from. Omitted draws from the bundled thirty-six photos. */
   words?: readonly ListeningWord[];
   /** Random source in `[0, 1)`. Injected so a caller can seed it. */
   random?: () => number;
 }
 
 /**
- * One question: the word to find, the photos to find it among, and what the
+ * One question: the word to find, the options to find it among, and what the
  * child has done to it. Nothing here is ever written to; every answer returns
  * a new item.
  */
 export interface ListeningItem {
   /** The word the child is listening for. */
   target: ListeningWord;
-  /** `LISTENING_OPTIONS` photos, or as many as a short pool could supply. */
+  /** `LISTENING_OPTIONS` options, or as many as a short pool could supply. */
   options: readonly ListeningWord[];
-  /** The index in `options` holding the target's photo. */
+  /** The index in `options` holding the target's own card. */
   answer: number;
   /** The indices already picked wrongly, in the order they were picked. */
   wrong: readonly number[];
   /**
-   * True once a wrong photo has been picked. This is what the round counts:
+   * True once a wrong option has been picked. This is what the round counts:
    * "right first time" is only honest if any wrong pick costs the item, not
    * just the third one, and it is why the count is a miss and not a hint.
    */
@@ -102,17 +118,27 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
 }
 
 /**
+ * True when an option shares the target's carrier: both are drawn by a
+ * photograph, or both by a gloss. It reads `image` rather than `gloss` because
+ * that is what the screen branches on, and a photographed word is allowed a
+ * gloss it never shows.
+ */
+function sharesCarrier(entry: ListeningWord, target: ListeningWord): boolean {
+  return (entry.image !== undefined) === (target.image !== undefined);
+}
+
+/**
  * The four options one word is asked against: the target and three distractors,
- * shuffled. A distractor is never the target, never a word already dealt, and
- * never a member of the target's `group`. The target's theme is drawn from
- * first; another theme tops it up under the same exclusion when the theme
- * cannot supply three, which keeps a short theme a thinner question rather than
- * a crash and a repeated photo rather than a fourth.
+ * shuffled. A distractor is never the target, never a word already dealt, never
+ * a word of another carrier, never a word of another level, and never a member
+ * of the target's `group`. The target's theme is drawn from first; another theme
+ * tops it up under the same exclusions when the theme cannot supply three, which
+ * keeps a short theme a thinner question rather than a crash and a repeated
+ * photo rather than a fourth.
  *
- * The exclusions only bite when the field is there to compare: a glossed word
- * carries no `group`, and two glossed words sharing "no group" are not a pair a
- * child could confuse. The theme pass is the whole pool for a glossed target,
- * whose theme is absent, so a level's glosses are dealt as one set.
+ * The level exclusion compares the fields as they are, so a pool that tags no
+ * levels at all (a test's fixture) is dealt whole and a pool that tags them
+ * deals one level.
  */
 export function optionsFor(
   target: ListeningWord,
@@ -126,6 +152,8 @@ export function optionsFor(
       from.filter(
         (entry) =>
           !taken.has(entry.word) &&
+          sharesCarrier(entry, target) &&
+          entry.level === target.level &&
           (entry.group === undefined || entry.group !== target.group),
       ),
       random,
@@ -147,7 +175,7 @@ export function optionsFor(
   return shuffle([target, ...own, ...rest], random);
 }
 
-/** A word ready to be asked about: four photos dealt, nothing picked yet. */
+/** A word ready to be asked about: four options dealt, nothing picked yet. */
 export function startItem(
   target: ListeningWord,
   options: ListeningOptions = {},
@@ -168,7 +196,7 @@ export function startItem(
 }
 
 /**
- * One picked photo. A repeat of a wrong pick and any pick after the item is
+ * One picked option. A repeat of a wrong pick and any pick after the item is
  * over are ignored rather than counted, so a child cannot lose an item to a
  * double tap; the third distinct wrong pick reveals the answer and ends the
  * item as a miss; a right pick ends it as solved. A solved item stays solved.
