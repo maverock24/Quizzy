@@ -1,6 +1,6 @@
 /**
- * The picture puzzle's nine pieces: which picture is dealt, which piece of it
- * sits in each slot, and the crop that piece needs.
+ * The picture puzzle's sixteen pieces: which picture is dealt, which piece of
+ * it sits in each slot, and the crop that piece needs.
  *
  * Pure like the rest of `services/games/`, with the one holder documented on
  * `sessionBag` below: the bag the screen deals from outlives the screen. Every
@@ -8,8 +8,8 @@
  * nothing and writes no input, so a caller can hold the rules still.
  */
 
-/** Tiles along one edge of the board. Three makes a nine-piece puzzle. */
-export const PUZZLE_SIZE = 3;
+/** Tiles along one edge of the board. Four makes a sixteen-piece puzzle. */
+export const PUZZLE_SIZE = 4;
 
 /** Tiles on one board. */
 export const TILE_COUNT = PUZZLE_SIZE * PUZZLE_SIZE;
@@ -18,8 +18,8 @@ export const TILE_COUNT = PUZZLE_SIZE * PUZZLE_SIZE;
 const MAX_RESHUFFLES = 3;
 
 /**
- * The six photos under `assets/games/puzzle/`, five of them horses, reached
- * through a static `require` map because React Native only resolves
+ * The sixteen photos under `assets/games/puzzle/`, twelve of them horses,
+ * reached through a static `require` map because React Native only resolves
  * compile-time paths (`components/EssayReader.tsx:21-30`). The map only reads
  * those files: nothing in the games writes under `assets/`.
  */
@@ -29,7 +29,17 @@ export const PUZZLE_IMAGES: Record<string, number> = {
   'mare-and-foal': require('../../assets/games/puzzle/mare-and-foal.jpg'),
   'horse-meadow': require('../../assets/games/puzzle/horse-meadow.jpg'),
   'snow-horses': require('../../assets/games/puzzle/snow-horses.jpg'),
+  'stable-horses': require('../../assets/games/puzzle/stable-horses.jpg'),
+  'horse-by-lake': require('../../assets/games/puzzle/horse-by-lake.jpg'),
+  'forest-horses': require('../../assets/games/puzzle/forest-horses.jpg'),
+  'dust-horse': require('../../assets/games/puzzle/dust-horse.jpg'),
+  'beach-gallop': require('../../assets/games/puzzle/beach-gallop.jpg'),
+  'herd-field': require('../../assets/games/puzzle/herd-field.jpg'),
+  'spiky-mane': require('../../assets/games/puzzle/spiky-mane.jpg'),
   'mountain-lake': require('../../assets/games/puzzle/mountain-lake.jpg'),
+  'forest-falls': require('../../assets/games/puzzle/forest-falls.jpg'),
+  'shore-cliffs': require('../../assets/games/puzzle/shore-cliffs.jpg'),
+  'desert-dunes': require('../../assets/games/puzzle/desert-dunes.jpg'),
 };
 
 export interface ShuffleOptions {
@@ -69,7 +79,8 @@ export interface PictureDeal {
    * The picture to draw, a name from `PUZZLE_IMAGES`, or the empty string when
    * the map holds no picture at all: indexing the map with that gives
    * `undefined`, which is an empty board rather than a wrong one. Unreachable
-   * while the map is a six-entry literal, and no throw is the wanted answer.
+   * while the map is a sixteen-entry literal, and no throw is the wanted
+   * answer.
    */
   picture: string;
   /** What is left of the bag: never empty, so the next deal has a top. */
@@ -111,12 +122,12 @@ function nextCycle(
  * by an older build cannot put `undefined` on the board. An empty bag is a new
  * cycle.
  *
- * The next cycle is built one deal early, on the fifth deal of the one before
- * it, while the bag still shows the picture that will close that cycle: the
- * refill needs that one as well as the picture just dealt to keep both out of
- * the new cycle's first two deals, and the deal after this one would have lost
- * it. So the bag handed back holds the rest of this cycle, and then the next
- * one, and a cycle is still six deals long.
+ * The next cycle is built one deal early, on the fifteenth deal of the one
+ * before it, while the bag still shows the picture that will close that cycle:
+ * the refill needs that one as well as the picture just dealt to keep both out
+ * of the new cycle's first two deals, and the deal after this one would have
+ * lost it. So the bag handed back holds the rest of this cycle, and then the
+ * next one, and a cycle is still sixteen deals long.
  */
 export function drawPicture(
   bag: readonly string[] = [],

@@ -31,7 +31,7 @@ const WORDS_PARAMS = '?w=512&h=512&fit=crop&crop=entropy&q=70&fm=jpg';
 
 /** 80 KB: a memory file over this is a bad URL, not a policy. */
 const MEMORY_MAX_BYTES = 80 * 1024;
-/** 500 KB: the same ceiling logic for the six big squares. */
+/** 500 KB: the same ceiling logic for the sixteen big squares. */
 const PUZZLE_MAX_BYTES = 500 * 1024;
 /** The same 80 KB ceiling for one word photo: it is shown at 82 px. */
 const WORDS_MAX_BYTES = 80 * 1024;
@@ -42,12 +42,17 @@ const WORDS_MAX_BYTES = 80 * 1024;
  * thirty-five maximal files while every single file passes.
  *
  * Measured at the slice that added the words: memory 485,263 bytes, words
- * 1,194,787 bytes. Measured at the slice that made the puzzle five horses and
- * one landscape: puzzle 2,143,436 bytes, which is what its ceiling sits above.
+ * 1,194,787 bytes. Measured at the slice that took the puzzle to twelve horses
+ * and four landscapes: puzzle 6,338,791 bytes, which is what its ceiling sits
+ * above. Sixteen files at the 500 KiB per-file ceiling would be 8,192,000
+ * bytes, so the set ceiling is 8 MB in the decimal sense and not eight
+ * mebibytes: a ceiling of 8,388,608 would sit above the most its own per-file
+ * ceilings allow and so bound nothing, and this one still bites 192,000 bytes
+ * before that is reached.
  */
 const SET_MAX_BYTES = {
   [MEMORY_DIR]: Math.floor(600 * 1024),
-  [PUZZLE_DIR]: Math.floor(2.1 * 1024 * 1024),
+  [PUZZLE_DIR]: 8 * 1000 * 1000,
   [WORDS_DIR]: Math.floor(1.5 * 1024 * 1024),
 };
 
@@ -136,8 +141,14 @@ const MEMORY_PHOTOS = [
 ];
 
 /**
- * Five horses and one landscape: horses are what the owner asked to see more of,
- * and each square carries detail in all nine tiles, not sky over a wide subject.
+ * Twelve horses and four landscapes: horses are what the owner asked to see
+ * more of, and each square carries detail in all sixteen windows, not sky over a
+ * wide subject. Every candidate was sliced into the sixteen windows a 4x4 board
+ * shows and measured before it was kept, and the worst window of the ten added
+ * here carries a high-pass spread of 6.7, above the 6.5 of the weakest photo
+ * already on the board. Two entries carry their own `params`: a focal-point
+ * zoom, the same remedy `lake-dusk` needed, lifts a smooth sky band out of the
+ * top row where the photo's own aspect left one.
  */
 const PUZZLE_PHOTOS = [
   {
@@ -185,6 +196,76 @@ const PUZZLE_PHOTOS = [
     cdnUrl: 'https://images.unsplash.com/photo-1614290268032-1d709d8f688b',
   },
   {
+    file: 'stable-horses.jpg',
+    subject: 'horses in a wooden stable, warm brown light',
+    photographer: 'Kyriacos Georgiou',
+    title: 'brown horses in brown stable',
+    pageUrl:
+      'https://unsplash.com/photos/brown-horses-in-brown-stable-PogRO4E_tok',
+    cdnUrl: 'https://images.unsplash.com/photo-1566392785474-926a4c6257b5',
+  },
+  {
+    file: 'horse-by-lake.jpg',
+    subject: 'bay horse standing in long grass above a lake',
+    photographer: 'Fermin Rodriguez Penelas',
+    title: 'brown horse on green grass field near lake during daytime',
+    pageUrl:
+      'https://unsplash.com/photos/brown-horse-on-green-grass-field-near-lake-during-daytime-yKQlJCyKwP4',
+    cdnUrl: 'https://images.unsplash.com/photo-1612610815870-b32cfcae13bc',
+  },
+  {
+    file: 'forest-horses.jpg',
+    subject: 'three horses running through a meadow in a pine forest',
+    photographer: 'Gene Devine',
+    title: 'Three horses running through a grassy meadow in a pine forest',
+    pageUrl:
+      'https://unsplash.com/photos/three-horses-running-in-forest-ahxNfsInPVM',
+    cdnUrl: 'https://images.unsplash.com/photo-1508859459823-38ea91d8f937',
+  },
+  {
+    file: 'dust-horse.jpg',
+    subject: 'black horse running in a dusty enclosure',
+    photographer: 'Sinisa Lekovic',
+    title: 'A black horse running in a dusty field',
+    pageUrl:
+      'https://unsplash.com/photos/a-black-horse-running-in-a-dusty-field-dC96NmeDtXs',
+    cdnUrl: 'https://images.unsplash.com/photo-1757496798794-4b19ef24951c',
+  },
+  {
+    file: 'beach-gallop.jpg',
+    subject: 'black horse galloping on a beach under an orange evening sky',
+    photographer: 'Dennis Noreen',
+    title:
+      'A black horse galloping along a sandy beach under a vibrant orange sky',
+    pageUrl:
+      'https://unsplash.com/photos/black-horse-galloping-on-sandy-beach-Be-TAPcuesY',
+    cdnUrl: 'https://images.unsplash.com/photo-1787940430791-51a2c651c6d3',
+  },
+  {
+    file: 'herd-field.jpg',
+    subject: 'herd of horses standing together on a hillside field',
+    photographer: 'Christine Mendoza',
+    title: 'a herd of horses standing on top of a grass covered field',
+    pageUrl:
+      'https://unsplash.com/photos/a-herd-of-horses-standing-on-top-of-a-grass-covered-field-HDDZOfX8pLA',
+    cdnUrl: 'https://images.unsplash.com/photo-1516704135885-dc4c68a189e3',
+    // Its top row is a smooth hazy sky band, so a focal-point zoom drops it out of frame.
+    params:
+      '?w=1200&h=1200&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.62&fp-z=1.4&q=80&fm=jpg',
+  },
+  {
+    file: 'spiky-mane.jpg',
+    subject: 'brown horse with a spiky mane, head turned left',
+    photographer: 'Peter Hoogmoed',
+    title: 'A brown horse with a spiky mane looks left',
+    pageUrl:
+      'https://unsplash.com/photos/a-brown-horse-with-a-spiky-mane-looks-left-7mG9Gc2PEKo',
+    cdnUrl: 'https://images.unsplash.com/photo-1784750313723-d34163822ac7',
+    // Cropped square, its shadowed background fills the top-right corner; the zoom keeps every window on hair.
+    params:
+      '?w=1200&h=1200&fit=crop&crop=focalpoint&fp-x=0.6&fp-y=0.45&fp-z=1.6&q=80&fm=jpg',
+  },
+  {
     file: 'mountain-lake.jpg',
     subject: 'mountain lake, trees, cliff',
     photographer: 'Pietro De Grandi',
@@ -192,6 +273,32 @@ const PUZZLE_PHOTOS = [
     pageUrl:
       'https://unsplash.com/photos/white-mountain-near-body-of-water-Q5dMq3cKqec',
     cdnUrl: 'https://images.unsplash.com/photo-1501786223405-6d024d7c3b8d',
+  },
+  {
+    file: 'forest-falls.jpg',
+    subject: 'waterfall over moss-covered rocks in a forest',
+    photographer: 'Zheng Z',
+    title: 'A lush waterfall cascades over moss-covered rocks in a forest',
+    pageUrl:
+      'https://unsplash.com/photos/a-lush-waterfall-cascades-over-moss-covered-rocks-in-a-forest-A_-cJ3PmB2o',
+    cdnUrl: 'https://images.unsplash.com/photo-1775644719700-648b3b85d120',
+  },
+  {
+    file: 'shore-cliffs.jpg',
+    subject: 'sea cliffs and surf seen from the rocks below',
+    photographer: 'José Duarte',
+    title: 'rock cliff near shore',
+    pageUrl: 'https://unsplash.com/photos/rock-cliff-near-shore-yfQRbv7oYCg',
+    cdnUrl: 'https://images.unsplash.com/photo-1500828131278-8de6878641b8',
+  },
+  {
+    file: 'desert-dunes.jpg',
+    subject: 'wavy sand dunes, warm desert tones',
+    photographer: 'Alexey O',
+    title: 'Wavy sand dunes texture with warm desert tones',
+    pageUrl:
+      'https://unsplash.com/photos/wavy-sand-dunes-texture-with-warm-desert-tones-8aiu0xnW4qs',
+    cdnUrl: 'https://images.unsplash.com/photo-1770932537112-a7b24b062bf2',
   },
 ];
 

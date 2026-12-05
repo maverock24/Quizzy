@@ -145,14 +145,14 @@ describe('auditPhoto', () => {
 });
 
 describe('the manifest', () => {
-  test('the manifest names forty-nine files, and every entry carries its photographer, page and licence', () => {
-    expect(PHOTOS).toHaveLength(49);
+  test('the manifest names fifty-nine files, and every entry carries its photographer, page and licence', () => {
+    expect(PHOTOS).toHaveLength(59);
 
     const memory = PHOTOS.filter((entry) => entry.directory === MEMORY_DIR);
     const puzzle = PHOTOS.filter((entry) => entry.directory === PUZZLE_DIR);
     const words = PHOTOS.filter((entry) => entry.directory === WORDS_DIR);
     expect(memory).toHaveLength(8);
-    expect(puzzle).toHaveLength(6);
+    expect(puzzle).toHaveLength(16);
     expect(words).toHaveLength(35);
     expect(memory.length + puzzle.length + words.length).toBe(PHOTOS.length);
 
@@ -171,10 +171,11 @@ describe('the manifest', () => {
   });
 
   test('each set sits under its own byte ceiling, which is what bounds the growth', () => {
-    // Measured at the slice that made the puzzle five horses and one landscape.
+    // Measured at the slice that took the puzzle to twelve horses and four
+    // landscapes.
     const measured = {
       [MEMORY_DIR]: 485263,
-      [PUZZLE_DIR]: 2143436,
+      [PUZZLE_DIR]: 6338791,
       [WORDS_DIR]: 1194787,
     };
 

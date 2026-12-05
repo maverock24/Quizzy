@@ -168,7 +168,7 @@ async function grewWithin(
 }
 
 /** Tiles along one edge of the picture puzzle. */
-const PUZZLE_EDGE = 3;
+const PUZZLE_EDGE = 4;
 
 /**
  * Which piece of the picture sits in each slot, read off the screen. A tile
