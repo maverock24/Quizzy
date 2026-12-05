@@ -31,7 +31,7 @@ const WORDS_PARAMS = '?w=512&h=512&fit=crop&crop=entropy&q=70&fm=jpg';
 
 /** 80 KB: a memory file over this is a bad URL, not a policy. */
 const MEMORY_MAX_BYTES = 80 * 1024;
-/** 500 KB: the same ceiling logic for the five big squares. */
+/** 500 KB: the same ceiling logic for the six big squares. */
 const PUZZLE_MAX_BYTES = 500 * 1024;
 /** The same 80 KB ceiling for one word photo: it is shown at 82 px. */
 const WORDS_MAX_BYTES = 80 * 1024;
@@ -41,8 +41,9 @@ const WORDS_MAX_BYTES = 80 * 1024;
  * ceiling times that set's file count, so a set cannot creep to eight or
  * thirty-five maximal files while every single file passes.
  *
- * Measured at the slice that added the words: memory 485,263 bytes, puzzle
- * 1,579,635 bytes, words 1,194,787 bytes.
+ * Measured at the slice that added the words: memory 485,263 bytes, words
+ * 1,194,787 bytes. Measured at the slice that made the puzzle five horses and
+ * one landscape: puzzle 2,143,436 bytes, which is what its ceiling sits above.
  */
 const SET_MAX_BYTES = {
   [MEMORY_DIR]: Math.floor(600 * 1024),
@@ -134,7 +135,10 @@ const MEMORY_PHOTOS = [
   },
 ];
 
-/** Horses and landscapes, each square enough to carry detail in all nine tiles. */
+/**
+ * Five horses and one landscape: horses are what the owner asked to see more of,
+ * and each square carries detail in all nine tiles, not sky over a wide subject.
+ */
 const PUZZLE_PHOTOS = [
   {
     file: 'horse-running.jpg',
@@ -154,25 +158,31 @@ const PUZZLE_PHOTOS = [
     cdnUrl: 'https://images.unsplash.com/photo-1593179449458-e0d43d512551',
   },
   {
-    file: 'lake-dusk.jpg',
-    subject: 'lake and mountains at dusk',
-    photographer: 'Tobias Keller',
-    title: 'landscape photography of lake and mountain',
+    file: 'mare-and-foal.jpg',
+    subject: 'mare and foal grazing, green field',
+    photographer: 'Ben Berwers',
+    title: 'a horse and a foal grazing in a field',
     pageUrl:
-      'https://unsplash.com/photos/landscape-photography-of-lake-and-mountain-73F4pKoUkM0',
-    cdnUrl: 'https://images.unsplash.com/photo-1465056836041-7f43ac27dcb5',
-    // Its source is 3:2, so a square crop spans the full height and only a focal-point zoom lifts the plain sky out of the top row.
-    params:
-      '?w=1200&h=1200&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.72&fp-z=1.8&q=80&fm=jpg',
+      'https://unsplash.com/photos/a-horse-and-a-foal-grazing-in-a-field-C0un_YyNgfE',
+    cdnUrl: 'https://images.unsplash.com/photo-1688291515733-85305adb1f7e',
   },
   {
-    file: 'seceda.jpg',
-    subject: 'Seceda ridge and wildflowers',
-    photographer: 'Daniela Kokina',
-    title: 'seceda mountains in ortisei italy',
+    file: 'horse-meadow.jpg',
+    subject: 'two horses with pale manes, meadow',
+    photographer: 'Sebastian Sammer',
+    title: 'two white-and-brown horses on grass fields',
     pageUrl:
-      'https://unsplash.com/photos/seceda-mountains-in-ortisei-italy-hOhlYhAiizc',
-    cdnUrl: 'https://images.unsplash.com/photo-1615729947596-a598e5de0ab3',
+      'https://unsplash.com/photos/two-white-and-brown-horses-on-grass-fields-IpZsP_seWLc',
+    cdnUrl: 'https://images.unsplash.com/photo-1565070995754-07f2be6dc828',
+  },
+  {
+    file: 'snow-horses.jpg',
+    subject: 'horses on snow, bare trees',
+    photographer: 'chris robert',
+    title: 'brown horse on snow covered ground during daytime',
+    pageUrl:
+      'https://unsplash.com/photos/brown-horse-on-snow-covered-ground-during-daytime-EJOtwrzcbF0',
+    cdnUrl: 'https://images.unsplash.com/photo-1614290268032-1d709d8f688b',
   },
   {
     file: 'mountain-lake.jpg',

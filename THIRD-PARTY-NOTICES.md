@@ -36,10 +36,11 @@ puppy.jpg | "shallow focus photography of white shih tzu puppy running on the gr
 rabbit.jpg | "white rabbit on green grass" | Satyabratasm | https://unsplash.com/photos/white-rabbit-on-green-grass-u_kMWN-BWyU | Unsplash License, https://unsplash.com/license
 red-panda.jpg | "a red panda on a tree branch" | Xiangkun ZHU | https://unsplash.com/photos/a-red-panda-on-a-tree-branch-HKyOAZkFzRM | Unsplash License, https://unsplash.com/license
 horse-head.jpg | "brown horse with black halter" | Luisa Peter | https://unsplash.com/photos/brown-horse-with-black-halter-Olt577JtPM0 | Unsplash License, https://unsplash.com/license
+horse-meadow.jpg | "two white-and-brown horses on grass fields" | Sebastian Sammer | https://unsplash.com/photos/two-white-and-brown-horses-on-grass-fields-IpZsP_seWLc | Unsplash License, https://unsplash.com/license
 horse-running.jpg | "running white horse" | Helena Lopes | https://unsplash.com/photos/running-white-horse-lIeqGEdvex0 | Unsplash License, https://unsplash.com/license
-lake-dusk.jpg | "landscape photography of lake and mountain" | Tobias Keller | https://unsplash.com/photos/landscape-photography-of-lake-and-mountain-73F4pKoUkM0 | Unsplash License, https://unsplash.com/license
+mare-and-foal.jpg | "a horse and a foal grazing in a field" | Ben Berwers | https://unsplash.com/photos/a-horse-and-a-foal-grazing-in-a-field-C0un_YyNgfE | Unsplash License, https://unsplash.com/license
 mountain-lake.jpg | "white mountain near body of water" | Pietro De Grandi | https://unsplash.com/photos/white-mountain-near-body-of-water-Q5dMq3cKqec | Unsplash License, https://unsplash.com/license
-seceda.jpg | "seceda mountains in ortisei italy" | Daniela Kokina | https://unsplash.com/photos/seceda-mountains-in-ortisei-italy-hOhlYhAiizc | Unsplash License, https://unsplash.com/license
+snow-horses.jpg | "brown horse on snow covered ground during daytime" | chris robert | https://unsplash.com/photos/brown-horse-on-snow-covered-ground-during-daytime-EJOtwrzcbF0 | Unsplash License, https://unsplash.com/license
 apple.jpg | "red apple on white background" | Amit Lahav | https://unsplash.com/photos/red-apple-on-white-background-rxN2MRdFJVg | Unsplash License, https://unsplash.com/license
 bag.jpg | "A grey leather satchel with gold buckles on a white surface" | mostafa mahmoudi | https://unsplash.com/photos/grey-leather-satchel-with-gold-buckles-J4DnKxz_3sA | Unsplash License, https://unsplash.com/license
 ball.jpg | "shallow focus photography of tennis ball" | Ben Hershey | https://unsplash.com/photos/shallow-focus-photography-of-tennis-ball-VEW78A1YZ6I | Unsplash License, https://unsplash.com/license

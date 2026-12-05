@@ -192,6 +192,27 @@ async function puzzlePieces(page: Page): Promise<number[]> {
 }
 
 /**
+ * Where an element sits and how big it is, in whole pixels against the viewport.
+ * Rounded because a layout that changed by a fraction is still a layout that
+ * moved, and a measurement nobody can misread is the point of taking it.
+ */
+async function boxOf(
+  page: Page,
+  testId: string,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) {
+    throw new Error(`${testId} has no box to measure`);
+  }
+  return {
+    x: Math.round(box.x),
+    y: Math.round(box.y),
+    width: Math.round(box.width),
+    height: Math.round(box.height),
+  };
+}
+
+/**
  * Finishes the puzzle the way a child would, by pressing tiles to swap them:
  * selection sort over the slots, two presses per swap. Returns the swaps made,
  * which is the move count the screen records and the hub then shows.
@@ -360,7 +381,9 @@ test.describe('games', () => {
     await expect(page.getByTestId('memory-result')).toHaveCount(0);
   });
 
-  test('the puzzle swaps two tiles and counts one move', async () => {
+  test('the puzzle swaps two tiles, counts one move, and its win panel moves nothing', async () => {
+    // A phone first, the shape the complaint was filed on, then a tablet.
+    await page.setViewportSize({ width: 390, height: 900 });
     await page.getByTestId('game-card-puzzle').click({ force: true });
     await expect(page.getByTestId('puzzle-board')).toBeVisible();
     expect(await counterOf(page, 'puzzle-moves')).toBe(0);
@@ -371,6 +394,26 @@ test.describe('games', () => {
 
     await expect.poll(() => counterOf(page, 'puzzle-moves')).toBe(1);
     await expect(page.getByTestId('puzzle-result')).toHaveCount(0);
+
+    // Where the board sits before the win, so the panel that appears can be
+    // held to moving nothing. Measured, not argued from the stylesheet.
+    const boardBefore = await boxOf(page, 'puzzle-board');
+    await solvePuzzle(page);
+    await expect(page.getByTestId('puzzle-result')).toBeVisible();
+    expect(await boxOf(page, 'puzzle-board')).toEqual(boardBefore);
+
+    // The notice is above the picture and on screen without scrolling. The
+    // board re-lays out for the wider window, so the reading waits for that
+    // rather than for a fixed sleep.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect
+      .poll(async () => (await boxOf(page, 'puzzle-board')).width)
+      .toBe(510);
+    const panel = await boxOf(page, 'puzzle-result');
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(1024);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(768);
   });
 
   test('a Dame piece moves, counts one move, and undo takes the turn back', async () => {

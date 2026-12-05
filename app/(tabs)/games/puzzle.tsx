@@ -14,9 +14,10 @@ import { rewardFor } from '@/services/games/gameRewards';
 import {
   PUZZLE_IMAGES,
   PUZZLE_SIZE,
+  drawPicture,
   isSolved,
-  pickImage,
   shuffledOrder,
+  shuffledPictures,
   sourceForTile,
   swapPieces,
 } from '@/services/games/puzzleTiles';
@@ -36,7 +37,11 @@ export default function PuzzleScreen() {
   const { tap } = useFeedback();
   const { width } = useWindowDimensions();
 
-  const [image, setImage] = useState<string>(() => pickImage());
+  // The bag and the picture on the board are one state: a deal moves both, and
+  // nothing may show a picture the bag has not dealt. Seeded with a shuffled
+  // full set, so the first play takes its first picture and no picture repeats
+  // until the whole set has been played.
+  const [deal, setDeal] = useState(() => drawPicture(shuffledPictures()));
   const [order, setOrder] = useState<number[]>(() => shuffledOrder());
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
@@ -44,7 +49,7 @@ export default function PuzzleScreen() {
 
   const side = tileSideFor(width, TILE_GAP, PUZZLE_SIZE);
   const boardSide = side * PUZZLE_SIZE + TILE_GAP * (PUZZLE_SIZE - 1);
-  const picture = PUZZLE_IMAGES[image];
+  const picture = PUZZLE_IMAGES[deal.picture];
   const bestMoves = progress.puzzle.bestMoves;
 
   /** What the solved puzzle earned, the best in the accent. */
@@ -98,16 +103,35 @@ export default function PuzzleScreen() {
   };
 
   const newGame = () => {
-    // A different picture each time, so the deal cannot repeat the last one.
-    setImage(pickImage({ exclude: image }));
+    // The next picture off the bag, which is a clean cycle once the last one
+    // has been played, and never the one just solved.
+    setDeal((current) => drawPicture(current.bag));
     setOrder(shuffledOrder());
     setSelected(null);
     setMoves(0);
     setFinished(false);
   };
 
+  /** The win notice: over the board, so it cannot land below the fold. */
+  const resultPanel = finished ? (
+    <GameResultPanel
+      title={t('kids_game_win')}
+      lines={resultLines}
+      actionLabel={t('kids_game_new_game')}
+      accent={ACCENTS.puzzle}
+      testID="puzzle-result"
+      actionTestID="puzzle-new-game"
+      style={styles.resultPanel}
+      onAction={newGame}
+    />
+  ) : undefined;
+
   return (
-    <GamesScreenShell title={t('kids_game_puzzle_title')} entranceBase={2}>
+    <GamesScreenShell
+      title={t('kids_game_puzzle_title')}
+      entranceBase={2}
+      overlay={resultPanel}
+    >
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="puzzle-moves">
           {t('kids_game_moves')}: {moves}
@@ -135,18 +159,6 @@ export default function PuzzleScreen() {
           })}
         </View>
       </View>
-
-      {finished ? (
-        <GameResultPanel
-          title={t('kids_game_win')}
-          lines={resultLines}
-          actionLabel={t('kids_game_new_game')}
-          accent={ACCENTS.puzzle}
-          testID="puzzle-result"
-          actionTestID="puzzle-new-game"
-          onAction={newGame}
-        />
-      ) : null}
     </GamesScreenShell>
   );
 }
@@ -170,5 +182,11 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  /** In the overlay, so it needs no gap above it and no run of full width. */
+  resultPanel: {
+    marginTop: 0,
+    width: '100%',
+    maxWidth: 420,
   },
 });

@@ -2,9 +2,10 @@ import {
   PUZZLE_IMAGES,
   PUZZLE_SIZE,
   TILE_COUNT,
+  drawPicture,
   isSolved,
-  pickImage,
   shuffledOrder,
+  shuffledPictures,
   sourceForTile,
   swapPieces,
 } from '../games/puzzleTiles';
@@ -25,12 +26,13 @@ function seeded(seed) {
 /** The board before it is shuffled: slot `n` holds piece `n`. */
 const SOLVED = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
-/** The five pictures the plan names, recomputed here so the map cannot lie. */
+/** The six pictures the board deals from, recomputed here so the map cannot lie. */
 const KNOWN_IMAGES = [
   'horse-running',
   'horse-head',
-  'lake-dusk',
-  'seceda',
+  'mare-and-foal',
+  'horse-meadow',
+  'snow-horses',
   'mountain-lake',
 ];
 
@@ -124,27 +126,98 @@ describe('isSolved', () => {
   });
 });
 
-describe('pickImage', () => {
-  it('pickImage returns one of the five known pictures, and is seed-stable', () => {
+describe('drawPicture', () => {
+  /** Deal `count` pictures off one bag, the way the screen does it. */
+  function deal(count, { bag, random }) {
+    const pictures = [];
+    let state = bag;
+    for (let draw = 0; draw < count; draw += 1) {
+      const next = drawPicture(state, { random });
+      pictures.push(next.picture);
+      state = next.bag;
+    }
+    return pictures;
+  }
+
+  it('the map holds exactly the six known pictures', () => {
     expect(Object.keys(PUZZLE_IMAGES).sort()).toEqual([...KNOWN_IMAGES].sort());
-
-    const picked = pickImage({ random: seeded(3) });
-
-    expect(KNOWN_IMAGES).toContain(picked);
-    expect(pickImage({ random: seeded(3) })).toBe(picked);
   });
 
-  it('pickImage({ exclude }) never hands back the picture it excludes', () => {
-    for (const excluded of KNOWN_IMAGES) {
-      const picked = pickImage({ exclude: excluded, random: seeded(3) });
+  it('shuffledPictures returns every picture once, and is seed-stable', () => {
+    const bag = shuffledPictures({ random: seeded(3) });
 
-      expect(KNOWN_IMAGES).toContain(picked);
-      expect(picked).not.toBe(excluded);
+    expect([...bag].sort()).toEqual([...KNOWN_IMAGES].sort());
+    expect(shuffledPictures({ random: seeded(3) })).toEqual(bag);
+  });
+
+  it('six consecutive draws cover all six pictures without a repeat', () => {
+    const pictures = deal(KNOWN_IMAGES.length, {
+      bag: shuffledPictures({ random: seeded(11) }),
+      random: seeded(11),
+    });
+
+    expect(pictures).toHaveLength(KNOWN_IMAGES.length);
+    expect(new Set(pictures).size).toBe(KNOWN_IMAGES.length);
+    for (const picture of pictures) {
+      expect(KNOWN_IMAGES).toContain(picture);
     }
   });
 
-  it('pickImage with a source that answers 1 still returns a picture', () => {
-    expect(KNOWN_IMAGES).toContain(pickImage({ random: () => 1 }));
+  it('the seventh draw opens a fresh bag and does not repeat the sixth', () => {
+    const random = seeded(4);
+    const pictures = deal(KNOWN_IMAGES.length + 1, {
+      bag: shuffledPictures({ random }),
+      random,
+    });
+
+    expect(pictures[6]).not.toBe(pictures[5]);
+    // The fresh bag is a whole cycle again: the next six draws cover every
+    // picture once, which is the rule the seam must not break.
+    expect(new Set(pictures.slice(0, 6)).size).toBe(KNOWN_IMAGES.length);
+    expect(KNOWN_IMAGES).toContain(pictures[6]);
+  });
+
+  it('a source that answers exactly 1 still deals a known picture', () => {
+    const dealt = drawPicture(shuffledPictures({ random: seeded(2) }), {
+      random: () => 1,
+    });
+
+    expect(KNOWN_IMAGES).toContain(dealt.picture);
+    // The reshuffle a deal makes on its last picture is clamped too: a source
+    // that answers 1 cannot index one past the end of the set.
+    const exhausted = drawPicture([], { random: () => 1 });
+    expect(KNOWN_IMAGES).toContain(exhausted.picture);
+    expect(exhausted.bag).toHaveLength(KNOWN_IMAGES.length - 1);
+    for (const picture of exhausted.bag) {
+      expect(KNOWN_IMAGES).toContain(picture);
+    }
+  });
+
+  it('an exhausted bag still deals a picture and leaves a bag behind', () => {
+    const dealt = drawPicture([], { random: seeded(5) });
+
+    expect(KNOWN_IMAGES).toContain(dealt.picture);
+    expect(dealt.bag).toHaveLength(KNOWN_IMAGES.length - 1);
+  });
+
+  it('a bag holding one picture still deals that picture', () => {
+    // The single-picture set, which is the degenerate case: the deal has to
+    // terminate and hand back the picture it was given, not `undefined`.
+    expect(drawPicture(['horse-head'], { random: seeded(5) }).picture).toBe(
+      'horse-head',
+    );
+  });
+
+  it('a bag holding an unknown name ignores it rather than dealing it', () => {
+    const dealt = drawPicture(['unicorn', 'horse-head'], {
+      random: seeded(6),
+    });
+
+    expect(dealt.picture).toBe('horse-head');
+    expect(dealt.bag).not.toContain('unicorn');
+    for (const picture of dealt.bag) {
+      expect(KNOWN_IMAGES).toContain(picture);
+    }
   });
 });
 

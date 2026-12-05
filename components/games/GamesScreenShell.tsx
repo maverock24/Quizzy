@@ -19,6 +19,12 @@ type GamesScreenShellProps = {
   title: string;
   /** Where this screen's entrance sequence starts. */
   entranceBase?: number;
+  /**
+   * A layer over the whole screen, outside the scrolling body: a panel that has
+   * to be read without scrolling and must not push the game around. It takes
+   * no taps itself, so the board underneath it still does.
+   */
+  overlay?: ReactNode;
   children?: ReactNode;
 };
 
@@ -30,6 +36,7 @@ type GamesScreenShellProps = {
 export function GamesScreenShell({
   title,
   entranceBase = 0,
+  overlay,
   children,
 }: GamesScreenShellProps) {
   const { t } = useTranslation();
@@ -57,6 +64,11 @@ export function GamesScreenShell({
           </Entrance>
           {children}
         </ScrollView>
+        {overlay ? (
+          <View style={styles.overlay} pointerEvents="box-none">
+            {overlay}
+          </View>
+        ) : null}
       </SafeAreaLinearGradient>
     </View>
   );
@@ -93,6 +105,19 @@ const styles = StyleSheet.create({
   title: {
     ...TYPE.subscreen,
     marginBottom: 20,
+  },
+  /**
+   * The layer an overlay panel is centred in. Absolute, so showing it moves
+   * nothing underneath it, and dimmed, so a light panel over a photo still
+   * carries its own text: white on the 0.78 scrim over the lightest possible
+   * photo pixel measures 8.1:1, and the 13 px best line 5.4:1.
+   */
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SHELL_PADDING,
+    backgroundColor: 'rgba(11,16,22,0.78)',
   },
 });
 

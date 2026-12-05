@@ -1,5 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
 
 import {
   RADIUS,
@@ -27,6 +34,11 @@ type GameResultPanelProps = {
   /** Selected by the browser spec, which reads the same id per game. */
   testID: string;
   actionTestID: string;
+  /**
+   * The caller's own frame, merged last: a panel in a screen's flow wants the
+   * gap above it, one in an overlay must not have it.
+   */
+  style?: StyleProp<ViewStyle>;
   onAction: () => void;
 };
 
@@ -45,11 +57,12 @@ export function GameResultPanel({
   accent,
   testID,
   actionTestID,
+  style,
   onAction,
 }: GameResultPanelProps) {
   return (
     <View
-      style={[styles.panel, { borderColor: withAlpha(accent, 0.4) }]}
+      style={[styles.panel, { borderColor: withAlpha(accent, 0.4) }, style]}
       testID={testID}
     >
       <Text style={styles.title}>{title}</Text>
