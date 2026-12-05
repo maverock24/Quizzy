@@ -508,6 +508,8 @@
   "kids_game_undo": "Undo",
   "kids_game_moves": "Moves",
   "kids_game_best_moves": "Best: {{moves}} moves",
+  "kids_game_time": "Time",
+  "kids_game_best_time": "Best {{time}}",
   "kids_game_new_game": "New game",
   "kids_game_win": "You did it!",
   "kids_game_bot_wins": "The bot won",

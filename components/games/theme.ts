@@ -1,4 +1,4 @@
-import { TextStyle } from 'react-native';
+import { TextStyle, ViewStyle } from 'react-native';
 
 /**
  * The games' visual language, in one place. Names, not a `StyleSheet`: a
@@ -84,6 +84,16 @@ export const SHELL_MAX_WIDTH = 550;
 export const SHELL_PADDING = 20;
 /** The absolute tab bar is 70 px tall, so content must clear it. */
 export const CONTENT_BOTTOM_PADDING = 90;
+
+/**
+ * A finished game's panel in the shell's overlay: capped so it reads as a
+ * notice over the board rather than as a page of its own. The layer places it,
+ * so the panel carries no gap of its own.
+ */
+export const OVERLAY_PANEL: ViewStyle = {
+  width: '100%',
+  maxWidth: 420,
+};
 
 /** The type scale, from a tab title down to a line inside a control. */
 export const TYPE = {

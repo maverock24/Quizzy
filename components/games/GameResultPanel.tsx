@@ -35,8 +35,8 @@ type GameResultPanelProps = {
   testID: string;
   actionTestID: string;
   /**
-   * The caller's own frame, merged last: a panel in a screen's flow wants the
-   * gap above it, one in an overlay must not have it.
+   * The caller's own frame, merged last: a panel in the shell's overlay uses
+   * `OVERLAY_PANEL` to drop the gap above it and cap its width.
    */
   style?: StyleProp<ViewStyle>;
   onAction: () => void;
@@ -44,8 +44,8 @@ type GameResultPanelProps = {
 
 /**
  * The panel a finished game leaves open: what happened, the child's best, and
- * the one control that deals again. One component for all three games, so the
- * only difference between them is the accent.
+ * the one control that deals again. One component for every game, so the only
+ * difference between them is the accent.
  *
  * The panel is the win notice, so it is an alert: `role` is what a reader
  * announces the moment it appears, and it is the name react-native-web 0.19
@@ -95,7 +95,6 @@ export function GameResultPanel({
 
 const styles = StyleSheet.create({
   panel: {
-    marginTop: 22,
     padding: SPACING.card,
     borderRadius: RADIUS.card,
     borderWidth: 1,

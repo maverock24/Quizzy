@@ -19,6 +19,7 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   CONTROL_BORDER,
+  OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
   SPACING,
@@ -400,8 +401,22 @@ export default function SpellingScreen() {
     });
   }
 
+  /** The win notice: over the board, so it cannot land below the fold. */
+  const resultPanel = round.finished ? (
+    <GameResultPanel
+      title={t('kids_game_win')}
+      lines={resultLines}
+      actionLabel={t('kids_game_new_game')}
+      accent={ACCENTS.spelling}
+      testID="spelling-result"
+      actionTestID="spelling-new-game"
+      style={OVERLAY_PANEL}
+      onAction={newGame}
+    />
+  ) : undefined;
+
   return (
-    <GamesScreenShell title={t('kids_game_spelling_title')} entranceBase={2}>
+    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="spelling-progress">
           {t('kids_game_word_progress', {
@@ -493,18 +508,6 @@ export default function SpellingScreen() {
           <FontAwesome name="volume-up" size={18} color={ACCENTS.spelling} />
           <Text style={styles.hearLabel}>{t('kids_game_hear_word')}</Text>
         </Pressable>
-      ) : null}
-
-      {round.finished ? (
-        <GameResultPanel
-          title={t('kids_game_win')}
-          lines={resultLines}
-          actionLabel={t('kids_game_new_game')}
-          accent={ACCENTS.spelling}
-          testID="spelling-result"
-          actionTestID="spelling-new-game"
-          onAction={newGame}
-        />
       ) : null}
     </GamesScreenShell>
   );

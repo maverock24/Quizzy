@@ -10,6 +10,7 @@ import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
   SPACING,
@@ -224,8 +225,23 @@ export default function DameScreen() {
     });
   }
 
+  /** The win notice, or the bot's: over the board, so it cannot land below it. */
+  const resultPanel =
+    winner !== null ? (
+      <GameResultPanel
+        title={winner === HUMAN ? t('kids_game_win') : t('kids_game_bot_wins')}
+        lines={resultLines}
+        actionLabel={t('kids_game_new_game')}
+        accent={ACCENTS.dame}
+        testID="dame-result"
+        actionTestID="dame-new-game"
+        style={OVERLAY_PANEL}
+        onAction={newGame}
+      />
+    ) : undefined;
+
   return (
-    <GamesScreenShell title={t('kids_game_dame_title')} entranceBase={2}>
+    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
       <Text style={styles.rules}>{t('kids_game_dame_rules')}</Text>
 
       <View style={styles.hud}>
@@ -267,20 +283,6 @@ export default function DameScreen() {
           onDestinationPress={handleDestination}
         />
       </Entrance>
-
-      {winner !== null ? (
-        <GameResultPanel
-          title={
-            winner === HUMAN ? t('kids_game_win') : t('kids_game_bot_wins')
-          }
-          lines={resultLines}
-          actionLabel={t('kids_game_new_game')}
-          accent={ACCENTS.dame}
-          testID="dame-result"
-          actionTestID="dame-new-game"
-          onAction={newGame}
-        />
-      ) : null}
     </GamesScreenShell>
   );
 }

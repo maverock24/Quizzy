@@ -1,6 +1,7 @@
 import {
   EMPTY_PROGRESS,
   EMPTY_RESULT,
+  formatBestTime,
   mergeResult,
   parseProgress,
 } from '../games/gameProgress';
@@ -44,6 +45,27 @@ describe('parseProgress', () => {
     expect(parsed.words).toEqual({ bestTries: 0, stars: 1, plays: 2 });
     expect(parsed.spelling).toEqual({ stars: 1, plays: 2 });
     expect(parsed.listening).toEqual({ bestTries: 3, stars: 0, plays: 1 });
+  });
+
+  it('parseProgress keeps a stored bestTimeMs and drops a non-positive one', () => {
+    const parsed = parseProgress(
+      JSON.stringify({
+        puzzle: { bestTimeMs: 31000, stars: 1, plays: 2 },
+        memory: { bestTimeMs: 0, stars: 1, plays: 2 },
+      }),
+    );
+    // A time of zero is not a game played: it is a broken number, so it is
+    // refused rather than stored as the unbeatable best.
+    expect(parsed.puzzle).toEqual({ bestTimeMs: 31000, stars: 1, plays: 2 });
+    expect(parsed.memory).toEqual({ stars: 1, plays: 2 });
+  });
+
+  it('parseProgress reads a blob without a best time', () => {
+    const parsed = parseProgress(
+      JSON.stringify({ puzzle: { bestMoves: 12, stars: 1, plays: 1 } }),
+    );
+    expect(parsed.puzzle).toEqual({ bestMoves: 12, stars: 1, plays: 1 });
+    expect(parsed.puzzle.bestTimeMs).toBeUndefined();
   });
 
   it('parseProgress migrates a stored board result into dame', () => {
@@ -141,5 +163,76 @@ describe('mergeResult', () => {
     expect(result.bestTries).toBe(2);
     expect(result.plays).toBe(5);
     expect(improved).toBe(false);
+  });
+
+  it('mergeResult records a first time as a new best', () => {
+    const { result, improved } = mergeResult(undefined, {
+      moves: 10,
+      timeMs: 31000,
+    });
+    expect(result).toEqual({
+      bestMoves: 10,
+      bestTimeMs: 31000,
+      stars: 0,
+      plays: 1,
+    });
+    expect(improved).toBe(true);
+  });
+
+  it('mergeResult keeps a slower time out of the best and calls only a faster one an improvement', () => {
+    const slower = mergeResult(
+      { bestTimeMs: 31000, stars: 1, plays: 2 },
+      { timeMs: 45000 },
+    );
+    expect(slower.result.bestTimeMs).toBe(31000);
+    expect(slower.result.plays).toBe(3);
+    expect(slower.improved).toBe(false);
+
+    const same = mergeResult(
+      { bestTimeMs: 31000, stars: 1, plays: 2 },
+      { timeMs: 31000 },
+    );
+    expect(same.result.bestTimeMs).toBe(31000);
+    expect(same.improved).toBe(false);
+
+    const faster = mergeResult(
+      { bestTimeMs: 31000, stars: 1, plays: 2 },
+      { timeMs: 29000 },
+    );
+    expect(faster.result.bestTimeMs).toBe(29000);
+    expect(faster.improved).toBe(true);
+  });
+
+  it('mergeResult drops a zero or negative time but still counts the play', () => {
+    for (const timeMs of [0, -1200, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const { result, improved } = mergeResult(undefined, { timeMs });
+      expect(result).toEqual({ stars: 0, plays: 1 });
+      expect(improved).toBe(false);
+    }
+  });
+
+  it('mergeResult leaves bestTimeMs alone when the outcome has no time', () => {
+    const { result, improved } = mergeResult(
+      { bestTimeMs: 31000, bestMoves: 12, stars: 1, plays: 2 },
+      { moves: 9 },
+    );
+    expect(result.bestTimeMs).toBe(31000);
+    expect(result.bestMoves).toBe(9);
+    expect(improved).toBe(true);
+  });
+});
+
+describe('formatBestTime', () => {
+  it('renders minutes and zero-padded seconds', () => {
+    expect(formatBestTime(31000)).toBe('0:31');
+    expect(formatBestTime(60000)).toBe('1:00');
+    expect(formatBestTime(125000)).toBe('2:05');
+  });
+
+  it('renders nothing for an absent or non-positive time', () => {
+    expect(formatBestTime(undefined)).toBe('');
+    expect(formatBestTime(0)).toBe('');
+    expect(formatBestTime(-5000)).toBe('');
+    expect(formatBestTime(Number.NaN)).toBe('');
   });
 });

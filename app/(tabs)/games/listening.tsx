@@ -16,6 +16,7 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   CONTROL_BORDER,
+  OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
   SURFACE,
@@ -251,8 +252,22 @@ export default function ListeningScreen() {
     });
   }
 
+  /** The win notice: over the board, so it cannot land below the fold. */
+  const resultPanel = finished ? (
+    <GameResultPanel
+      title={t('kids_game_win')}
+      lines={resultLines}
+      actionLabel={t('kids_game_new_game')}
+      accent={ACCENTS.listening}
+      testID="listening-result"
+      actionTestID="listening-new-game"
+      style={OVERLAY_PANEL}
+      onAction={newGame}
+    />
+  ) : undefined;
+
   return (
-    <GamesScreenShell title={t('kids_game_listening_title')} entranceBase={2}>
+    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="listening-progress">
           {t('kids_game_word_progress', {
@@ -375,18 +390,6 @@ export default function ListeningScreen() {
             <Text style={styles.controlLabel}>{t('kids_game_show_word')}</Text>
           </Pressable>
         </View>
-      ) : null}
-
-      {finished ? (
-        <GameResultPanel
-          title={t('kids_game_win')}
-          lines={resultLines}
-          actionLabel={t('kids_game_new_game')}
-          accent={ACCENTS.listening}
-          testID="listening-result"
-          actionTestID="listening-new-game"
-          onAction={newGame}
-        />
       ) : null}
     </GamesScreenShell>
   );

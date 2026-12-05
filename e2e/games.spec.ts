@@ -232,6 +232,60 @@ async function solvePuzzle(page: Page): Promise<number> {
   return swaps;
 }
 
+/**
+ * The seconds the puzzle's clock reads. The label around it is translated, so
+ * the reading is the `m:ss` pair and never the words.
+ */
+async function clockSeconds(page: Page): Promise<number> {
+  const text = await page.getByTestId('puzzle-time').innerText();
+  const match = text.match(/(\d+):(\d{2})/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+}
+
+/** The name a memory card announces, with the matched marker taken off. */
+async function cardName(page: Page, index: number): Promise<string> {
+  const label =
+    (await page
+      .getByTestId(`memory-tile-${index}`)
+      .getAttribute('aria-label')) ?? '';
+  return label.replace(/, .*$/, '');
+}
+
+/** What a face-down card is called, so a card that has not turned is not read. */
+const HIDDEN_CARD = 'Hidden card';
+
+/**
+ * Finishes the memory board the way a child would, by turning pairs over: the
+ * first card of a pair is turned, then candidates until one announces the same
+ * animal. A wrong pair turns itself back over, so each attempt waits it out.
+ * Returns the number of cards turned, which is not asserted on.
+ */
+async function solveMemory(page: Page): Promise<number> {
+  const pending = new Set(Array.from({ length: 16 }, (_unused, i) => i));
+  let turns = 0;
+  while (pending.size > 0) {
+    const first = pending.values().next().value as number;
+    pending.delete(first);
+    for (const candidate of [...pending]) {
+      await page.getByTestId(`memory-tile-${first}`).click({ force: true });
+      await page.getByTestId(`memory-tile-${candidate}`).click({ force: true });
+      turns += 2;
+      await page.waitForTimeout(120);
+      const firstName = await cardName(page, first);
+      if (
+        firstName !== HIDDEN_CARD &&
+        firstName === (await cardName(page, candidate))
+      ) {
+        pending.delete(candidate);
+        break;
+      }
+      // Both cards turn back after their beat, so the next try starts clean.
+      await page.waitForTimeout(900);
+    }
+  }
+  return turns;
+}
+
 test.describe('games', () => {
   // One Expo dev server and one page per test: the hub test walks six routes
   // and the refresh test plays a game, so the 30 s default is not enough and
@@ -381,12 +435,65 @@ test.describe('games', () => {
     await expect(page.getByTestId('memory-result')).toHaveCount(0);
   });
 
+  test('memory finishes onto the same overlay, above a board that does not move', async () => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByTestId('game-card-memory').click({ force: true });
+    await expect(page.getByTestId('memory-board')).toBeVisible();
+    await expect(page.getByTestId('memory-result')).toHaveCount(0);
+
+    // Where the board and its HUD sit before the win. The panel that appears
+    // must not move either of them, so both are measured first.
+    const boardBefore = await boxOf(page, 'memory-board');
+    const hudBefore = await boxOf(page, 'memory-moves');
+
+    await solveMemory(page);
+
+    await expect(page.getByTestId('memory-result')).toBeVisible();
+    await expect(page.getByTestId('memory-new-game')).toBeVisible();
+    expect(await boxOf(page, 'memory-board')).toEqual(boardBefore);
+    // The HUD's own text grows from one digit to two as the moves are counted,
+    // so its width is expected to change; its place and height are not.
+    const hudAfter = await boxOf(page, 'memory-moves');
+    expect({ x: hudAfter.x, y: hudAfter.y, height: hudAfter.height }).toEqual({
+      x: hudBefore.x,
+      y: hudBefore.y,
+      height: hudBefore.height,
+    });
+
+    // An overlay, not a row in the flow: it starts at or above the board and
+    // ends inside it, which a panel appended after the board cannot do.
+    const panel = await boxOf(page, 'memory-result');
+    const board = await boxOf(page, 'memory-board');
+    expect(panel.y).toBeLessThanOrEqual(board.y);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(board.y + board.height);
+
+    // The panel is the alert, and the board behind it is out of the tree.
+    await expect(page.getByTestId('memory-result')).toHaveAttribute(
+      'role',
+      'alert',
+    );
+    await expect(
+      page.locator('[aria-hidden="true"] [data-testid="memory-board"]'),
+    ).toHaveCount(1);
+  });
+
   test('the puzzle swaps two tiles, counts one move, and its win panel moves nothing', async () => {
     // A phone first, the shape the complaint was filed on, then a tablet.
     await page.setViewportSize({ width: 390, height: 900 });
     await page.getByTestId('game-card-puzzle').click({ force: true });
     await expect(page.getByTestId('puzzle-board')).toBeVisible();
     expect(await counterOf(page, 'puzzle-moves')).toBe(0);
+
+    // The scoreboard is under the HUD and its clock runs: a whole second at a
+    // time, from the deal, so two seconds of waiting is at least two seconds
+    // of clock.
+    await expect(page.getByTestId('puzzle-scoreboard')).toBeVisible();
+    await expect(page.getByTestId('puzzle-time')).toBeVisible();
+    const clockAtStart = await clockSeconds(page);
+    await page.waitForTimeout(2200);
+    const clockLater = await clockSeconds(page);
+    expect(clockLater).toBeGreaterThan(clockAtStart);
+    expect(clockLater - clockAtStart).toBeGreaterThanOrEqual(2);
 
     // Two different slots: a swap of two equal slots is refused by the rules.
     await page.getByTestId('puzzle-tile-0').click({ force: true });
@@ -402,9 +509,38 @@ test.describe('games', () => {
     await expect(page.getByTestId('puzzle-result')).toBeVisible();
     expect(await boxOf(page, 'puzzle-board')).toEqual(boardBefore);
 
+    // The clock stops with the round, and the time it stopped at is the best
+    // the scoreboard now prints beside the live reading.
+    const stoppedAt = await clockSeconds(page);
+    await page.waitForTimeout(1600);
+    expect(await clockSeconds(page)).toBe(stoppedAt);
+    await expect(page.getByTestId('puzzle-best-time')).toContainText(
+      `${Math.floor(stoppedAt / 60)}:${String(stoppedAt % 60).padStart(
+        2,
+        '0',
+      )}`,
+    );
+
+    // The panel is an alert and the board behind it is out of the tree: the
+    // shell hides the body while an overlay is up, for every game at once.
+    await expect(page.getByTestId('puzzle-result')).toHaveAttribute(
+      'role',
+      'alert',
+    );
+    await expect(
+      page.locator('[aria-hidden="true"] [data-testid="puzzle-board"]'),
+    ).toHaveCount(1);
+
+    // A new game deals a fresh board and the clock starts again from zero.
+    await page.getByTestId('puzzle-new-game').click({ force: true });
+    await expect(page.getByTestId('puzzle-result')).toHaveCount(0);
+    expect(await clockSeconds(page)).toBeLessThanOrEqual(1);
+
     // The notice is above the picture and on screen without scrolling. The
     // board re-lays out for the wider window, so the reading waits for that
     // rather than for a fixed sleep.
+    await solvePuzzle(page);
+    await expect(page.getByTestId('puzzle-result')).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect
       .poll(async () => (await boxOf(page, 'puzzle-board')).width)

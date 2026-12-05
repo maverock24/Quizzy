@@ -15,8 +15,11 @@ import {
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 
 type GamesScreenShellProps = {
-  /** Already translated: resolving the key is the caller's job. */
-  title: string;
+  /**
+   * Already translated: resolving the key is the caller's job. Optional, and no
+   * game screen passes one: a game starts at the back row, above its board.
+   */
+  title?: string;
   /** Where this screen's entrance sequence starts. */
   entranceBase?: number;
   /**
@@ -30,8 +33,12 @@ type GamesScreenShellProps = {
 
 /**
  * The frame every game screen sits in: gradient, safe area, a scrolling body
- * that clears the absolute 70 px tab bar, a back row and the game's title. The
- * game's own slice fills the children.
+ * that clears the absolute 70 px tab bar, a back row, and the optional title.
+ * The game's own slice fills the children.
+ *
+ * While an overlay is up, the body is hidden from the accessibility tree: the
+ * panel is an alert, and it is the only thing a reader has to hear. One place
+ * rather than one per game, so a new game cannot forget it.
  */
 export function GamesScreenShell({
   title,
@@ -60,9 +67,9 @@ export function GamesScreenShell({
             </Pressable>
           </Entrance>
           <Entrance index={entranceBase + 1}>
-            <Text style={styles.title}>{title}</Text>
+            {title ? <Text style={styles.title}>{title}</Text> : null}
           </Entrance>
-          {children}
+          <View aria-hidden={overlay ? true : undefined}>{children}</View>
         </ScrollView>
       </SafeAreaLinearGradient>
       {overlay ? (

@@ -508,6 +508,8 @@
   "kids_game_undo": "Zug zurück",
   "kids_game_moves": "Züge",
   "kids_game_best_moves": "Rekord: {{moves}} Züge",
+  "kids_game_time": "Zeit",
+  "kids_game_best_time": "Bestzeit {{time}}",
   "kids_game_new_game": "Neues Spiel",
   "kids_game_win": "Geschafft!",
   "kids_game_bot_wins": "Der Bot hat gewonnen",

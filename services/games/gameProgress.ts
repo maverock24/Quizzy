@@ -23,6 +23,11 @@ export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
   bestMoves?: number;
   /**
+   * Fastest finish in milliseconds, for the games that time themselves. Smaller
+   * is better, and a stored zero is nonsense: a game takes some time to play.
+   */
+  bestTimeMs?: number;
+  /**
    * Fewest tries that finished a game, for the games that count tries rather
    * than moves: spelling counts hints, listening counts wrong picks. Smaller is
    * better, and `0` is a flawless round, so it is a real best.
@@ -37,6 +42,8 @@ export interface GameResult {
 /** What a finished game reports. Every field is optional. */
 export interface GameOutcome {
   moves?: number;
+  /** How long this round took, for the games that time themselves. */
+  timeMs?: number;
   /** The round's smaller-is-better count, for the games that keep one. */
   tries?: number;
   stars?: number;
@@ -109,6 +116,10 @@ function readResult(raw: unknown): GameResult {
   if (bestMoves !== undefined) {
     result.bestMoves = bestMoves;
   }
+  const bestTimeMs = positive(stored.bestTimeMs);
+  if (bestTimeMs !== undefined) {
+    result.bestTimeMs = bestTimeMs;
+  }
   const bestTries = wholeNumber(stored.bestTries);
   if (bestTries !== undefined) {
     result.bestTries = bestTries;
@@ -169,6 +180,9 @@ export function mergeResult(
   if (base.bestMoves !== undefined) {
     result.bestMoves = base.bestMoves;
   }
+  if (base.bestTimeMs !== undefined) {
+    result.bestTimeMs = base.bestTimeMs;
+  }
   if (base.bestTries !== undefined) {
     result.bestTries = base.bestTries;
   }
@@ -179,6 +193,15 @@ export function mergeResult(
     (result.bestMoves === undefined || moves < result.bestMoves)
   ) {
     result.bestMoves = moves;
+    improved = true;
+  }
+
+  const timeMs = positive(outcome.timeMs);
+  if (
+    timeMs !== undefined &&
+    (result.bestTimeMs === undefined || timeMs < result.bestTimeMs)
+  ) {
+    result.bestTimeMs = timeMs;
     improved = true;
   }
 
@@ -198,4 +221,19 @@ export function mergeResult(
   }
 
   return { result, improved };
+}
+
+/**
+ * `m:ss`, with the seconds zero-padded so the label does not jump about as the
+ * number changes. Absent and non-positive durations render as nothing at all.
+ */
+export function formatBestTime(ms: number | undefined): string {
+  const value = positive(ms);
+  if (value === undefined) {
+    return '';
+  }
+  const totalSeconds = Math.floor(value / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }

@@ -8,6 +8,7 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import { MemoryTile } from '@/components/games/MemoryTile';
 import {
   ACCENTS,
+  OVERLAY_PANEL,
   SECONDARY_TEXT,
   SPACING,
   TYPE,
@@ -47,8 +48,22 @@ export default function WordsScreen() {
     });
   }
 
+  /** The win notice: over the board, so it cannot land below the fold. */
+  const resultPanel = finished ? (
+    <GameResultPanel
+      title={t('kids_game_win')}
+      lines={resultLines}
+      actionLabel={t('kids_game_new_game')}
+      accent={ACCENTS.words}
+      testID="words-result"
+      actionTestID="words-new-game"
+      style={OVERLAY_PANEL}
+      onAction={newGame}
+    />
+  ) : undefined;
+
   return (
-    <GamesScreenShell title={t('kids_game_words_title')} entranceBase={2}>
+    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
       {result.plays === 0 ? (
         <Text style={styles.coaching} testID="words-coaching">
           {t('kids_game_words_coaching')}
@@ -90,18 +105,6 @@ export default function WordsScreen() {
           );
         })}
       </View>
-
-      {finished ? (
-        <GameResultPanel
-          title={t('kids_game_win')}
-          lines={resultLines}
-          actionLabel={t('kids_game_new_game')}
-          accent={ACCENTS.words}
-          testID="words-result"
-          actionTestID="words-new-game"
-          onAction={newGame}
-        />
-      ) : null}
     </GamesScreenShell>
   );
 }

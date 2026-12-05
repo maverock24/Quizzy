@@ -508,6 +508,8 @@
   "kids_game_undo": "Peru siirto",
   "kids_game_moves": "Siirrot",
   "kids_game_best_moves": "Ennätys: {{moves}} siirtoa",
+  "kids_game_time": "Aika",
+  "kids_game_best_time": "Paras {{time}}",
   "kids_game_new_game": "Uusi peli",
   "kids_game_win": "Onnistuit!",
   "kids_game_bot_wins": "Botti voitti",
