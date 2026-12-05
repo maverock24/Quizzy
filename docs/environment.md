@@ -55,6 +55,20 @@ your command instead (exit 143). Check the port and start it detached:
 cd /path/to/repo && setsid nohup npx expo start --web > /tmp/quizzy-expo.log 2>&1 < /dev/null &
 ```
 
+## Git hooks
+
+The repo carries its own hooks in `.githooks/`. Turn them on per clone with one line:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`pre-commit` refuses a commit while a new source file under `app`, `components`, `hooks`, `services`,
+`e2e` or `scripts` is untracked, naming it, and then runs `npm run check` for any commit that stages
+source at all. Both guards come from failures that shipped: a slice committed its module and left its
+test on disk, and the gate did not notice. Bypass with `SKIP_GATE=1` or `git commit --no-verify` when
+you mean it.
+
 ## Browser tests
 
 `playwright.config.ts` starts Expo itself, so a run works without a server already up, but the first run
