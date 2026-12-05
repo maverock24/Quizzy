@@ -21,6 +21,7 @@ export const ACCENTS = {
   dame: '#81C784',
   words: '#BA68C8',
   spelling: '#F06292',
+  listening: '#FFF176',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */

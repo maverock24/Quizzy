@@ -19,6 +19,8 @@ import { Entrance } from '@/components/Entrance';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { GameId, GameResult } from '@/services/games/gameProgress';
+import { ROUND_WORDS } from '@/services/games/englishWords';
+import { rightFirstTime } from '@/services/games/listeningRules';
 
 /** Every route here must exist as a `Stack.Screen` in this folder's layout. */
 type GameRoute = '/games/memory' | '/games/puzzle' | '/games/dame';
@@ -116,8 +118,7 @@ export default function GamesHubScreen() {
 
   /**
    * The best line for one game, or nothing before the first finish. One arm per
-   * metric: the `right` arm lands with listening, with the two values it
-   * interpolates.
+   * metric: the `right` arm reads a stored miss count as right answers.
    */
   const bestLine = (
     game: GameEntry,
@@ -131,6 +132,15 @@ export default function GamesHubScreen() {
       case 'hints':
         return result.bestTries !== undefined
           ? t(game.bestKey, { hints: result.bestTries })
+          : undefined;
+      case 'right':
+        // Listening stores its miss count, so the hub reads right answers
+        // back out of it through the same rule the result panel prints.
+        return result.bestTries !== undefined
+          ? t(game.bestKey, {
+              right: rightFirstTime(result.bestTries),
+              total: ROUND_WORDS,
+            })
           : undefined;
     }
   };
