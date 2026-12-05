@@ -1,0 +1,516 @@
+import { FontAwesome } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AccessibilityInfo,
+  Animated,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+
+import { GameResultPanel } from '@/components/games/GameResultPanel';
+import type { GameResultLine } from '@/components/games/GameResultPanel';
+import { GamesScreenShell } from '@/components/games/GamesScreenShell';
+import {
+  ACCENTS,
+  RADIUS,
+  SPACING,
+  SURFACE,
+  SURFACE_BORDER,
+  TYPE,
+  contentWidth,
+  tileSideFor,
+  withAlpha,
+} from '@/components/games/theme';
+import { useGamification } from '@/components/gamification';
+import { useFeedback } from '@/hooks/useFeedback';
+import { useGameProgress } from '@/hooks/useGameProgress';
+import { useWordAudio } from '@/hooks/useWordAudio';
+import { rewardFor } from '@/services/games/gameRewards';
+import {
+  nextWord,
+  pulseTile,
+  startRound,
+  startWord,
+  tapLetter,
+} from '@/services/games/spellingRules';
+import type { SpellingRound, WordState } from '@/services/games/spellingRules';
+
+/** The gap between two boxes, and between two tiles, in pixels. */
+const TILE_GAP = 8;
+
+/** How long the word shows itself before the boxes empty. */
+const STUDY_MS = 1200;
+
+/** How long a spelled word stays up before the next one is dealt. */
+const ADVANCE_MS = 900;
+
+/** The word being spelled, and the round it belongs to. */
+type Dealt = { round: SpellingRound; word: WordState };
+
+/** The first word of a fresh round, already dealt and ready to show. */
+function deal(): Dealt {
+  const round = startRound();
+  const first = round.words[0];
+  return { round, word: startWord(first ? first.word : '') };
+}
+
+type LetterTileProps = {
+  letter: string;
+  index: number;
+  side: number;
+  used: boolean;
+  /** Bumped by the screen on every refusal, so a repeated tap shakes again. */
+  shakeToken: number;
+  /** Bumped when this tile is the one the pulse points at. */
+  pulseToken: number;
+  accent: string;
+  onPress: (index: number) => void;
+};
+
+/**
+ * One letter of the rack. It carries only motion: the shake a refusal earns
+ * and the pulse that is the whole hint, both skipped under reduce motion,
+ * because a child who asked for no animation asked for none of this either.
+ */
+function LetterTile({
+  letter,
+  index,
+  side,
+  used,
+  shakeToken,
+  pulseToken,
+  accent,
+  onPress,
+}: LetterTileProps) {
+  const shake = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (!cancelled) {
+          setReduceMotion(reduced);
+        }
+      })
+      .catch(() => {
+        // No answer means motion is fine.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (shakeToken === 0 || reduceMotion) return;
+    shake.setValue(0);
+    const animation = Animated.timing(shake, {
+      toValue: 1,
+      duration: 320,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+    };
+  }, [shakeToken, reduceMotion, shake]);
+
+  useEffect(() => {
+    if (pulseToken === 0 || reduceMotion) return;
+    pulse.setValue(0);
+    const animation = Animated.sequence([
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pulse, {
+        toValue: 0,
+        duration: 260,
+        useNativeDriver: true,
+      }),
+    ]);
+    animation.start();
+    return () => {
+      animation.stop();
+    };
+  }, [pulseToken, reduceMotion, pulse]);
+
+  const offset = shake.interpolate({
+    inputRange: [0, 0.25, 0.5, 0.75, 1],
+    outputRange: [0, -7, 7, -4, 0],
+  });
+  const scale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.14],
+  });
+
+  return (
+    <Animated.View style={{ transform: [{ translateX: offset }, { scale }] }}>
+      <Pressable
+        onPress={() => onPress(index)}
+        disabled={used}
+        accessibilityRole="button"
+        accessibilityLabel={letter}
+        style={[
+          styles.tile,
+          {
+            width: side,
+            height: side,
+            borderColor: withAlpha(accent, 0.45),
+            backgroundColor: withAlpha(accent, 0.16),
+          },
+          used && styles.tileUsed,
+        ]}
+        testID={`spelling-tile-${index}`}
+      >
+        <Text style={styles.letter}>{letter}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * Spelling: the word shows and says itself once, then the child taps its
+ * letters in order. A letter that is not next is refused rather than placed, so
+ * no misspelling is ever printed beside the photograph, and the second refusal
+ * of the same box pulses the right tile, which is the only hint there is.
+ *
+ * A round is six words and the round is scored on its pulses, the
+ * smaller-is-better count the hub prints.
+ */
+export default function SpellingScreen() {
+  const { t } = useTranslation();
+  const { awardGameXp } = useGamification();
+  const { record, progress } = useGameProgress();
+  const { tap, match, miss } = useFeedback();
+  const { playWord } = useWordAudio();
+  const { width } = useWindowDimensions();
+
+  const [dealt, setDealt] = useState<Dealt>(deal);
+  /** True while the word is showing itself, before the boxes empty. */
+  const [studying, setStudying] = useState(true);
+  /** The tile that shakes, and a counter so the same tile can shake twice. */
+  const [shake, setShake] = useState({ index: -1, token: 0 });
+  /** The tile the pulse points at, on the same counter. */
+  const [pulse, setPulse] = useState({ index: -1, token: 0 });
+
+  const studyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A finished round pays out once, however many renders follow it. */
+  const settled = useRef(false);
+
+  const { round, word } = dealt;
+  const current = round.words[round.done];
+  const bestTries = progress.spelling.bestTries;
+
+  /** One size for a box and a tile, so a placed letter sits under its box. */
+  const side = tileSideFor(width, TILE_GAP, Math.max(word.word.length, 1));
+  const photoSide = contentWidth(width);
+
+  const clearStudyTimer = useCallback(() => {
+    if (studyTimer.current !== null) {
+      clearTimeout(studyTimer.current);
+      studyTimer.current = null;
+    }
+  }, []);
+
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimer.current !== null) {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  }, []);
+
+  // Leaving the screen drops whatever was still counting down.
+  useEffect(() => {
+    return () => {
+      clearStudyTimer();
+      clearAdvanceTimer();
+    };
+  }, [clearStudyTimer, clearAdvanceTimer]);
+
+  /**
+   * Show and speak one word, then empty the boxes after the study beat. The
+   * timer is one per word: clearing it first means a deal cannot be raced by
+   * the word before it.
+   */
+  const beginWord = useCallback(
+    (next: Dealt) => {
+      setDealt(next);
+      setStudying(true);
+      setShake((mark) => ({ index: -1, token: mark.token }));
+      setPulse((mark) => ({ index: -1, token: mark.token }));
+      clearStudyTimer();
+      studyTimer.current = setTimeout(() => {
+        studyTimer.current = null;
+        setStudying(false);
+      }, STUDY_MS);
+
+      const handle = next.round.words[next.round.done]?.audio;
+      if (handle !== undefined) {
+        void playWord(handle);
+      }
+    },
+    [clearStudyTimer, playWord],
+  );
+
+  // The first word shows and speaks itself once, exactly as every later one
+  // does, so there is one study path and not two.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    beginWord({ round, word });
+  }, [beginWord, round, word]);
+
+  // One finished round: one recorded result, one payout, once.
+  useEffect(() => {
+    if (!round.finished || settled.current) {
+      return;
+    }
+    settled.current = true;
+    const improved = record('spelling', { tries: round.hints });
+    awardGameXp(rewardFor(improved));
+  }, [round.finished, round.hints, record, awardGameXp]);
+
+  /** Move the round on by one word, or leave the result panel open. */
+  const advance = (fromRound: SpellingRound, fromWord: WordState) => {
+    const next = nextWord(fromRound, fromWord.hints);
+    if (next.finished) {
+      setDealt({ round: next, word: fromWord });
+      return;
+    }
+    const upcoming = next.words[next.done];
+    beginWord({
+      round: next,
+      word: startWord(upcoming ? upcoming.word : ''),
+    });
+  };
+
+  const handleTap = (index: number) => {
+    // The study beat is not a turn: a tap during it would be spelled blind.
+    if (studying || round.finished || word.solved) {
+      return;
+    }
+    const letter = word.rack[index];
+    if (letter === undefined) {
+      return;
+    }
+
+    const result = tapLetter(word, letter);
+    setDealt({ round, word: result.state });
+
+    if (result.outcome === 'refused') {
+      miss();
+      setShake((mark) => ({ index, token: mark.token + 1 }));
+      if (result.pulse) {
+        const hinted = pulseTile(result.state);
+        if (hinted >= 0) {
+          setPulse((mark) => ({ index: hinted, token: mark.token + 1 }));
+        }
+      }
+      return;
+    }
+
+    tap();
+    if (result.outcome === 'placed') {
+      return;
+    }
+
+    // Spelled: hear it once more, then let the next word in.
+    match();
+    if (current) {
+      void playWord(current.audio);
+    }
+    clearAdvanceTimer();
+    advanceTimer.current = setTimeout(() => {
+      advanceTimer.current = null;
+      advance(round, result.state);
+    }, ADVANCE_MS);
+  };
+
+  const newGame = () => {
+    clearStudyTimer();
+    clearAdvanceTimer();
+    settled.current = false;
+    beginWord(deal());
+  };
+
+  /** What the boxes hold: the whole word while studying, the placed letters after. */
+  const boxLetters = Array.from(
+    { length: word.word.length },
+    (_unused, index) =>
+      (studying ? word.word[index] : word.placed[index]) ?? '',
+  );
+
+  const resultLines: GameResultLine[] = [
+    { text: t('kids_game_spelling_line', { hints: round.hints }) },
+  ];
+  if (bestTries !== undefined) {
+    resultLines.push({
+      text: t('kids_game_best_hints', { hints: bestTries }),
+      accent: true,
+    });
+  }
+
+  return (
+    <GamesScreenShell title={t('kids_game_spelling_title')} entranceBase={2}>
+      <View style={styles.hud}>
+        <Text style={styles.hudLabel} testID="spelling-progress">
+          {t('kids_game_word_progress', {
+            n: Math.min(round.done + 1, round.words.length),
+            total: round.words.length,
+          })}
+        </Text>
+      </View>
+
+      {current ? (
+        <View style={styles.photoFrame}>
+          <Image
+            source={current.image}
+            style={{ width: photoSide, height: photoSide }}
+            accessibilityIgnoresInvertColors
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.boxes} testID="spelling-boxes">
+        {boxLetters.map((letter, index) => (
+          <View
+            key={`box-${index}`}
+            style={[
+              styles.box,
+              { width: side, height: side },
+              letter !== '' && {
+                borderColor: withAlpha(ACCENTS.spelling, 0.5),
+                backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
+              },
+            ]}
+            testID={`spelling-box-${index}`}
+          >
+            <Text style={styles.letter}>{letter}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.rack} testID="spelling-rack">
+        {word.rack.map((letter, index) => (
+          <LetterTile
+            key={`tile-${index}`}
+            letter={letter}
+            index={index}
+            side={side}
+            used={word.used.includes(index)}
+            shakeToken={shake.index === index ? shake.token : 0}
+            pulseToken={pulse.index === index ? pulse.token : 0}
+            accent={ACCENTS.spelling}
+            onPress={handleTap}
+          />
+        ))}
+      </View>
+
+      <Pressable
+        onPress={() => {
+          if (current) {
+            void playWord(current.audio);
+          }
+        }}
+        disabled={!current}
+        accessibilityRole="button"
+        accessibilityLabel={t('kids_game_hear_word')}
+        style={styles.hear}
+        testID="spelling-hear"
+      >
+        <FontAwesome name="volume-up" size={18} color={ACCENTS.spelling} />
+        <Text style={styles.hearLabel}>{t('kids_game_hear_word')}</Text>
+      </Pressable>
+
+      {round.finished ? (
+        <GameResultPanel
+          title={t('kids_game_win')}
+          lines={resultLines}
+          actionLabel={t('kids_game_new_game')}
+          accent={ACCENTS.spelling}
+          testID="spelling-result"
+          actionTestID="spelling-new-game"
+          onAction={newGame}
+        />
+      ) : null}
+    </GamesScreenShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  hud: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.hud,
+  },
+  hudLabel: {
+    ...TYPE.hud,
+  },
+  photoFrame: {
+    alignItems: 'center',
+    marginBottom: SPACING.hud,
+  },
+  boxes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: TILE_GAP,
+    marginBottom: SPACING.hud,
+  },
+  box: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.tile,
+    borderWidth: 1,
+    borderColor: SURFACE_BORDER,
+    backgroundColor: SURFACE,
+  },
+  rack: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: TILE_GAP,
+    marginBottom: SPACING.section,
+  },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.tile,
+    borderWidth: 1,
+  },
+  tileUsed: {
+    opacity: 0.35,
+  },
+  letter: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: 'white',
+  },
+  hear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 8,
+    paddingVertical: SPACING.buttonY,
+    paddingHorizontal: SPACING.buttonX,
+    borderRadius: RADIUS.chip,
+    borderWidth: 1,
+    borderColor: withAlpha(ACCENTS.spelling, 0.45),
+    backgroundColor: withAlpha(ACCENTS.spelling, 0.16),
+  },
+  hearLabel: {
+    ...TYPE.label,
+  },
+});

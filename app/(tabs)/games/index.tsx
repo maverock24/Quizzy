@@ -116,8 +116,8 @@ export default function GamesHubScreen() {
 
   /**
    * The best line for one game, or nothing before the first finish. One arm per
-   * metric, and only `moves` exists yet: the `hints` arm lands with spelling and
-   * the `right` arm with listening, each with the values it interpolates.
+   * metric: the `right` arm lands with listening, with the two values it
+   * interpolates.
    */
   const bestLine = (
     game: GameEntry,
@@ -127,6 +127,10 @@ export default function GamesHubScreen() {
       case 'moves':
         return result.bestMoves !== undefined
           ? t(game.bestKey, { moves: result.bestMoves })
+          : undefined;
+      case 'hints':
+        return result.bestTries !== undefined
+          ? t(game.bestKey, { hints: result.bestTries })
           : undefined;
     }
   };
