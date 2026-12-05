@@ -180,7 +180,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   matched: {
-    opacity: 0.55,
+    // Dimmed, not faded out: at 0.55 the 18 px word measured 3.86:1 on the
+    // card's own fill, under the 4.5:1 an 18 px bold word needs.
+    opacity: 0.7,
   },
   mark: {
     fontSize: 24,
@@ -188,9 +190,11 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.75)',
   },
   word: {
-    // The size at which the longest word on the list (`balloon`) still fits an
-    // 82 px card. No `adjustsFontSizeToFit`: a longer word overflows its box
-    // where someone can see it rather than shrinking out of legibility.
+    // The size at which the longest word on the list (`window`, 66 px wide at
+    // this size in the app's own font) still fits the 80.25 px inner face of
+    // an 82 px card. `balloon` is the longest by letters but narrower, at 64.
+    // No `adjustsFontSizeToFit`: a longer word overflows its box where someone
+    // can see it rather than shrinking out of legibility.
     fontSize: 18,
     fontWeight: '700',
     color: 'white',

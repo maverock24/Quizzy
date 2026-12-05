@@ -17,10 +17,10 @@ import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  CONTROL_BORDER,
   RADIUS,
   SPACING,
   SURFACE,
-  SURFACE_BORDER,
   TYPE,
   contentWidth,
   tileSideFor,
@@ -110,7 +110,12 @@ function LetterTile({
   }, []);
 
   useEffect(() => {
-    if (shakeToken === 0 || reduceMotion) return;
+    if (shakeToken === 0 || reduceMotion) {
+      // A token of 0 is a tile at rest: another tile's refusal must not leave
+      // this one mid-shake, which is what an interrupted animation did.
+      shake.setValue(0);
+      return;
+    }
     shake.setValue(0);
     const animation = Animated.timing(shake, {
       toValue: 1,
@@ -119,12 +124,19 @@ function LetterTile({
     });
     animation.start();
     return () => {
+      // Stopping is not enough: the value stays where the timing had reached
+      // and the next run cannot know where that was, so the tile would keep
+      // the offset for the rest of the round.
       animation.stop();
+      shake.setValue(0);
     };
   }, [shakeToken, reduceMotion, shake]);
 
   useEffect(() => {
-    if (pulseToken === 0 || reduceMotion) return;
+    if (pulseToken === 0 || reduceMotion) {
+      pulse.setValue(0);
+      return;
+    }
     pulse.setValue(0);
     const animation = Animated.sequence([
       Animated.timing(pulse, {
@@ -141,6 +153,7 @@ function LetterTile({
     animation.start();
     return () => {
       animation.stop();
+      pulse.setValue(0);
     };
   }, [pulseToken, reduceMotion, pulse]);
 
@@ -165,7 +178,6 @@ function LetterTile({
           {
             width: side,
             height: side,
-            borderColor: withAlpha(accent, 0.45),
             backgroundColor: withAlpha(accent, 0.16),
           },
           used && styles.tileUsed,
@@ -384,59 +396,63 @@ export default function SpellingScreen() {
       ) : null}
 
       {/* The boxes and the rack are one surface: the word being built and the
-          letters it is built from. */}
-      <View testID="spelling-board">
-        <View style={styles.boxes} testID="spelling-boxes">
-          {boxLetters.map((letter, index) => (
-            <View
-              key={`box-${index}`}
-              style={[
-                styles.box,
-                { width: side, height: side },
-                letter !== '' && {
-                  borderColor: withAlpha(ACCENTS.spelling, 0.5),
-                  backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
-                },
-              ]}
-              testID={`spelling-box-${index}`}
-            >
-              <Text style={styles.letter}>{letter}</Text>
-            </View>
-          ))}
-        </View>
+          letters it is built from. Both go when the round is over, so the
+          result panel is the only thing under the HUD. */}
+      {current ? (
+        <View testID="spelling-board">
+          <View style={styles.boxes} testID="spelling-boxes">
+            {boxLetters.map((letter, index) => (
+              <View
+                key={`box-${index}`}
+                style={[
+                  styles.box,
+                  { width: side, height: side },
+                  letter !== '' && {
+                    backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
+                  },
+                ]}
+                testID={`spelling-box-${index}`}
+              >
+                <Text style={styles.letter}>{letter}</Text>
+              </View>
+            ))}
+          </View>
 
-        <View style={styles.rack} testID="spelling-rack">
-          {word.rack.map((letter, index) => (
-            <LetterTile
-              key={`tile-${index}`}
-              letter={letter}
-              index={index}
-              side={side}
-              used={word.used.includes(index)}
-              shakeToken={shake.index === index ? shake.token : 0}
-              pulseToken={pulse.index === index ? pulse.token : 0}
-              accent={ACCENTS.spelling}
-              onPress={handleTap}
-            />
-          ))}
+          <View style={styles.rack} testID="spelling-rack">
+            {word.rack.map((letter, index) => (
+              <LetterTile
+                key={`tile-${index}`}
+                letter={letter}
+                index={index}
+                side={side}
+                used={word.used.includes(index)}
+                shakeToken={shake.index === index ? shake.token : 0}
+                pulseToken={pulse.index === index ? pulse.token : 0}
+                accent={ACCENTS.spelling}
+                onPress={handleTap}
+              />
+            ))}
+          </View>
         </View>
-      </View>
+      ) : null}
 
-      <Pressable
-        onPress={() => {
-          if (current) {
+      {/* After the sixth word there is nothing left to hear, so the control is
+          not drawn at all: a disabled button that looks live is worse than no
+          button, and the panel below is the only thing to press. */}
+      {current ? (
+        <Pressable
+          onPress={() => {
             void playWord(current.audio);
-          }
-        }}
-        disabled={!current}
-        accessibilityRole="button"
-        accessibilityLabel={t('kids_game_hear_word')}
-        style={styles.hear}
-        testID="spelling-hear"
-      >
-        <FontAwesome name="volume-up" size={18} color={ACCENTS.spelling} />
-        <Text style={styles.hearLabel}>{t('kids_game_hear_word')}</Text>
-      </Pressable>
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('kids_game_hear_word')}
+          style={styles.hear}
+          testID="spelling-hear"
+        >
+          <FontAwesome name="volume-up" size={18} color={ACCENTS.spelling} />
+          <Text style={styles.hearLabel}>{t('kids_game_hear_word')}</Text>
+        </Pressable>
+      ) : null}
 
       {round.finished ? (
         <GameResultPanel
@@ -478,7 +494,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: RADIUS.tile,
     borderWidth: 1,
-    borderColor: SURFACE_BORDER,
+    borderColor: CONTROL_BORDER,
     backgroundColor: SURFACE,
   },
   rack: {
@@ -493,9 +509,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: RADIUS.tile,
     borderWidth: 1,
+    borderColor: CONTROL_BORDER,
   },
   tileUsed: {
-    opacity: 0.35,
+    // Dimmed, not faded out: at 0.35 the letter measured 2.80:1 on the tile's
+    // own fill and a child checking which letters are left could not read it.
+    opacity: 0.6,
   },
   letter: {
     fontSize: 20,
@@ -511,7 +530,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.buttonX,
     borderRadius: RADIUS.chip,
     borderWidth: 1,
-    borderColor: withAlpha(ACCENTS.spelling, 0.45),
+    borderColor: CONTROL_BORDER,
     backgroundColor: withAlpha(ACCENTS.spelling, 0.16),
   },
   hearLabel: {

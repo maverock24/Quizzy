@@ -115,14 +115,10 @@ const styles = StyleSheet.create({
   hud: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: SPACING.hud,
   },
   hudLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: SECONDARY_TEXT,
+    ...TYPE.hud,
   },
   board: {
     flexDirection: 'row',

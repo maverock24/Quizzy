@@ -228,8 +228,11 @@ describe('pickWords and pickRound', () => {
 
   test('a round is six words, each of them once, and the shortest word comes first', () => {
     const round = pickRound({ random: seeded(11) });
-    expect(round).toHaveLength(ROUND_WORDS);
-    expect(new Set(round.map((entry) => entry.word)).size).toBe(ROUND_WORDS);
+    // The literal six, not `ROUND_WORDS`: a case that asserts the deal against
+    // the constant a mutation changes cannot redden when the constant moves.
+    expect(round).toHaveLength(6);
+    expect(new Set(round.map((entry) => entry.word)).size).toBe(6);
+    expect(ROUND_WORDS).toBe(6);
 
     const lengths = round.map((entry) => entry.word.length);
     expect([...lengths].sort((a, b) => a - b)).toEqual(lengths);

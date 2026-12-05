@@ -15,6 +15,7 @@ import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  CONTROL_BORDER,
   RADIUS,
   SURFACE,
   SPACING,
@@ -42,6 +43,9 @@ const OPTION_GAP = 8;
 
 /** How much of a photo's edge the frame and its inner margin take up. */
 const PHOTO_INSET = 6;
+
+/** The dark band a revealed answer leaves between its ring and its photo. */
+const ANSWER_BAND = 4;
 
 /** How long a found photo stays up before the next word is played. */
 const ADVANCE_MS = 900;
@@ -233,7 +237,7 @@ export default function ListeningScreen() {
         </Text>
       </View>
 
-      {item ? (
+      {item && !finished ? (
         <View style={styles.board} testID="listening-board">
           {item.options.map((option, optionIndex) => {
             const crossed = item.wrong.includes(optionIndex);
@@ -258,9 +262,11 @@ export default function ListeningScreen() {
                   {
                     width: side,
                     height: side,
-                    // 0.6, not the 0.45 the other games use: at 0.45 the
-                    // border measured 2.97:1 against the gradient, under the
-                    // 3:1 a control boundary needs.
+                    // 0.6, not the 0.45 the accents are usually tinted to:
+                    // measured from rendered pixels, this edge is 3.63:1
+                    // against the surface inside the option and 4.25:1
+                    // against the page, which is the 3:1 a control boundary
+                    // needs.
                     borderColor: withAlpha(ACCENTS.listening, 0.6),
                   },
                   isAnswer && styles.optionAnswer,
@@ -273,6 +279,17 @@ export default function ListeningScreen() {
                   style={[
                     styles.photo,
                     { width: photoSide, height: photoSide },
+                    // The 3 px ring is drawn inside this box, so at
+                    // `photoSide` the ring sits on the photograph's own
+                    // pixels: on a light one it measured 1.42:1 and the
+                    // reveal read as nothing. Four px off each edge leaves a
+                    // dark band between the two, and the ring measures 7.1:1
+                    // against that band, so it is visible on a light photo and
+                    // on a dark one alike.
+                    isAnswer && {
+                      width: photoSide - ANSWER_BAND * 2,
+                      height: photoSide - ANSWER_BAND * 2,
+                    },
                     crossed && styles.photoCrossed,
                   ]}
                 />
@@ -287,41 +304,44 @@ export default function ListeningScreen() {
         </View>
       ) : null}
 
-      {wordVisible ? (
+      {!finished && wordVisible ? (
         <Text style={styles.word} testID="listening-word">
           {item?.target.word ?? ''}
         </Text>
       ) : null}
 
-      <View style={styles.controls}>
-        <Pressable
-          onPress={() => {
-            if (current) {
-              void playWord(current.audio);
-            }
-          }}
-          disabled={!current}
-          accessibilityRole="button"
-          accessibilityLabel={t('kids_game_hear_word')}
-          style={styles.control}
-          testID="listening-replay"
-        >
-          <FontAwesome name="volume-up" size={18} color={ACCENTS.listening} />
-          <Text style={styles.controlLabel}>{t('kids_game_hear_word')}</Text>
-        </Pressable>
+      {/* Once the sixth photo is answered there is nothing left to play or to
+          show, so the controls go rather than sitting there disabled. */}
+      {!finished ? (
+        <View style={styles.controls}>
+          <Pressable
+            onPress={() => {
+              if (current) {
+                void playWord(current.audio);
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_hear_word')}
+            style={styles.control}
+            testID="listening-replay"
+          >
+            <FontAwesome name="volume-up" size={18} color={ACCENTS.listening} />
+            <Text style={styles.controlLabel}>{t('kids_game_hear_word')}</Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => setShowWord(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('kids_game_show_word')}
-          aria-selected={wordVisible}
-          style={[styles.control, wordVisible && styles.controlOpen]}
-          testID="listening-show-word"
-        >
-          <FontAwesome name="eye" size={18} color={ACCENTS.listening} />
-          <Text style={styles.controlLabel}>{t('kids_game_show_word')}</Text>
-        </Pressable>
-      </View>
+          <Pressable
+            onPress={() => setShowWord(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_show_word')}
+            aria-selected={wordVisible}
+            style={[styles.control, wordVisible && styles.controlOpen]}
+            testID="listening-show-word"
+          >
+            <FontAwesome name="eye" size={18} color={ACCENTS.listening} />
+            <Text style={styles.controlLabel}>{t('kids_game_show_word')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {finished ? (
         <GameResultPanel
@@ -396,7 +416,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.buttonX,
     borderRadius: RADIUS.chip,
     borderWidth: 1,
-    borderColor: withAlpha(ACCENTS.listening, 0.45),
+    borderColor: CONTROL_BORDER,
     backgroundColor: withAlpha(ACCENTS.listening, 0.08),
   },
   controlOpen: {

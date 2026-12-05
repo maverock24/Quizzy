@@ -106,10 +106,7 @@ export function GameCard({
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>
           {best ? (
-            <Text
-              style={[styles.best, { color: accent }]}
-              testID={`game-card-best-${id}`}
-            >
+            <Text style={styles.best} testID={`game-card-best-${id}`}>
               {best}
             </Text>
           ) : null}

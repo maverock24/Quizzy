@@ -60,6 +60,8 @@ export function useMemoryBoard<C extends { pairId: string }>({
   const resolveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Bumped on every deal, so a pending turn-back cannot land on a new board. */
   const dealRef = useRef(0);
+  /** A finished board records and pays out once, however many renders follow. */
+  const settled = useRef(false);
 
   const clearResolveTimer = useCallback(() => {
     if (resolveTimer.current !== null) {
@@ -91,6 +93,10 @@ export function useMemoryBoard<C extends { pairId: string }>({
 
   /** One finished board: one recorded result, one payout, once. */
   const finish = (moveCount: number) => {
+    if (settled.current) {
+      return;
+    }
+    settled.current = true;
     const improved = record(gameId, { moves: moveCount });
     awardGameXp(rewardFor(improved));
     setFinished(true);
@@ -128,6 +134,7 @@ export function useMemoryBoard<C extends { pairId: string }>({
 
   const newGame = () => {
     dealRef.current += 1;
+    settled.current = false;
     clearResolveTimer();
     setCards(deal());
     setFlipped([]);

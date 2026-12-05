@@ -30,8 +30,31 @@ export const SURFACE = 'rgba(255,255,255,0.06)';
 /** The edge of a raised surface inside a screen: a tile, a control. */
 export const SURFACE_BORDER = 'rgba(255,255,255,0.18)';
 
+/**
+ * The edge of a control a child has to find and press: a letter tile, the box
+ * a letter lands in, an audio button. A control boundary needs 3:1 against
+ * what is on both sides of it, and an accent-tinted edge cannot give that: at
+ * 0.45 alpha the spelling tile's edge measured 1.74:1 against its own fill and
+ * 2.10:1 against the page, and the listening buttons 1.95:1 and 2.39:1, from
+ * rendered pixels at 390 px. A light neutral clears both sides on every one of
+ * them, so the boundary is drawn in one and the accent stays on the fill and
+ * on the label.
+ */
+export const CONTROL_BORDER = 'rgba(255,255,255,0.85)';
+
 /** Text that supports a title: instructions, HUD labels, card bodies. */
 export const SECONDARY_TEXT = 'rgba(255,255,255,0.65)';
+
+/**
+ * The best line: a light neutral, not the game's accent. The hub's gradient
+ * runs `rgb(63,82,108)` to `rgb(29,40,54)`, so the same accent renders over a
+ * lighter background near the top of the list than near the bottom: `words`
+ * measured 2.61:1 at 13 px and `spelling` 3.50:1 on the hub, and 3.09:1 in
+ * the result panel. No accent light enough to clear 4.5:1 at the top of that
+ * range still reads as its own colour, so the line is neutral and the accent
+ * is left to the panel's border and its action button.
+ */
+export const BEST_TEXT = 'rgba(255,255,255,0.75)';
 
 /** The radius ladder, smallest first: a tile up to a modal. */
 export const RADIUS = {
@@ -90,8 +113,8 @@ export const TYPE = {
   result: { fontSize: 20, fontWeight: '800', color: 'white' },
   /** A line inside the finished-game panel. */
   resultLine: { fontSize: 15, color: 'rgba(255,255,255,0.75)' },
-  /** The best line, in the game's accent; the caller supplies the colour. */
-  best: { fontSize: 13, fontWeight: '600' },
+  /** The best line: smaller than a result line, in `BEST_TEXT`'s neutral. */
+  best: { fontSize: 13, fontWeight: '600', color: BEST_TEXT },
 } satisfies Record<string, TextStyle>;
 
 /**

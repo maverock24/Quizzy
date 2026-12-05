@@ -242,13 +242,43 @@ test.describe('games', () => {
       await expect(page.getByTestId(`game-card-${card.id}`)).toBeVisible();
     }
 
-    // The card count, which the title used to claim on its own: a card going
-    // missing is what this notices. The best lines carry a `game-card-` testID
-    // too, so they are the one thing the prefix match has to exclude.
+    // The card count. The cards are named one by one from `GAME_CARDS` rather
+    // than matched by a `game-card-` prefix, so a card that goes missing fails
+    // here and a new `game-card-…` testID of any shape (a best line, say) can
+    // never be silently counted or silently excluded.
     const cards = page.locator(
-      '[data-testid^="game-card-"]:not([data-testid^="game-card-best-"])',
+      GAME_CARDS.map((card) => `[data-testid="game-card-${card.id}"]`).join(
+        ',',
+      ),
     );
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(GAME_CARDS.length);
+
+    // The two group headings, and the three-and-three split no count can see:
+    // each card's nearest ancestor holding a group heading is its group.
+    await expect(page.getByTestId('games-group-classics')).toBeVisible();
+    await expect(page.getByTestId('games-group-english')).toBeVisible();
+    const groups = await page.evaluate(
+      (ids: string[]) =>
+        ids.map((id) => {
+          let node: Element | null = document.querySelector(
+            `[data-testid="game-card-${id}"]`,
+          );
+          while (node && !node.querySelector('[data-testid^="games-group-"]')) {
+            node = node.parentElement;
+          }
+          const heading = node?.querySelector('[data-testid^="games-group-"]');
+          return heading?.getAttribute('data-testid') ?? 'none';
+        }),
+      GAME_CARDS.map((card) => card.id),
+    );
+    expect(groups).toEqual([
+      'games-group-classics',
+      'games-group-classics',
+      'games-group-classics',
+      'games-group-english',
+      'games-group-english',
+      'games-group-english',
+    ]);
 
     for (const [index, card] of GAME_CARDS.entries()) {
       // Every card is pressed from the hub a child would be on, so the return
@@ -368,6 +398,8 @@ test.describe('games', () => {
   test('word memory flips a photo card and a word card and counts two moves', async () => {
     await page.getByTestId('game-card-words').click({ force: true });
     await expect(page.getByTestId('words-board')).toBeVisible();
+    // The coaching line is for the first board only, which a fresh context is.
+    await expect(page.getByTestId('words-coaching')).toBeVisible();
     expect(await counterOf(page, 'words-moves')).toBe(0);
 
     // Eight pairs, so sixteen cards, each pair one photograph and one printed
@@ -375,19 +407,19 @@ test.describe('games', () => {
     // apart by the DOM and not by a guess at where they were dealt.
     const tiles = page.locator('[data-testid^="memory-tile-"]');
     await expect(tiles).toHaveCount(16);
-    const { photo, word } = await page.evaluate(() => {
+    const dealt = await page.evaluate(() => {
       const indexOf = (card: Element) =>
         Number((card.getAttribute('data-testid') ?? '').split('-')[2]);
       const cards = Array.from(
         document.querySelectorAll('[data-testid^="memory-tile-"]'),
       );
-      const withPhoto = cards.find((card) => card.querySelector('img'));
-      const withWord = cards.find((card) => !card.querySelector('img'));
       return {
-        photo: withPhoto ? indexOf(withPhoto) : -1,
-        word: withWord ? indexOf(withWord) : -1,
+        photoCards: cards.filter((c) => c.querySelector('img')).map(indexOf),
+        wordCards: cards.filter((c) => !c.querySelector('img')).map(indexOf),
       };
     });
+    const photo = dealt.photoCards[0] ?? -1;
+    const word = dealt.wordCards[0] ?? -1;
     expect(photo).toBeGreaterThanOrEqual(0);
     expect(word).toBeGreaterThanOrEqual(0);
 
@@ -397,6 +429,35 @@ test.describe('games', () => {
     // One move per flip, whether or not the two match.
     await expect.poll(() => counterOf(page, 'words-moves')).toBe(2);
     await expect(page.getByTestId('words-result')).toHaveCount(0);
+
+    // A pair's two faces announce differently: the photo card's name is the
+    // word and the word card's ends with the marker that says which face it
+    // is, so a reader that hears one pair twice can tell the two apart. A pair
+    // is found by turning the first photo card and then word cards in turn; a
+    // wrong pair turns itself back over, so each attempt waits that out.
+    const labelOf = async (index: number) =>
+      (await page
+        .getByTestId(`memory-tile-${index}`)
+        .getAttribute('aria-label')) ?? '';
+    const bare = (label: string) => label.replace(/, Matched$/, '');
+    let pair: { photoName: string; wordName: string } | null = null;
+    for (const candidate of dealt.wordCards) {
+      if (pair) break;
+      await page.waitForTimeout(900);
+      await page.getByTestId(`memory-tile-${photo}`).click({ force: true });
+      await page.getByTestId(`memory-tile-${candidate}`).click({ force: true });
+      await page.waitForTimeout(250);
+      const photoName = bare(await labelOf(photo));
+      const wordName = bare(await labelOf(candidate));
+      // A pair is recognised by the word both faces share, not by the marker:
+      // the marker is the thing asserted below.
+      if (wordName.split(',')[0] === photoName) {
+        pair = { photoName, wordName };
+      }
+    }
+    expect(pair).not.toBeNull();
+    expect(pair?.photoName).toMatch(/^[a-z]{3,7}$/);
+    expect(pair?.wordName).toBe(`${pair?.photoName}, word`);
   });
 
   test('spelling refuses the wrong letter and a word can be spelled by tapping', async () => {
@@ -409,6 +470,15 @@ test.describe('games', () => {
     // waited out rather than raced.
     await page.waitForTimeout(1500);
     expect(await placedCount(page)).toBe(0);
+
+    // The Hear-the-word control is live while the round is, and pressing it
+    // asks for the word again rather than doing nothing.
+    await expect(page.getByTestId('spelling-hear')).toBeVisible();
+    const plays = await wordPlays(page);
+    await page.getByTestId('spelling-hear').click();
+    await expect
+      .poll(() => wordPlays(page), { timeout: 20000 })
+      .toBeGreaterThan(plays);
 
     const boxes = await page.locator('[data-testid^="spelling-box-"]').count();
     const tiles = await page.locator('[data-testid^="spelling-tile-"]').count();
@@ -448,6 +518,7 @@ test.describe('games', () => {
   test('listening plays the word and the muted app shows it instead', async () => {
     await page.getByTestId('game-card-listening').click({ force: true });
     await expect(page.getByTestId('listening-board')).toBeVisible();
+    expect(await counterOf(page, 'listening-progress')).toBe(1);
 
     // The first word plays itself. The count is the request, never the sound:
     // no audio sink on this host, so a play that was asked for is all a

@@ -9,7 +9,7 @@ import {
   withAlpha,
 } from '@/components/games/theme';
 
-/** One line of the panel: the best one is printed in the game's accent. */
+/** One line of the panel: the best one is set apart, not recoloured. */
 export type GameResultLine = {
   text: string;
   accent?: boolean;
@@ -56,7 +56,7 @@ export function GameResultPanel({
       {lines.map((line, index) => (
         <Text
           key={`${index}-${line.text}`}
-          style={line.accent ? [styles.best, { color: accent }] : styles.line}
+          style={line.accent ? styles.best : styles.line}
         >
           {line.text}
         </Text>
