@@ -41,14 +41,24 @@ import type { GameLevel } from '@/services/games/gameProgress';
 import {
   nextWord,
   pulseTile,
+  rackRows,
   startRound,
   startWord,
   tapLetter,
+  tilesPerRow,
 } from '@/services/games/spellingRules';
 import type { SpellingRound, WordState } from '@/services/games/spellingRules';
 
 /** The gap between two boxes, and between two tiles, in pixels. */
 const TILE_GAP = 8;
+
+/**
+ * The floor a tile side may not go under: Apple's 44 pt, the floor this screen
+ * already used, and the number the row width is derived from rather than a
+ * hard two rows. At 390 px it gives six tiles a row, so twelve letters are two
+ * rows of six at 51 px rather than one row of twelve at 21 px.
+ */
+const MIN_TILE_SIDE = 44;
 
 /** How long the word shows itself before the boxes empty. */
 const STUDY_MS = 1200;
@@ -62,8 +72,8 @@ type Dealt = { round: SpellingRound; word: WordState };
 /**
  * The words one level deals. Easy is the thirty-six photographed A1 words this
  * screen has always dealt; hard is the glossed A2 and B1 words, which carry no
- * picture and no recording, so the study beat is the word itself (the gloss
- * carrier is S3's work).
+ * picture and no recording, so the study beat shows the gloss where the
+ * photograph was and there is nothing to hear.
  */
 function poolFor(level: GameLevel): readonly EnglishWord[] {
   return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
@@ -247,8 +257,25 @@ export default function SpellingScreen() {
   const current = round.words[round.done];
   const bestTries = progress.spelling.bestTries;
 
+  /**
+   * The rack's rows, and with them the boxes': both wrap the same way, so a
+   * box sits above its tile. The cap is derived from the tile floor rather
+   * than fixed at two, and the tile side comes from the wider row. Each entry
+   * keeps its index, so a tile in the second row is still the one the pulse
+   * names and a box is still the box of that letter.
+   */
+  const perRow = tilesPerRow(contentWidth(width), TILE_GAP, MIN_TILE_SIDE);
+  const tileRows = rackRows(
+    word.rack.map((letter, index) => ({ letter, index })),
+    perRow,
+  );
+  const widestRow = tileRows.reduce(
+    (most, row) => Math.max(most, row.length),
+    1,
+  );
+
   /** One size for a box and a tile, so a placed letter sits under its box. */
-  const side = tileSideFor(width, TILE_GAP, Math.max(word.word.length, 1));
+  const side = tileSideFor(width, TILE_GAP, widestRow);
   const photoSide = contentWidth(width);
 
   const clearStudyTimer = useCallback(() => {
@@ -406,8 +433,8 @@ export default function SpellingScreen() {
 
     // Spelled: hear it once more, then let the next word in.
     match();
-    // A gloss-only word has no recording, so there is nothing to play; the
-    // photo words are unaffected, which is every word this screen deals.
+    // A gloss-only word has no recording, so there is nothing to play: on the
+    // hard level every word is glossed, so only the photo words are heard.
     if (current && current.audio !== undefined) {
       void playWord(current.audio);
     }
@@ -427,6 +454,12 @@ export default function SpellingScreen() {
     { length: word.word.length },
     (_unused, index) =>
       (studying ? word.word[index] : word.placed[index]) ?? '',
+  );
+
+  /** The boxes wrap exactly as the tiles do, so each box sits above its tile. */
+  const boxRows = rackRows(
+    boxLetters.map((letter, index) => ({ letter, index })),
+    perRow,
   );
 
   const resultLines: GameResultLine[] = [
@@ -481,6 +514,17 @@ export default function SpellingScreen() {
         </View>
       ) : null}
 
+      {/* A word no photograph carries shows its gloss where the picture would
+          be: one clause, never the word itself, so the study beat still says
+          what the word means before the boxes empty. */}
+      {current && current.image === undefined && current.gloss !== undefined ? (
+        <View style={styles.glossFrame}>
+          <Text style={styles.gloss} testID="spelling-gloss">
+            {current.gloss}
+          </Text>
+        </View>
+      ) : null}
+
       {/* The word a failed play could not say, kept beside the boxes so it can
           still be copied while the letters are placed. */}
       {soundFailed && current ? (
@@ -500,36 +544,44 @@ export default function SpellingScreen() {
       {current ? (
         <View testID="spelling-board">
           <View style={styles.boxes} testID="spelling-boxes">
-            {boxLetters.map((letter, index) => (
-              <View
-                key={`box-${index}`}
-                style={[
-                  styles.box,
-                  { width: side, height: side },
-                  letter !== '' && {
-                    backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
-                  },
-                ]}
-                testID={`spelling-box-${index}`}
-              >
-                <Text style={styles.letter}>{letter}</Text>
+            {boxRows.map((row, rowIndex) => (
+              <View key={`box-row-${rowIndex}`} style={styles.row}>
+                {row.map(({ letter, index }) => (
+                  <View
+                    key={`box-${index}`}
+                    style={[
+                      styles.box,
+                      { width: side, height: side },
+                      letter !== '' && {
+                        backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
+                      },
+                    ]}
+                    testID={`spelling-box-${index}`}
+                  >
+                    <Text style={styles.letter}>{letter}</Text>
+                  </View>
+                ))}
               </View>
             ))}
           </View>
 
           <View style={styles.rack} testID="spelling-rack">
-            {word.rack.map((letter, index) => (
-              <LetterTile
-                key={`tile-${index}`}
-                letter={letter}
-                index={index}
-                side={side}
-                used={word.used.includes(index)}
-                shakeToken={shake.index === index ? shake.token : 0}
-                pulseToken={pulse.index === index ? pulse.token : 0}
-                accent={ACCENTS.spelling}
-                onPress={handleTap}
-              />
+            {tileRows.map((row, rowIndex) => (
+              <View key={`tile-row-${rowIndex}`} style={styles.row}>
+                {row.map(({ letter, index }) => (
+                  <LetterTile
+                    key={`tile-${index}`}
+                    letter={letter}
+                    index={index}
+                    side={side}
+                    used={word.used.includes(index)}
+                    shakeToken={shake.index === index ? shake.token : 0}
+                    pulseToken={pulse.index === index ? pulse.token : 0}
+                    accent={ACCENTS.spelling}
+                    onPress={handleTap}
+                  />
+                ))}
+              </View>
             ))}
           </View>
         </View>
@@ -574,10 +626,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SPACING.hud,
   },
-  boxes: {
+  glossFrame: {
+    alignItems: 'center',
+    marginBottom: SPACING.hud,
+  },
+  /**
+   * The carrier of a word with no photograph: one clause at the plain size, a
+   * step above the 13 px floor the gloss was written to work at, in the band
+   * the 350 px picture used to fill.
+   */
+  gloss: {
+    ...TYPE.plain,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  /**
+   * One row of the board. The boxes and the rack are both a column of rows, so
+   * each wraps where the other does and a box sits above its tile.
+   */
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'center',
+    gap: TILE_GAP,
+  },
+  boxes: {
+    alignItems: 'center',
     gap: TILE_GAP,
     marginBottom: SPACING.hud,
   },
@@ -603,9 +676,7 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE,
   },
   rack: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    alignItems: 'center',
     gap: TILE_GAP,
     marginBottom: SPACING.section,
   },

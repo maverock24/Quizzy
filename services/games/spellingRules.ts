@@ -1,7 +1,7 @@
 /**
- * The spelling game's rules: the rack a word is dealt, the box a tapped letter
- * belongs in, the refusal that never places, and the pulse that is the only
- * hint the game gives.
+ * The spelling game's rules: the rack a word is dealt, the rows that rack wraps
+ * into, the box a tapped letter belongs in, the refusal that never places, and
+ * the pulse that is the only hint the game gives.
  *
  * Pure and total like the rest of `services/games/`. No React, no `t()`, no
  * storage, no clock, nothing throws. A word with no letters is a word with an
@@ -95,6 +95,50 @@ export function rackFor(
   random: () => number = Math.random,
 ): string[] {
   return shuffle([...word.toLowerCase()], random);
+}
+
+/**
+ * The most tiles of at least `minSide` that fit across `content`, the gaps
+ * between them included. At 390 px the content is 350 px, so with an 8 px gap
+ * and Apple's 44 pt floor it is six: `(350 + 8) / (44 + 8) = 6.88`, and a
+ * seventh tile would be 43 px, which clears neither floor. This is the count
+ * that caps a row, and two of them are exactly the longest word's twelve.
+ */
+export function tilesPerRow(
+  content: number,
+  gap: number,
+  minSide: number,
+): number {
+  const width = Number.isFinite(content) ? content : 0;
+  const spacing = Number.isFinite(gap) ? Math.max(gap, 0) : 0;
+  const floor = Number.isFinite(minSide) && minSide > 0 ? minSide : 1;
+  const fits = Math.floor((width + spacing) / (floor + spacing));
+  return Math.max(fits, 1);
+}
+
+/**
+ * The rack split into rows, left to right, losing nothing: the rows flattened
+ * are the tiles they were given, duplicates and order included, which is why a
+ * tile's index is its index here too. A row holds at most `perRow` tiles and
+ * the rows are balanced rather than filled to the last one: seven letters at
+ * six per row are four and three, not six and one, measured from the wider row
+ * so both rows are one size. No tiles are no rows, and a `perRow` below one is
+ * a single row, because a count that cannot wrap must not divide by zero.
+ */
+export function rackRows<T>(tiles: readonly T[], perRow: number): T[][] {
+  const total = tiles.length;
+  if (total === 0) {
+    return [];
+  }
+  const widest =
+    Number.isFinite(perRow) && perRow >= 1 ? Math.floor(perRow) : total;
+  const rows = Math.ceil(total / Math.max(widest, 1));
+  const per = Math.ceil(total / rows);
+  const split: T[][] = [];
+  for (let start = 0; start < total; start += per) {
+    split.push(tiles.slice(start, start + per));
+  }
+  return split;
 }
 
 /** A word ready to be spelled: its rack dealt, nothing placed, no refusal yet. */

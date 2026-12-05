@@ -2,9 +2,11 @@ import {
   nextWord,
   pulseTile,
   rackFor,
+  rackRows,
   startRound,
   startWord,
   tapLetter,
+  tilesPerRow,
 } from '../games/spellingRules';
 
 /**
@@ -238,5 +240,86 @@ describe('spelling rules', () => {
     expect(state.rack).toHaveLength(9);
     expect([...state.rack].sort()).toEqual([...'elephants'].sort());
     expect(spell('elephants').solved).toBe(true);
+  });
+});
+
+/** The side of one tile when `count` of them and their 8 px gaps fill 350 px. */
+function sideFor(count) {
+  return Math.floor((350 - 8 * (count - 1)) / count);
+}
+
+describe('the rack rows', () => {
+  it('a twelve-letter word lays out in two rows of six, losing no letter and no duplicate', () => {
+    const rack = rackFor('conversation', seeded(5));
+    const rows = rackRows(rack, 6);
+
+    expect(rack).toHaveLength(12);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.length)).toEqual([6, 6]);
+
+    // Nothing is lost and nothing is merged: the two `o` tiles and the two `n`
+    // tiles are still four tiles, in the order they were dealt.
+    const flattened = rows.flat();
+    expect(flattened).toEqual(rack);
+    expect([...flattened].sort()).toEqual([...'conversation'].sort());
+    expect(flattened.filter((letter) => letter === 'o')).toHaveLength(2);
+    expect(flattened.filter((letter) => letter === 'n')).toHaveLength(2);
+  });
+
+  it('a seven-letter word is two rows, neither of them wider than six', () => {
+    const rows = rackRows(rackFor('balloon', seeded(2)), 6);
+
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.length <= 6)).toBe(true);
+    // Balanced, not filled to the brim: six and one would be a hop and a drop.
+    expect(rows.map((row) => row.length)).toEqual([4, 3]);
+    expect(rows.flat()).toHaveLength(7);
+  });
+
+  it('a three-letter word stays on one row, and an empty word has no rows', () => {
+    expect(rackRows(rackFor('cat', seeded()), 6)).toEqual([['c', 'a', 't']]);
+    expect(rackRows([], 6)).toEqual([]);
+    expect(rackRows(startWord('').rack, 6)).toEqual([]);
+  });
+
+  it('a per-row count that cannot wrap is one row rather than a division by zero', () => {
+    const rack = rackFor('elephants', seeded());
+
+    expect(rackRows(rack, 0)).toHaveLength(1);
+    expect(rackRows(rack, 0).flat()).toEqual(rack);
+    expect(rackRows(rack, -3).flat()).toEqual(rack);
+    expect(rackRows(rack, Number.NaN).flat()).toEqual(rack);
+  });
+
+  it('the cap is six at 390 px because a seventh tile is under the 44 px floor', () => {
+    // contentWidth(390) is 350, which is the whole arithmetic: six fit, seven
+    // do not, so two rows hold exactly the longest word's twelve letters.
+    expect(tilesPerRow(350, 8, 44)).toBe(6);
+    expect(sideFor(6)).toBeGreaterThanOrEqual(44);
+    expect(sideFor(7)).toBeLessThan(44);
+
+    // Narrower content caps lower rather than shrinking past the floor.
+    expect(tilesPerRow(280, 8, 44)).toBe(5);
+    expect(tilesPerRow(0, 8, 44)).toBe(1);
+  });
+
+  it('a pulse names a tile in the second row, and that tile is still the right one', () => {
+    // `noShuffle` deals the word's own order, so the seventh tile is the
+    // seventh letter and sits in the second row.
+    let state = startWord('conversation', noShuffle);
+    for (const letter of 'conver') {
+      state = tapLetter(state, letter).state;
+    }
+
+    const rows = rackRows(state.rack, 6);
+    const hinted = pulseTile(state);
+    expect(hinted).toBe(6);
+    expect(rows[1]).toContain(state.rack[hinted]);
+    expect(rows[0]).not.toContain(state.rack[hinted]);
+
+    // And the whole word still spells out from the second row's tiles.
+    const solved = spell('conversation');
+    expect(solved.solved).toBe(true);
+    expect(solved.placed.join('')).toBe('conversation');
   });
 });
