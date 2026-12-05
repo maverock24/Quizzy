@@ -1,5 +1,9 @@
 import { test, expect, Browser, BrowserContext, Page } from '@playwright/test';
 
+import { GRAMMAR_ITEMS } from '../services/games/grammarItems';
+import { GAP } from '../services/games/grammarRules';
+import type { GrammarItem } from '../services/games/grammarRules';
+
 /**
  * Everything the spec selects on is a `testID`, which react-native-web forwards
  * as `data-testid`, so no assertion here depends on a translated string.
@@ -24,6 +28,7 @@ const GAME_CARDS: GameCardCase[] = [
     path: '/games/listening',
     boardTestId: 'listening-board',
   },
+  { id: 'grammar', path: '/games/grammar', boardTestId: 'grammar-board' },
 ];
 
 /** The init script's count of media plays, read back through `page.evaluate`. */
@@ -286,6 +291,42 @@ async function solveMemory(page: Page): Promise<number> {
   return turns;
 }
 
+/**
+ * The bank's item for the sentence on screen. The prompt is matched with the
+ * gap, the slot and every space removed, so the reading does not depend on how
+ * the gap is drawn. It throws rather than returning a guess: a spec that does
+ * not know which item it is looking at cannot answer it on purpose.
+ */
+async function grammarItemOnScreen(page: Page): Promise<GrammarItem> {
+  const shown = await page.getByTestId('grammar-prompt').innerText();
+  const squash = (text: string) => text.replace(/[\s_]+/g, '');
+  const key = squash(shown);
+  const item = GRAMMAR_ITEMS.find(
+    (candidate) => squash(candidate.prompt.replace(GAP, '')) === key,
+  );
+  if (!item) {
+    throw new Error(
+      `no bank item matches the sentence ${JSON.stringify(shown)}`,
+    );
+  }
+  return item;
+}
+
+/**
+ * True when some element inside `testId` is drawn with a strike through it. The
+ * label is a child of the button, so the decoration is read from the subtree
+ * rather than from the pressable's own box.
+ */
+async function struckThrough(page: Page, testId: string): Promise<boolean> {
+  return page
+    .getByTestId(testId)
+    .evaluate((node) =>
+      Array.from(node.querySelectorAll('*')).some((child) =>
+        getComputedStyle(child).textDecorationLine.includes('line-through'),
+      ),
+    );
+}
+
 test.describe('games', () => {
   // One Expo dev server and one page per test: the hub test walks six routes
   // and the refresh test plays a game, so the 30 s default is not enough and
@@ -312,7 +353,7 @@ test.describe('games', () => {
     await context.close();
   });
 
-  test('the hub shows six game cards and each opens its own screen', async () => {
+  test('the hub shows seven game cards and each opens its own screen', async () => {
     for (const card of GAME_CARDS) {
       await expect(page.getByTestId(`game-card-${card.id}`)).toBeVisible();
     }
@@ -328,7 +369,7 @@ test.describe('games', () => {
     );
     await expect(cards).toHaveCount(GAME_CARDS.length);
 
-    // The two group headings, and the three-and-three split no count can see:
+    // The two group headings, and the three-and-four split no count can see:
     // each card's nearest ancestor holding a group heading is its group.
     await expect(page.getByTestId('games-group-classics')).toBeVisible();
     await expect(page.getByTestId('games-group-english')).toBeVisible();
@@ -350,6 +391,7 @@ test.describe('games', () => {
       'games-group-classics',
       'games-group-classics',
       'games-group-classics',
+      'games-group-english',
       'games-group-english',
       'games-group-english',
       'games-group-english',
@@ -795,5 +837,88 @@ test.describe('games', () => {
     } finally {
       await mutedContext.close();
     }
+  });
+
+  test('grammar strikes a wrong choice through, then draws the right one into the gap', async () => {
+    await page.getByTestId('game-card-grammar').click({ force: true });
+    await expect(page.getByTestId('grammar-board')).toBeVisible();
+
+    // The picker sits under the back row and starts on easy, which is A2.
+    await expect(page.getByTestId('level-easy')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await counterOf(page, 'grammar-progress')).toBe(1);
+
+    // Which option is the key is read from the bank, never guessed: a wrong tap
+    // has to be wrong on purpose for the rest of this test to mean anything.
+    const item = await grammarItemOnScreen(page);
+    const answer = item.answer;
+    const wrong = [0, 1, 2].find((choice) => choice !== answer) ?? -1;
+    expect(wrong).toBeGreaterThanOrEqual(0);
+    const right = item.options[answer];
+    const mistaken = item.options[wrong];
+
+    // Before the tap the gap holds no word at all, so nothing ungrammatical is
+    // ever drawn into the sentence.
+    await expect(page.getByTestId('grammar-gap')).not.toHaveText(right);
+    await expect(page.getByTestId('grammar-explanation')).toHaveCount(0);
+
+    await page.getByTestId(`grammar-choice-${wrong}`).click({ force: true });
+
+    // The wrong choice is struck through at once, and the answer waits its beat.
+    expect(await struckThrough(page, `grammar-choice-${wrong}`)).toBe(true);
+    await expect(page.getByTestId(`grammar-choice-${wrong}`)).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
+    await expect(page.getByTestId('grammar-explanation')).toHaveCount(0);
+
+    // Then the correct option is drawn into the gap, with the line that says
+    // why, and the key is the marked choice rather than the one tapped.
+    await expect(page.getByTestId('grammar-gap')).toHaveText(right);
+    await expect(page.getByTestId('grammar-explanation')).toBeVisible();
+    await expect(page.getByTestId('grammar-explanation')).toHaveText(
+      item.explanation,
+    );
+    await expect(page.getByTestId('grammar-gap')).not.toHaveText(mistaken);
+    await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // The round moves on the child's own tap, never a timer.
+    await page.getByTestId('grammar-next').click({ force: true });
+    await expect(page.getByTestId('grammar-progress')).toContainText('2');
+    await expect(page.getByTestId('grammar-explanation')).toHaveCount(0);
+    await expect(page.getByTestId('grammar-result')).toHaveCount(0);
+  });
+
+  test('grammar draws a right choice into the gap and the round moves on', async () => {
+    await page.getByTestId('game-card-grammar').click({ force: true });
+    await expect(page.getByTestId('grammar-board')).toBeVisible();
+
+    const item = await grammarItemOnScreen(page);
+    const answer = item.answer;
+    const right = item.options[answer];
+
+    await page.getByTestId(`grammar-choice-${answer}`).click({ force: true });
+
+    // The child's own word goes into the gap, so the sentence is complete and
+    // the rule is printed under it whether the tap was right or wrong.
+    await expect(page.getByTestId('grammar-gap')).toHaveText(right);
+    await expect(page.getByTestId('grammar-explanation')).toHaveText(
+      item.explanation,
+    );
+    await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    // A right answer is not a miss, and nothing but the last sentence ends the
+    // round.
+    await expect(page.getByTestId('grammar-result')).toHaveCount(0);
+
+    await page.getByTestId('grammar-next').click({ force: true });
+    await expect(page.getByTestId('grammar-progress')).toContainText('2');
   });
 });

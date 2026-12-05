@@ -22,6 +22,8 @@ export const ACCENTS = {
   words: '#BA68C8',
   spelling: '#F06292',
   listening: '#FFF176',
+  /** Teal, the one hue left free: no existing card and no quiz screen uses it. */
+  grammar: '#4DB6AC',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */

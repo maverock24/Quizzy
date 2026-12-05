@@ -9,7 +9,15 @@ import {
   parseProgress,
 } from '../games/gameProgress';
 
-const GAME_IDS = ['memory', 'puzzle', 'dame', 'words', 'spelling', 'listening'];
+const GAME_IDS = [
+  'memory',
+  'puzzle',
+  'dame',
+  'words',
+  'spelling',
+  'listening',
+  'grammar',
+];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
 /** A blob with no results and no levels: what a child who never played has. */
@@ -211,7 +219,7 @@ describe('levels in the blob', () => {
     const levels = mergeLevel(EMPTY_LEVELS, 'listening', 'hard');
     const raw = formatProgress(results, levels);
     const blob = JSON.parse(raw);
-    // The six results sit where every earlier build wrote them; the levels are
+    // The results sit where every earlier build wrote them; the levels are
     // the one new key beside them.
     expect(blob.memory).toEqual(EMPTY_RESULT);
     expect(blob.listening).toEqual({ bestTries: 0, stars: 3, plays: 4 });

@@ -17,7 +17,8 @@ export type GameId =
   | 'dame'
   | 'words'
   | 'spelling'
-  | 'listening';
+  | 'listening'
+  | 'grammar';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
@@ -29,8 +30,8 @@ export interface GameResult {
   bestTimeMs?: number;
   /**
    * Fewest tries that finished a game, for the games that count tries rather
-   * than moves: spelling counts hints, listening counts wrong picks. Smaller is
-   * better, and `0` is a flawless round, so it is a real best.
+   * than moves: spelling counts hints, listening and grammar count misses.
+   * Smaller is better, and `0` is a flawless round, so it is a real best.
    */
   bestTries?: number;
   /** Best star rating reached, 0 before the first win. */
@@ -77,6 +78,7 @@ export const GAME_IDS: readonly GameId[] = [
   'words',
   'spelling',
   'listening',
+  'grammar',
 ];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
@@ -88,6 +90,7 @@ export const EMPTY_PROGRESS: GamesProgress = {
   words: emptyResult(),
   spelling: emptyResult(),
   listening: emptyResult(),
+  grammar: emptyResult(),
 };
 
 /** Every game on its easy level, which is what a blob with no levels means. */
@@ -98,6 +101,7 @@ export const EMPTY_LEVELS: GameLevels = {
   words: 'easy',
   spelling: 'easy',
   listening: 'easy',
+  grammar: 'easy',
 };
 
 function emptyResult(): GameResult {
@@ -179,6 +183,7 @@ function readLevels(raw: unknown): GameLevels {
     words: readLevel(stored.words),
     spelling: readLevel(stored.spelling),
     listening: readLevel(stored.listening),
+    grammar: readLevel(stored.grammar),
   };
 }
 
@@ -214,14 +219,15 @@ export function parseProgress(raw: string | null): GamesState {
       words: readResult(stored?.words),
       spelling: readResult(stored?.spelling),
       listening: readResult(stored?.listening),
+      grammar: readResult(stored?.grammar),
     },
     levels: readLevels(stored?.levels),
   };
 }
 
 /**
- * The blob exactly as it is stored: the six results flat, where every build so
- * far has written them, and the levels map beside them under one key. Written
+ * The blob exactly as it is stored: the results flat, where every build so far
+ * has written them, and the levels map beside them under one key. Written
  * here rather than at the call site so the read and the write cannot disagree
  * about the shape, and so the same function serialises a blob for comparison.
  */

@@ -29,7 +29,8 @@ type GameRoute =
   | '/games/dame'
   | '/games/words'
   | '/games/spelling'
-  | '/games/listening';
+  | '/games/listening'
+  | '/games/grammar';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -53,9 +54,9 @@ type GameEntry = {
   bestKey: string;
   /**
    * How a finished round is counted, which decides the shape of the best line.
-   * `hints` and `right` arrive with the games that store them.
+   * `hints`, `misses` and `right` arrive with the games that store them.
    */
-  metric: 'moves' | 'hints' | 'right';
+  metric: 'moves' | 'hints' | 'misses' | 'right';
   group: GameGroupId;
   /** A node, not a string: the well holds a glyph today and art later. */
   icon: React.ReactNode;
@@ -135,6 +136,19 @@ const GAMES: GameEntry[] = [
     accent: ACCENTS.listening,
     route: '/games/listening',
   },
+  {
+    // Its own metric rather than the hint one: the round counts misses, and a
+    // hub line that called them hints would name the wrong thing twice over.
+    id: 'grammar',
+    titleKey: 'kids_game_grammar_title',
+    descKey: 'kids_game_grammar_desc',
+    bestKey: 'kids_game_best_misses',
+    metric: 'misses',
+    group: 'english',
+    icon: <Text style={cardIcon}>✏️</Text>,
+    accent: ACCENTS.grammar,
+    route: '/games/grammar',
+  },
 ];
 
 /**
@@ -171,6 +185,12 @@ export default function GamesHubScreen() {
       case 'hints':
         return result.bestTries !== undefined
           ? t(game.bestKey, { hints: result.bestTries })
+          : undefined;
+      case 'misses':
+        // The same stored field as `hints`, read out under the word the round
+        // actually counts: grammar misses a sentence, it never asks for a hint.
+        return result.bestTries !== undefined
+          ? t(game.bestKey, { misses: result.bestTries })
           : undefined;
       case 'right':
         // Listening stores its miss count, so the hub reads right answers

@@ -1,5 +1,8 @@
 import { test, expect, Browser, BrowserContext, Page } from '@playwright/test';
 
+import { GRAMMAR_ITEMS } from '../services/games/grammarItems';
+import { GAP } from '../services/games/grammarRules';
+
 // The locale files are the source of truth, so the sweep stays in step with them.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const en = require('../components/locales/en.json');
@@ -89,6 +92,7 @@ const ROUTE_NAMES = [
   'words',
   'spelling',
   'listening',
+  'grammar',
 ];
 
 /** A raw `lower_snake` token on screen means a missing key, not a translation. */
@@ -213,6 +217,36 @@ function stripGameWords(text: string): string {
   return out;
 }
 
+/**
+ * Removes the grammar bank's English content on the grammar screen: the
+ * sentence either side of the gap, the three options and the explanation.
+ * These are the game's content, never translated (the interface around them
+ * is), and three of their words collide with interface values: `word`, `back`
+ * and `English` all appear in explanations. The bank is imported rather than
+ * copied because, unlike the word module, it loads no asset. Phrases are
+ * removed as they are; an option is removed as a whole word only, because
+ * `a`, `an` and `the` are options too.
+ */
+function stripGrammarContent(text: string): string {
+  let out = text;
+  for (const item of GRAMMAR_ITEMS) {
+    const at = item.prompt.indexOf(GAP);
+    const parts = [
+      item.prompt.slice(0, at),
+      item.prompt.slice(at + GAP.length),
+      item.explanation,
+    ];
+    for (const part of parts) {
+      const phrase = part.trim();
+      if (phrase.length > 2) out = out.split(phrase).join(' ');
+    }
+    for (const option of item.options) {
+      out = out.replace(wordPattern(option), ' ');
+    }
+  }
+  return out;
+}
+
 /** The text around a hit, so a failure says where it came from. */
 function contextAround(text: string, needle: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -278,6 +312,7 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     },
     { name: 'games-spelling', path: '/games/spelling' },
     { name: 'games-listening', path: '/games/listening' },
+    { name: 'games-grammar', path: '/games/grammar' },
     ...modes.map((key) => ({
       name: `learn:${key}`,
       path: '/learn',
@@ -443,6 +478,11 @@ async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
   // only as whole words.
   if (screen.path.startsWith('/games')) {
     text = stripGameWords(text);
+  }
+  // The grammar screen prints a whole sentence and its options, which are the
+  // bank's English content and are never translated.
+  if (screen.path === '/games/grammar') {
+    text = stripGrammarContent(text);
   }
 
   for (const { key, english } of candidates) {
