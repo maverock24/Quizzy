@@ -12,13 +12,14 @@
  * the easy level, four gloss cards on the hard one, never a picture beside a
  * sentence. And an option **shares the target's level**, so the harder-looking
  * card is never the answer. On top of both, the distractor rule is the
- * mechanism behind "no two photographs a seven year old could describe with one
- * word": a distractor never shares the target's `group`. It comes from the
- * target's own theme first, because the themes are where a child's vocabulary
- * is, and another theme tops it up when a theme is too short to give three.
- *
- * The group rule only bites where a group exists: a glossed word carries none,
- * so two glosses are never excluded from each other for sharing "no group".
+ * mechanism behind "no two cards a child could read with one meaning": no two
+ * options of one item share a `group`. On a photographed word that is the
+ * thumbnail-confusable set, drawn from the target's own theme first because the
+ * themes are where a child's vocabulary is; on a glossed word it is the set of
+ * clauses that paraphrase each other. A theme tops up from another theme under
+ * the same exclusions when it is too short to give three, which keeps a short
+ * theme a thinner question rather than a crash and a repeated card rather than
+ * a fourth.
  */
 
 import type { EnglishLevel, WordTheme } from './englishWords';
@@ -34,8 +35,9 @@ export const MAX_WRONG_PICKS = 3;
  * What the rules need from a word. Narrower than `EnglishWord`, so a test can
  * build a pool with no content file, and the bundled records satisfy it as they
  * are. Only `word` is always there: a photographed word carries a `theme`, a
- * `group` and an `image`, and a glossed word above A1 carries none of them and
- * a `gloss` instead, which is the option card the hard level draws.
+ * `group` and an `image`, and a glossed word above A1 carries no `theme` and no
+ * `image` but a `gloss` instead, which is the option card the hard level draws.
+ * Either kind may carry a `group`.
  */
 export interface ListeningWord {
   /** The word itself, lowercase: what the child hears. */
@@ -47,7 +49,11 @@ export interface ListeningWord {
   level?: EnglishLevel;
   /** The theme a distractor is drawn from first, on a photographed word. */
   theme?: WordTheme;
-  /** The confusable set: never offered as the target's own distractor. */
+  /**
+   * The confusable set: never offered beside another word of the same group,
+   * which on a photographed word is the thumbnail-confusable set and on a
+   * glossed one is the set of clauses that paraphrase each other.
+   */
   group?: string;
   /**
    * The `require` handle of the bundled photograph. Its presence is the
@@ -131,10 +137,13 @@ function sharesCarrier(entry: ListeningWord, target: ListeningWord): boolean {
  * The four options one word is asked against: the target and three distractors,
  * shuffled. A distractor is never the target, never a word already dealt, never
  * a word of another carrier, never a word of another level, and never a member
- * of the target's `group`. The target's theme is drawn from first; another theme
- * tops it up under the same exclusions when the theme cannot supply three, which
- * keeps a short theme a thinner question rather than a crash and a repeated
- * photo rather than a fourth.
+ * of a `group` the item already holds: the target's own group, or one a
+ * distractor already took. So no two options of one item are ever confusable
+ * with each other either, which is what stops a hard item offering two glosses
+ * that both mean the answer's neighbour. The target's theme is drawn from first;
+ * another theme tops it up under the same exclusions when the theme cannot
+ * supply three, which keeps a short theme a thinner question rather than a
+ * crash and a repeated card rather than a fourth.
  *
  * The level exclusion compares the fields as they are, so a pool that tags no
  * levels at all (a test's fixture) is dealt whole and a pool that tags them
@@ -145,6 +154,11 @@ export function optionsFor(
   { words = PHOTO_WORDS, random = Math.random }: ListeningOptions = {},
 ): ListeningWord[] {
   const taken = new Set<string>([target.word]);
+  /** Every group the item already holds, the target's own included. */
+  const held = new Set<string>();
+  if (target.group !== undefined) {
+    held.add(target.group);
+  }
 
   const deal = (from: readonly ListeningWord[]): ListeningWord[] => {
     const picked: ListeningWord[] = [];
@@ -153,15 +167,21 @@ export function optionsFor(
         (entry) =>
           !taken.has(entry.word) &&
           sharesCarrier(entry, target) &&
-          entry.level === target.level &&
-          (entry.group === undefined || entry.group !== target.group),
+          entry.level === target.level,
       ),
       random,
     );
     for (const entry of candidates) {
       if (picked.length >= LISTENING_OPTIONS - 1) break;
+      // Re-read `held` per candidate, not only in the filter above: two words
+      // of one group both pass a filter taken before either was dealt, and the
+      // second is exactly the pair this rule exists to keep apart.
+      if (entry.group !== undefined && held.has(entry.group)) continue;
       picked.push(entry);
       taken.add(entry.word);
+      if (entry.group !== undefined) {
+        held.add(entry.group);
+      }
     }
     return picked;
   };

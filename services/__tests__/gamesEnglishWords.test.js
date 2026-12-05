@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 
 import {
+  A1_WORDS,
   ENGLISH_WORDS,
+  HARD_WORDS,
   LEVELS,
   PHOTO_WORDS,
   ROUND_WORDS,
@@ -317,6 +319,68 @@ describe('the word list', () => {
 
     const listed = Object.values(counts).reduce((sum, n) => sum + n, 0);
     expect(listed).toBe(PHOTO_WORDS.length);
+  });
+
+  test('every one of the 120 words is dealt by a pool a screen draws from', () => {
+    // The four A1 words no photograph carries were dead content until spelling
+    // took the whole level: spelling deals A1_WORDS (40) at easy and HARD_WORDS
+    // (80) at hard, so the two pools together are the list.
+    expect(A1_WORDS).toHaveLength(40);
+    expect(HARD_WORDS).toHaveLength(80);
+    expect(A1_WORDS.every((entry) => entry.level === 'a1')).toBe(true);
+    expect(HARD_WORDS.every((entry) => entry.level !== 'a1')).toBe(true);
+
+    const dealt = new Set(
+      [...A1_WORDS, ...HARD_WORDS].map((entry) => entry.word),
+    );
+    expect(dealt.size).toBe(ENGLISH_WORDS.length);
+    for (const entry of ENGLISH_WORDS) {
+      expect(dealt.has(entry.word)).toBe(true);
+    }
+
+    // The four are in the easy pool and nowhere in listening's, which draws
+    // photographs at easy: a gloss card beside three photos would be the odd
+    // one out.
+    expect(
+      A1_WORDS.filter((entry) => !PHOTO_WORD_NAMES.includes(entry.word)).map(
+        (entry) => entry.word,
+      ),
+    ).toEqual(['tree', 'water', 'breakfast', 'grandmother']);
+  });
+
+  test('the six confusable glossed pairs share a group inside their own level', () => {
+    const glossed = new Map();
+    for (const entry of ENGLISH_WORDS) {
+      if (entry.image !== undefined || entry.group === undefined) continue;
+      const list = glossed.get(entry.group) ?? [];
+      list.push(entry);
+      glossed.set(entry.group, list);
+    }
+
+    expect([...glossed.keys()].sort()).toEqual([
+      'firstRate',
+      'gotResult',
+      'makingNew',
+      'noticing',
+      'rightAway',
+      'schooling',
+    ]);
+    for (const [group, list] of glossed) {
+      // A pair, not a set: an option never leaves the target's level, so a
+      // group spanning two levels would be an exclusion that could never bite.
+      expect([group, list.length]).toEqual([group, 2]);
+      expect(new Set(list.map((entry) => entry.level)).size).toBe(1);
+      expect(list.every((entry) => entry.gloss !== undefined)).toBe(true);
+    }
+
+    // The pair the research named: `quickly, when you did not expect it` and
+    // `right away, with no waiting` are a coin flip for a ten year old.
+    expect(
+      glossed
+        .get('rightAway')
+        .map((entry) => entry.word)
+        .sort(),
+    ).toEqual(['immediately', 'suddenly']);
   });
 
   test('a group never holds two words from two themes', () => {

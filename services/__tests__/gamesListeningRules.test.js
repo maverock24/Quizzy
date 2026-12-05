@@ -36,15 +36,19 @@ function word(name, theme, group) {
   return { word: name, theme, group, image: name.length };
 }
 
-/** Six words in one theme: a, b, c in group `x`, d, e, f in group `y`. */
+/**
+ * Six words in one theme, each in a group of its own. No two options of one
+ * item may share a group, so a fixture that wants four options gives them four
+ * groups; a test about the rule builds its own shared pair.
+ */
 function themePool(theme = 'animals') {
   return [
-    word('a', theme, 'x'),
-    word('b', theme, 'x'),
-    word('c', theme, 'x'),
-    word('d', theme, 'y'),
-    word('e', theme, 'y'),
-    word('f', theme, 'y'),
+    word('a', theme, 'ga'),
+    word('b', theme, 'gb'),
+    word('c', theme, 'gc'),
+    word('d', theme, 'gd'),
+    word('e', theme, 'ge'),
+    word('f', theme, 'gf'),
   ];
 }
 
@@ -116,9 +120,9 @@ describe('listening rules', () => {
       target,
       word('b', 'home', 'x'),
       word('c', 'food', 'y'),
-      word('d', 'food', 'y'),
-      word('e', 'food', 'y'),
-      word('f', 'food', 'y'),
+      word('d', 'food', 'z'),
+      word('e', 'food', 'w'),
+      word('f', 'food', 'v'),
     ];
 
     const options = optionsFor(target, { words: pool, random: seeded(17) });
@@ -385,9 +389,9 @@ describe('listening rules', () => {
   });
 
   it('the group exclusion still bites inside a gloss pool that carries groups', () => {
-    // Glossed words normally carry no group, so this is the case that proves
-    // the rule is kept rather than dropped when the carrier changes: `tent`
-    // never offers `campfire`, a gloss a child would confuse it with.
+    // A glossed word may carry a group, and this is the case that proves the
+    // rule is kept rather than dropped when the carrier changes: `tent` never
+    // offers `campfire`, a gloss a child would confuse it with.
     const glossed = (name, group) => ({
       word: name,
       level: 'a2',
@@ -397,10 +401,10 @@ describe('listening rules', () => {
     const pool = [
       glossed('tent', 'camping'),
       glossed('campfire', 'camping'),
-      glossed('purpose', 'other'),
-      glossed('journey', 'other'),
-      glossed('weather', 'other'),
-      glossed('advice', 'other'),
+      glossed('purpose', 'asking'),
+      glossed('journey', 'travel'),
+      glossed('weather', 'outdoors'),
+      glossed('advice', 'helping'),
     ];
     const target = pool[0];
 
@@ -413,6 +417,77 @@ describe('listening rules', () => {
       expect(option.gloss).toBeTruthy();
       expect(option.level).toBe('a2');
     }
+  });
+
+  it('never offers two options of one group, over the whole hard pool and ten seeds', () => {
+    // The research named one pair (`suddenly` / `immediately`) and a scan of the
+    // 84 glosses found five more that read for each other, so the six pairs
+    // carry a group. Eight hundred items is eighty targets over ten sources:
+    // the whole hard pool, dealt ten different ways.
+    const seeds = [3, 7, 11, 19, 23, 29, 31, 37, 41, 43];
+    const collisions = [];
+    const together = [];
+    let items = 0;
+
+    for (const seed of seeds) {
+      const random = seeded(seed);
+      for (const target of HARD_WORDS) {
+        const item = startItem(target, { words: HARD_WORDS, random });
+        items += 1;
+        const groups = item.options
+          .map((option) => option.group)
+          .filter((group) => group !== undefined);
+        if (new Set(groups).size !== groups.length) {
+          collisions.push(
+            `${target.word}/seed ${seed}: ${item.options
+              .map((option) => option.word)
+              .join(', ')}`,
+          );
+        }
+        const names = item.options.map((option) => option.word);
+        if (names.includes('suddenly') && names.includes('immediately')) {
+          together.push(target.word);
+        }
+      }
+    }
+
+    expect(items).toBe(800);
+    expect(collisions).toEqual([]);
+    // The named pair above all: `quickly, when you did not expect it` against
+    // `right away, with no waiting` is a coin flip, and it was live in six of
+    // these 800 before the pair shared a group.
+    expect(together).toEqual([]);
+  });
+
+  it('keeps two grouped distractors out of one item, not only the target’s own pair', () => {
+    // The weaker rule (a distractor never shares the target's group) still lets
+    // two glosses that mean each other sit beside each other, because neither
+    // is the target. This pool is that case: `good` is the target, and `great`
+    // and `fine` are one group of their own.
+    const glossed = (name, group) => ({
+      word: name,
+      level: 'b1',
+      group,
+      gloss: `what ${name} means`,
+    });
+    const pool = [
+      glossed('good', 'goodness'),
+      glossed('great', 'praise'),
+      glossed('fine', 'praise'),
+      glossed('odd', 'oddity'),
+      glossed('plain', 'plainness'),
+      glossed('slow', 'slowness'),
+    ];
+
+    const dealt = optionsFor(pool[0], { words: pool, random: noShuffle });
+    const names = dealt.map((entry) => entry.word);
+
+    expect(dealt).toHaveLength(LISTENING_OPTIONS);
+    // The first of the pair is dealt and the second is not, whichever order the
+    // pool is in: what must not happen is both of them on the board at once.
+    expect(names.filter((name) => ['great', 'fine'].includes(name))).toEqual([
+      'great',
+    ]);
   });
 
   it('an empty pool and a pool smaller than four are refused by returning what is available, not by throwing', () => {

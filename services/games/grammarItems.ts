@@ -31,10 +31,18 @@
  * negative is marked rather than impossible, so it is never offered against
  * `any`, and those items turn on countability, which is decidable.
  *
- * What has **not** happened yet: the blind re-derivation pass. A second pass
- * that never sees `answer`, with the options rotated, still has to name the key
- * and confirm that no other option is also grammatical. Until it has, this bank
- * is written and mechanically proved, not reviewed.
+ * Where the bank's own proof stops is the answer key: the declared tests are
+ * string level, and no test in this file can judge whether a sentence is natural
+ * or whether a second option is defensible. That pass has now run and its record
+ * is in `.scratch/english-harder/review.md`, as an appendix: all eighty-four
+ * items on a sheet with neutral ids, no `answer` field and rotated options, and
+ * 84 of 84 keys named the same way the bank has them. It was run by an agent
+ * that had already read this file, so it is a re-derivation rather than the
+ * blind second reader the research asks for, and the appendix says so.
+ *
+ * Child-facing text does not name a grammar term. An explanation says what the
+ * sentence shows ("more than one `woman` is `women`") rather than what the rule
+ * is called, because a label a ten year old has not met teaches nothing.
  *
  * Pure like the rest of `services/games/`. No React, no `t()`, no storage: the
  * prompts and the explanations are English content by design.
@@ -76,7 +84,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['tooths', 'teeth', 'tooth'],
     answer: 1,
     rule: 'plural',
-    explanation: 'The plural of `tooth` is `teeth`, not `tooths`.',
+    explanation: 'For more than one `tooth` we say `teeth`, not `tooths`.',
     whyWrong: [
       '`tooths` adds -s; `tooth` changes its vowel to `teeth`.',
       '',
@@ -91,7 +99,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['mouses', 'mouse', 'mice'],
     answer: 2,
     rule: 'plural',
-    explanation: 'The plural of `mouse` is `mice`.',
+    explanation: 'More than one `mouse` is `mice`.',
     whyWrong: [
       '`mouses` keeps the vowel; one mouse, two mice.',
       '`mouse` is the singular; `two` needs the plural.',
@@ -121,7 +129,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['foot', 'feet', 'foots'],
     answer: 1,
     rule: 'plural',
-    explanation: 'The plural of `foot` is `feet`.',
+    explanation: 'More than one `foot` is `feet`.',
     whyWrong: [
       '`foot` is the singular; `both` needs the plural.',
       '',
@@ -136,7 +144,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['womans', 'woman', 'women'],
     answer: 2,
     rule: 'plural',
-    explanation: 'The plural of `woman` is `women`.',
+    explanation: 'More than one `woman` is `women`.',
     whyWrong: [
       '`womans` adds -s; the plural is `women`.',
       '`woman` is the singular; `three` needs the plural.',
@@ -180,7 +188,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     id: 'article-03',
     point: 'article',
     level: 'a2',
-    prompt: 'Sam was __ first person to finish the race.',
+    prompt: 'Sam was __ first person to cross that line.',
     options: ['the', 'a', 'an'],
     answer: 0,
     rule: 'article',
@@ -496,7 +504,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     id: 'prepPlace-06',
     point: 'prepPlace',
     level: 'a2',
-    prompt: 'I will meet you __ the bus stop at six.',
+    prompt: 'I will meet you __ the bus stop after lunch.',
     options: ['in', 'on', 'at'],
     answer: 2,
     rule: 'prepPlace',
@@ -800,7 +808,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     answer: 2,
     rule: 'passive',
     explanation:
-      'The bridge builds nothing, so it needs the passive `was built`.',
+      'The bridge cannot build, so the action is done to it: `was built`.',
     whyWrong: [
       '`in 1998` is past, so the present `is built` is wrong.',
       '`was build` needs the participle `built`.',
@@ -845,7 +853,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['is made', 'are made', 'make'],
     answer: 1,
     rule: 'passive',
-    explanation: '`cakes` is plural, so the passive is `are made`.',
+    explanation: '`cakes` is more than one, so `are made`, not `is made`.',
     whyWrong: [
       '`cakes` is plural, so it needs `are`, not `is`.',
       '',
@@ -860,7 +868,8 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ate', 'was ate', 'was eaten'],
     answer: 2,
     rule: 'passive',
-    explanation: 'The cake eats nothing, so it needs the passive `was eaten`.',
+    explanation:
+      'The cake cannot eat, so the eating is done to it: `was eaten`.',
     whyWrong: [
       '`ate` is active; the cake does not eat anything.',
       '`was ate` needs the participle `eaten`.',
@@ -875,7 +884,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['are played', 'is played', 'play'],
     answer: 0,
     rule: 'passive',
-    explanation: '`games` is plural, so the passive is `are played`.',
+    explanation: '`games` is more than one, so `are played`, not `is played`.',
     whyWrong: [
       '',
       '`is played` does not agree with the plural `games`.',
@@ -893,7 +902,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['lost', 'have lost', 'lose'],
     answer: 0,
     rule: 'perfectVsPast',
-    explanation: '`yesterday` is finished time, so the past simple `lost`.',
+    explanation: '`yesterday` is over and done, so `lost`, not `have lost`.',
     whyWrong: [
       '',
       '`have lost` is the present perfect, which `yesterday` forbids.',
@@ -908,7 +917,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have seen', 'saw', 'see'],
     answer: 1,
     rule: 'perfectVsPast',
-    explanation: '`last week` is finished time, so the past simple `saw`.',
+    explanation: '`last week` is over and done, so `saw`, not `have seen`.',
     whyWrong: [
       '`have seen` is the present perfect, which `last week` forbids.',
       '',
@@ -923,7 +932,8 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['visited', 'visits', 'has visited'],
     answer: 2,
     rule: 'perfectVsPast',
-    explanation: '`since Friday` reaches up to now, so the present perfect.',
+    explanation:
+      '`since Friday` still reaches today, so `has visited`, not `visited`.',
     whyWrong: [
       '`visited` is the past simple, which `since` forbids.',
       '`visits` is the present simple, which `since` forbids.',
@@ -938,7 +948,7 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have gone', 'went', 'go'],
     answer: 1,
     rule: 'perfectVsPast',
-    explanation: '`in 2019` is finished time, so the past simple `went`.',
+    explanation: '`in 2019` is over and done, so `went`, not `have gone`.',
     whyWrong: [
       '`have gone` is the present perfect, which `in 2019` forbids.',
       '',
@@ -968,7 +978,8 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has lived', 'lived', 'lives'],
     answer: 0,
     rule: 'perfectVsPast',
-    explanation: '`since 2015` reaches up to now, so the present perfect.',
+    explanation:
+      '`since 2015` still reaches today, so `has lived`, not `lived`.',
     whyWrong: [
       '',
       '`lived` is the past simple, which `since` forbids.',

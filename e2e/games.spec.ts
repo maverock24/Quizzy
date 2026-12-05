@@ -35,6 +35,19 @@ const GAME_CARDS: GameCardCase[] = [
 type PlayCounter = { __wordPlays?: number };
 
 /**
+ * Everything the screen drew, however briefly, as the init script's
+ * `MutationObserver` saw it. A deal that is replaced inside one frame still
+ * lands here, because the callback runs at the end of the microtask that drew
+ * it: reading the screen after it settles cannot see what a child saw first.
+ */
+type FirstDealWatch = {
+  /** The spelling boxes' text, deduplicated in order. */
+  boxes: string[];
+  /** The grammar prompt's text, deduplicated in order. */
+  prompts: string[];
+};
+
+/**
  * An onboarded English child, copied from `seedContext` in
  * `e2e/i18n-coverage.spec.ts`. The `speechSynthesis` stub is the part that
  * matters: left alone, the voice loader re-renders the tree about once a second
@@ -81,6 +94,36 @@ async function seedContext(
       removeEventListener() {},
       getVoices: () => [],
     } as unknown as SpeechSynthesis;
+    /*
+     * Every reading of the spelling boxes and the grammar prompt, in order and
+     * deduplicated: the record of what was drawn, not only of what is left when
+     * the screen settles. `firstDeal` reads it back.
+     */
+    const watch = window as unknown as { __seen?: FirstDealWatch };
+    watch.__seen = { boxes: [], prompts: [] };
+    const push = (key: 'boxes' | 'prompts', value: string) => {
+      const list = watch.__seen?.[key];
+      if (value && list && list[list.length - 1] !== value) {
+        list.push(value);
+      }
+    };
+    new MutationObserver(() => {
+      push(
+        'boxes',
+        Array.from(document.querySelectorAll('[data-testid^="spelling-box-"]'))
+          .map((node) => node.textContent)
+          .join(''),
+      );
+      push(
+        'prompts',
+        document.querySelector('[data-testid="grammar-prompt"]')?.textContent ??
+          '',
+      );
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
   }, seed);
   return context;
 }
@@ -313,6 +356,21 @@ async function grammarItemOnScreen(page: Page): Promise<GrammarItem> {
 }
 
 /**
+ * The explanation as the child reads it, not the bank's string. The bank writes
+ * the words a rule is about in backticks and the screen draws each of them as a
+ * run of its own, so the rendered text has no mark in it and every word of the
+ * bank's sentence. Asserting `item.explanation` itself is what let literal
+ * backticks ship: the test blessed the string instead of reading the screen.
+ */
+async function expectRenderedExplanation(page: Page, explanation: string) {
+  const rendered = page.getByTestId('grammar-explanation');
+  await expect(rendered).toBeVisible();
+  await expect(rendered).toHaveText(explanation.replace(/`/g, ''));
+  const shown = await rendered.innerText();
+  expect(shown).not.toContain('`');
+}
+
+/**
  * True when some element inside `testId` is drawn with a strike through it. The
  * label is a child of the button, so the decoration is read from the subtree
  * rather than from the pressable's own box.
@@ -325,6 +383,94 @@ async function struckThrough(page: Page, testId: string): Promise<boolean> {
         getComputedStyle(child).textDecorationLine.includes('line-through'),
       ),
     );
+}
+
+/** What the init script's observer recorded, in the order it was drawn. */
+async function firstDeal(page: Page): Promise<FirstDealWatch> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __seen?: FirstDealWatch }).__seen ?? {
+        boxes: [],
+        prompts: [],
+      },
+  );
+}
+
+/** The top of the absolute tab bar in the viewport, in whole pixels. */
+async function tabBarTop(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const bar = document.querySelector('[role="tablist"]');
+    const rect = bar?.getBoundingClientRect();
+    return rect ? Math.round(rect.top) : -1;
+  });
+}
+
+/**
+ * Every control on the screen with the bottom of its box, read with the page
+ * at rest: nothing here scrolls first, because the state a child arrives in is
+ * the state a control has to be reachable in.
+ */
+async function controlsOf(
+  page: Page,
+): Promise<{ name: string; bottom: number }[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('[role="button"]'))
+      .map((node) => {
+        const name =
+          node.getAttribute('data-testid') ?? node.textContent?.trim() ?? '';
+        const rect = node.getBoundingClientRect();
+        return { name, bottom: Math.round(rect.bottom) };
+      })
+      .filter((control) => control.name.length > 0),
+  );
+}
+
+/**
+ * Spells the word the study beat shows, by tapping the tiles that carry its
+ * letters in order. The word is read off the screen rather than from a pool, so
+ * this works at either level and never guesses: every tap is the next letter, so
+ * none is refused and each poll after a tap is one whole box.
+ */
+async function spellStudiedWord(page: Page): Promise<string> {
+  let word = '';
+  for (let attempt = 0; attempt < 200 && word === ''; attempt += 1) {
+    word = (await page.getByTestId('spelling-boxes').innerText()).replace(
+      /\s+/g,
+      '',
+    );
+    if (word === '') await page.waitForTimeout(50);
+  }
+  expect(word, 'the study beat showed no word').not.toBe('');
+
+  const rack = await page
+    .locator('[data-testid^="spelling-tile-"]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        index: Number((node.getAttribute('data-testid') ?? '').split('-')[2]),
+        letter: (node.textContent ?? '').trim(),
+      })),
+    );
+
+  // The study beat ends when the boxes empty; a tap before that is not a turn.
+  await expect.poll(() => placedCount(page), { timeout: 10000 }).toBe(0);
+
+  const used: number[] = [];
+  for (const letter of word) {
+    const tile = rack.find(
+      (candidate) =>
+        candidate.letter === letter && !used.includes(candidate.index),
+    );
+    if (!tile) throw new Error(`no tile for ${letter} of ${word}`);
+    used.push(tile.index);
+    const before = await placedCount(page);
+    await page
+      .getByTestId(`spelling-tile-${tile.index}`)
+      .click({ force: true });
+    await expect
+      .poll(() => placedCount(page), { timeout: 5000 })
+      .toBe(before + 1);
+  }
+  return word;
 }
 
 test.describe('games', () => {
@@ -757,10 +903,10 @@ test.describe('games', () => {
     // browser can attest to.
     await expect.poll(() => wordPlays(page), { timeout: 20000 }).toBe(1);
 
-    // Not forced: the controls sit at the bottom of a scrolling screen and the
-    // tab bar is absolutely positioned over it, so a forced click at a button's
-    // centre lands on the tab bar and switches tab instead of pressing it. A
-    // plain click scrolls the button somewhere it can actually be pressed.
+    // Not forced, though nothing forces it: the controls sit at 511 to 551 at
+    // 390 x 844, well clear of a tab bar that starts at 775, and the layout test
+    // below holds every control on this screen to that. The plain click is kept
+    // because it scrolls nothing and presses the button where it is drawn.
     await page.getByTestId('listening-replay').click();
     await expect.poll(() => wordPlays(page), { timeout: 20000 }).toBe(2);
 
@@ -843,10 +989,16 @@ test.describe('games', () => {
     await page.getByTestId('game-card-grammar').click({ force: true });
     await expect(page.getByTestId('grammar-board')).toBeVisible();
 
-    // The picker sits under the back row and starts on easy, which is A2.
+    // The picker sits under the back row and starts on easy, which is A2. The
+    // state is `aria-pressed`, not `aria-selected`: the segment is a button, and
+    // `aria-selected` is not supported on that role.
     await expect(page.getByTestId('level-easy')).toHaveAttribute(
-      'aria-selected',
+      'aria-pressed',
       'true',
+    );
+    await expect(page.getByTestId('level-hard')).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
     expect(await counterOf(page, 'grammar-progress')).toBe(1);
 
@@ -869,7 +1021,7 @@ test.describe('games', () => {
     // The wrong choice is struck through at once, and the answer waits its beat.
     expect(await struckThrough(page, `grammar-choice-${wrong}`)).toBe(true);
     await expect(page.getByTestId(`grammar-choice-${wrong}`)).toHaveAttribute(
-      'aria-selected',
+      'aria-pressed',
       'false',
     );
     await expect(page.getByTestId('grammar-explanation')).toHaveCount(0);
@@ -878,12 +1030,10 @@ test.describe('games', () => {
     // why, and the key is the marked choice rather than the one tapped.
     await expect(page.getByTestId('grammar-gap')).toHaveText(right);
     await expect(page.getByTestId('grammar-explanation')).toBeVisible();
-    await expect(page.getByTestId('grammar-explanation')).toHaveText(
-      item.explanation,
-    );
+    await expectRenderedExplanation(page, item.explanation);
     await expect(page.getByTestId('grammar-gap')).not.toHaveText(mistaken);
     await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
-      'aria-selected',
+      'aria-pressed',
       'true',
     );
 
@@ -907,11 +1057,9 @@ test.describe('games', () => {
     // The child's own word goes into the gap, so the sentence is complete and
     // the rule is printed under it whether the tap was right or wrong.
     await expect(page.getByTestId('grammar-gap')).toHaveText(right);
-    await expect(page.getByTestId('grammar-explanation')).toHaveText(
-      item.explanation,
-    );
+    await expectRenderedExplanation(page, item.explanation);
     await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
-      'aria-selected',
+      'aria-pressed',
       'true',
     );
     // A right answer is not a miss, and nothing but the last sentence ends the
@@ -920,5 +1068,336 @@ test.describe('games', () => {
 
     await page.getByTestId('grammar-next').click({ force: true });
     await expect(page.getByTestId('grammar-progress')).toContainText('2');
+  });
+  /**
+   * A hard-level child, seeded with all three games on hard. Storage answers
+   * asynchronously, so this is the case that used to open on easy content: the
+   * deal, the drawing and the spoken word all have to wait for it.
+   */
+  test('a stored hard level deals hard content from the first frame', async ({
+    browser,
+  }) => {
+    const hardContext = await seedContext(browser, {
+      quizzy_kids_games: JSON.stringify({
+        levels: { spelling: 'hard', listening: 'hard', grammar: 'hard' },
+      }),
+    });
+    // The deal is pinned to the pool's list order, so the round is the same
+    // one every run: six words, sorted shortest first, and the hard pool's
+    // shortest is `butterfly`. The easy pool's is `cat`. A first deal at the
+    // wrong level shows up here as `['cat', 'butterfly']`, which is exactly
+    // what the review measured on the broken build.
+    await hardContext.addInitScript(() => {
+      Math.random = () => 0.0000001;
+    });
+    const hardPage = await hardContext.newPage();
+    hardPage.setDefaultTimeout(60000);
+    try {
+      await hardPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await hardPage.waitForTimeout(2000);
+
+      // Spelling. Every reading the boxes ever showed is recorded by the init
+      // script's observer, so a `cat` drawn for one frame cannot hide.
+      await hardPage.getByTestId('game-card-spelling').click({ force: true });
+      await expect(hardPage.getByTestId('spelling-board')).toBeVisible();
+      await hardPage.waitForTimeout(1600);
+      const dealt = await firstDeal(hardPage);
+      // One deal, at the hard level, and no easy word before it.
+      expect(dealt.boxes).toEqual(['butterfly']);
+      await expect(hardPage.getByTestId('level-picker')).toBeVisible();
+      await expect(hardPage.getByTestId('level-hard')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(hardPage.getByTestId('spelling-rack')).toBeVisible();
+      await expect(hardPage.getByTestId('spelling-gloss')).toBeVisible();
+
+      // Listening: one play for the first word, never the easy word and then
+      // the hard one. A fresh load rather than a back press, so each screen's
+      // first deal is read from a page that has just been built.
+      await hardPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await hardPage.waitForTimeout(1500);
+      await hardPage.getByTestId('game-card-listening').click({ force: true });
+      await expect(hardPage.getByTestId('listening-board')).toBeVisible();
+      await hardPage.waitForTimeout(1600);
+      expect(await wordPlays(hardPage)).toBe(1);
+      for (const index of [0, 1, 2, 3]) {
+        await expect(
+          hardPage.getByTestId(`listening-gloss-${index}`),
+        ).not.toBeEmpty();
+      }
+
+      // Grammar: the first sentence mounted is already a B1 item.
+      await hardPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await hardPage.waitForTimeout(1500);
+      await hardPage.getByTestId('game-card-grammar').click({ force: true });
+      await expect(hardPage.getByTestId('grammar-board')).toBeVisible();
+      await hardPage.waitForTimeout(1600);
+      const prompts = (await firstDeal(hardPage)).prompts;
+      expect(prompts.length).toBeGreaterThan(0);
+      for (const shown of prompts) {
+        const key = shown.replace(/[\s_]+/g, '');
+        const item = GRAMMAR_ITEMS.find(
+          (candidate) =>
+            candidate.prompt.replace(GAP, '').replace(/[\s_]+/g, '') === key,
+        );
+        expect(item, `no bank item for ${JSON.stringify(shown)}`).toBeDefined();
+        expect(item?.level, `the first sentence was ${shown}`).toBe('b1');
+      }
+    } finally {
+      await hardContext.close();
+    }
+  });
+
+  test('the picker switches spelling to hard, and a hard round plays through', async () => {
+    await page.getByTestId('game-card-spelling').click({ force: true });
+    await expect(page.getByTestId('spelling-board')).toBeVisible();
+    await expect(page.getByTestId('level-easy')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // The switch itself, which no test used to reach: the segment, the stored
+    // level and the re-deal all have to happen for the gloss to appear.
+    await page.getByTestId('level-hard').click({ force: true });
+    await expect(page.getByTestId('level-hard')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByTestId('level-easy')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    const words: string[] = [];
+    for (let index = 1; index <= 6; index += 1) {
+      if (index > 1) {
+        await expect
+          .poll(() => counterOf(page, 'spelling-progress'), { timeout: 20000 })
+          .toBe(index);
+      }
+      words.push(await spellStudiedWord(page));
+      // Every word above A1 is glossed and only four of the forty A1 words are,
+      // so six glossed words in a row is the hard pool: an easy round would
+      // have to deal all four of `tree`, `water`, `breakfast` and
+      // `grandmother` to pass, which is not a deal it can make.
+      await expect(page.getByTestId('spelling-gloss')).toBeVisible();
+    }
+    expect(new Set(words).size).toBe(6);
+
+    // Six words are a round, and the round's panel says so.
+    await expect(page.getByTestId('spelling-result')).toBeVisible();
+    await expect(page.getByTestId('spelling-new-game')).toBeVisible();
+  });
+
+  test('the picker switches grammar to hard, and a hard round plays through', async () => {
+    await page.getByTestId('game-card-grammar').click({ force: true });
+    await expect(page.getByTestId('grammar-board')).toBeVisible();
+    await page.getByTestId('level-hard').click({ force: true });
+    await expect(page.getByTestId('level-hard')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    for (let index = 1; index <= 6; index += 1) {
+      if (index > 1) {
+        await expect
+          .poll(() => counterOf(page, 'grammar-progress'))
+          .toBe(index);
+      }
+      const item = await grammarItemOnScreen(page);
+      expect(item.level, `sentence ${index} was ${item.id}`).toBe('b1');
+
+      await page.getByTestId(`grammar-choice-${item.answer}`).click({
+        force: true,
+      });
+      await expect(page.getByTestId('grammar-gap')).toHaveText(
+        item.options[item.answer],
+      );
+      await expectRenderedExplanation(page, item.explanation);
+      // The round moves on the child's own tap, the sixth included: index six
+      // is what draws the panel, and nothing advances on a timer.
+      await page.getByTestId('grammar-next').click({ force: true });
+    }
+
+    await expect(page.getByTestId('grammar-result')).toBeVisible();
+  });
+
+  test('the picker switches listening to hard, and a hard item is four gloss cards', async () => {
+    await page.getByTestId('game-card-listening').click({ force: true });
+    await expect(page.getByTestId('listening-board')).toBeVisible();
+    // Easy is four photographs: every option draws an `img`.
+    await expect(
+      page.locator('[data-testid^="listening-option-"] img'),
+    ).toHaveCount(4);
+
+    await page.getByTestId('level-hard').click({ force: true });
+    await expect(page.getByTestId('level-hard')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // The hard item is four gloss cards: no photograph inside any option, and
+    // a clause in each one.
+    await expect(
+      page.locator('[data-testid^="listening-option-"] img'),
+    ).toHaveCount(0);
+    for (const index of [0, 1, 2, 3]) {
+      await expect(
+        page.getByTestId(`listening-gloss-${index}`),
+      ).not.toBeEmpty();
+    }
+
+    // One easy word and one hard word were played, which is two requests and
+    // nowhere near the four an easy deal followed by a hard one would make.
+    await expect.poll(() => wordPlays(page), { timeout: 20000 }).toBe(2);
+    await page.waitForTimeout(1200);
+    expect(await wordPlays(page)).toBe(2);
+
+    // The round played out the way a stuck child plays it: every option of
+    // every item, until the third wrong pick reveals the answer. Six items and
+    // the panel at the end, which no spec used to reach.
+    for (let item = 1; item <= 6; item += 1) {
+      const before = await counterOf(page, 'listening-progress');
+      for (const index of [0, 1, 2]) {
+        await page
+          .getByTestId(`listening-option-${index}`)
+          .click({ force: true, timeout: 5000 })
+          .catch(() => undefined);
+        await page.waitForTimeout(120);
+      }
+      if (item < 6) {
+        await expect
+          .poll(() => counterOf(page, 'listening-progress'), { timeout: 10000 })
+          .toBe(before + 1);
+      }
+    }
+    await expect(page.getByTestId('listening-result')).toBeVisible();
+  });
+
+  test('every control on the three English screens clears the tab bar at 390 x 844', async ({
+    browser,
+  }) => {
+    // The shortest easy word at the exact viewport the picker broke: the rack is
+    // at its widest there, so this is the tallest the screen gets.
+    const layoutContext = await seedContext(browser);
+    await layoutContext.addInitScript(() => {
+      Math.random = () => 0.0000001;
+    });
+    const layoutPage = await layoutContext.newPage();
+    layoutPage.setDefaultTimeout(60000);
+    await layoutPage.setViewportSize({ width: 390, height: 844 });
+
+    try {
+      await layoutPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await layoutPage.waitForTimeout(2000);
+
+      // Spelling, at rest with the study beat over.
+      await layoutPage.getByTestId('game-card-spelling').click({ force: true });
+      await expect(layoutPage.getByTestId('spelling-board')).toBeVisible();
+      const studied = await layoutPage
+        .getByTestId('spelling-boxes')
+        .innerText();
+      expect(
+        studied.replace(/\s+/g, '').length,
+        'the layout case needs the shortest word',
+      ).toBe(3);
+      await expect
+        .poll(() => placedCount(layoutPage), { timeout: 10000 })
+        .toBe(0);
+      const barTop = await tabBarTop(layoutPage);
+      expect(barTop).toBeGreaterThan(0);
+      const spellingControls = await controlsOf(layoutPage);
+      expect(spellingControls.map((control) => control.name)).toContain(
+        'spelling-hear',
+      );
+      for (const control of spellingControls) {
+        expect(
+          control.bottom,
+          `${control.name} ends at ${control.bottom}, past the tab bar at ${barTop}`,
+        ).toBeLessThanOrEqual(barTop);
+      }
+
+      // Listening, at rest. A fresh load rather than a back press: the hub's
+      // entrance animation leaves the card hidden for longer than a test wants
+      // to wait, and the screen's layout is the same either way.
+      await layoutPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await layoutPage.waitForTimeout(1500);
+      await layoutPage
+        .getByTestId('game-card-listening')
+        .click({ force: true });
+      await expect(layoutPage.getByTestId('listening-board')).toBeVisible();
+      await layoutPage.waitForTimeout(800);
+      for (const control of await controlsOf(layoutPage)) {
+        expect(
+          control.bottom,
+          `${control.name} ends at ${control.bottom}, past the tab bar at ${barTop}`,
+        ).toBeLessThanOrEqual(barTop);
+      }
+
+      // Grammar, at rest and then after a miss, when the explanation and the
+      // Next control are the two furthest down the page.
+      await layoutPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await layoutPage.waitForTimeout(1500);
+      await layoutPage.getByTestId('game-card-grammar').click({ force: true });
+      await expect(layoutPage.getByTestId('grammar-board')).toBeVisible();
+      const item = await grammarItemOnScreen(layoutPage);
+      for (const control of await controlsOf(layoutPage)) {
+        expect(
+          control.bottom,
+          `${control.name} ends at ${control.bottom}, past the tab bar at ${barTop}`,
+        ).toBeLessThanOrEqual(barTop);
+      }
+      const wrong = [0, 1, 2].find((choice) => choice !== item.answer) ?? 0;
+      await layoutPage.getByTestId(`grammar-choice-${wrong}`).click({
+        force: true,
+      });
+      await expect(layoutPage.getByTestId('grammar-next')).toBeVisible();
+      for (const control of await controlsOf(layoutPage)) {
+        expect(
+          control.bottom,
+          `${control.name} ends at ${control.bottom}, past the tab bar at ${barTop}`,
+        ).toBeLessThanOrEqual(barTop);
+      }
+    } finally {
+      await layoutContext.close();
+    }
+  });
+
+  test('spelling says so and shows the word when the play is blocked', async ({
+    browser,
+  }) => {
+    // The spelling half of the fallback listening already has: a rejected
+    // autoplay leaves the word written out beside the boxes and says why.
+    const blockedContext = await seedContext(browser);
+    await blockedContext.addInitScript(() => {
+      HTMLMediaElement.prototype.play = function blocked() {
+        const refusal = new Error('blocked by the autoplay policy');
+        refusal.name = 'NotAllowedError';
+        return Promise.reject(refusal);
+      };
+    });
+    const blockedPage = await blockedContext.newPage();
+    blockedPage.setDefaultTimeout(60000);
+    try {
+      await blockedPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await blockedPage.waitForTimeout(2000);
+      await blockedPage
+        .getByTestId('game-card-spelling')
+        .click({ force: true });
+      await expect(blockedPage.getByTestId('spelling-board')).toBeVisible();
+
+      await expect(blockedPage.getByTestId('spelling-study-word')).toHaveText(
+        /^[a-z]{3,7}$/,
+      );
+      await expect(
+        blockedPage.getByTestId('spelling-sound-note'),
+      ).toBeVisible();
+      // The game is still playable: the rack is there to tap.
+      const tiles = blockedPage.locator('[data-testid^="spelling-tile-"]');
+      await expect(tiles).not.toHaveCount(0);
+    } finally {
+      await blockedContext.close();
+    }
   });
 });

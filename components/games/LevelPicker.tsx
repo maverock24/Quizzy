@@ -17,6 +17,13 @@ import type { GameLevel } from '@/services/games/gameProgress';
  */
 const SEGMENT_HEIGHT = 44;
 
+/**
+ * What the control takes out of the page: the segment's 44 px and the 12 px
+ * margin under the row. A screen that has to make room for the picker measures
+ * against this rather than against a number of its own.
+ */
+export const LEVEL_PICKER_HEIGHT = SEGMENT_HEIGHT + SPACING.section;
+
 type LevelPickerProps = {
   /** The game's stored level, which one segment draws as chosen. */
   level: GameLevel;
@@ -42,7 +49,9 @@ const SEGMENTS: readonly { level: GameLevel; testID: string }[] = [
  * back row and always visible: a sibling sharing a tablet has to be able to
  * change it without a dialog to dismiss. Both segments are the same size, so the
  * control never moves as the choice changes, and the chosen one is marked by its
- * fill, its brighter label and `aria-selected` for a screen reader.
+ * fill, its brighter label and `aria-pressed` for a screen reader: the segment
+ * is a button, and `aria-selected` is not supported on that role, so the state
+ * would have been conveyed by colour alone.
  */
 export function LevelPicker({
   level,
@@ -62,7 +71,7 @@ export function LevelPicker({
             onPress={() => onChange(segment.level)}
             accessibilityRole="button"
             accessibilityLabel={label}
-            aria-selected={active}
+            aria-pressed={active}
             style={[
               styles.segment,
               active && { backgroundColor: withAlpha(accent, 0.24) },

@@ -63,10 +63,12 @@ const ADVANCE_MS = 900;
 const REVEAL_MS = 1600;
 
 /**
- * The words one level deals. Easy is the thirty-six photographed A1 words; hard
- * is the glossed A2 and B1 words, which have no picture and are offered as four
- * gloss cards. Every one of the 120 has a recording, so both levels play the
- * word rather than writing it out.
+ * The words one level deals. Easy is the thirty-six photographed A1 words, so
+ * every option is a photograph; hard is the glossed A2 and B1 words, which have
+ * no picture and are offered as four gloss cards. Every one of the 120 has a
+ * recording, so both levels play the word rather than writing it out. The four
+ * A1 words no photograph carries are not here at all: a gloss card beside three
+ * photographs would be the one card a child could spot without listening.
  */
 function poolFor(level: GameLevel): readonly EnglishWord[] {
   return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
@@ -96,7 +98,7 @@ export default function ListeningScreen() {
   const { t } = useTranslation();
   const { audioEnabled } = useQuiz();
   const { awardGameXp } = useGamification();
-  const { record, progress, levels, setLevel } = useGameProgress();
+  const { record, progress, levels, setLevel, isLoaded } = useGameProgress();
   const { match, miss } = useFeedback();
   const { playWord } = useWordAudio();
   const { width } = useWindowDimensions();
@@ -105,37 +107,37 @@ export default function ListeningScreen() {
   // level: easy deals the photographed words a recording plays, hard the glossed
   // words above A1, and every option comes from the target's own level.
   const level = levels.listening;
-  const [words, setWords] = useState<readonly EnglishWord[]>(() =>
-    pickRound({ words: poolFor(level) }),
-  );
+  /**
+   * The round's words, empty until storage has answered. The stored level
+   * arrives asynchronously, so a round dealt on the first render would always
+   * be an easy one: a hard-level child would hear an easy word and a hard one,
+   * two plays before touching anything. `startRound` is called once the level is
+   * known, and it deals and plays in the same pass.
+   */
+  const [words, setWords] = useState<readonly EnglishWord[]>([]);
   const [index, setIndex] = useState(0);
   /** Items that took at least one wrong pick: the round's stored count. */
   const [misses, setMisses] = useState(0);
-  const [item, setItem] = useState<ListeningItem | null>(() => {
-    const first = words[0];
-    return first ? startItem(first, { words: poolFor(level) }) : null;
-  });
+  const [item, setItem] = useState<ListeningItem | null>(null);
   /**
    * The written word, shown from the start when the app is muted. The handle is
    * optional in the type and no word in the list is without one, so the second
    * half of this stays as the fallback for a record that ever loses its file:
    * the word is read rather than the screen sitting silent.
    */
-  const [showWord, setShowWord] = useState(
-    () => !audioEnabled || words[0]?.audio === undefined,
-  );
+  const [showWord, setShowWord] = useState(() => !audioEnabled);
   /** A word that did not play: the screen says so instead of going quiet. */
   const [soundFailed, setSoundFailed] = useState(false);
 
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round pays out once, however many renders follow it. */
   const settled = useRef(false);
-  const started = useRef(false);
   /** The level the round on screen was dealt at, so a change can re-deal it. */
-  const dealtLevel = useRef<GameLevel>(level);
+  const dealtLevel = useRef<GameLevel | null>(null);
 
   const current = words[index];
-  const finished = index >= words.length;
+  /** A round with no words yet is not a finished one: it has not started. */
+  const finished = words.length > 0 && index >= words.length;
   const bestTries = progress.listening.bestTries;
   const side = tileSideFor(width, OPTION_GAP, 2);
   const photoSide = Math.max(side - PHOTO_INSET, 1);
@@ -182,14 +184,9 @@ export default function ListeningScreen() {
     };
   }, [clearAdvanceTimer]);
 
-  // The first word plays itself, exactly as every later one does. The guard
-  // keeps a language change or an audio setting flip from replaying it.
-  useEffect(() => {
-    const first = words[0];
-    if (started.current || !first) return;
-    started.current = true;
-    void playOrReveal(first.audio);
-  }, [playOrReveal, words]);
+  // The first word plays itself inside `startRound`, exactly as every later one
+  // does, and nothing else plays it: a language change or an audio setting flip
+  // must not replay it.
 
   // Sound turned off mid-round: the written word takes over from the recording.
   useEffect(() => {
@@ -293,15 +290,16 @@ export default function ListeningScreen() {
   };
 
   // A stored level arrives after the first render, because storage is read
-  // asynchronously: the round dealt on easy is replaced by one at the level the
-  // child actually left behind, so a hard round never opens on photo words.
+  // asynchronously: the round is dealt once the level is known, so a hard round
+  // never opens by playing an easy word first. The level is recorded before the
+  // deal, so one render can never deal twice.
   useEffect(() => {
-    if (dealtLevel.current === level) {
+    if (!isLoaded || dealtLevel.current === level) {
       return;
     }
     dealtLevel.current = level;
     startRound(level);
-  }, [level, startRound]);
+  }, [isLoaded, level, startRound]);
 
   const right = rightFirstTime(misses);
   const resultLines: GameResultLine[] = [
@@ -342,10 +340,12 @@ export default function ListeningScreen() {
       />
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="listening-progress">
-          {t('kids_game_word_progress', {
-            n: Math.min(index + 1, words.length),
-            total: words.length,
-          })}
+          {words.length > 0
+            ? t('kids_game_word_progress', {
+                n: Math.min(index + 1, words.length),
+                total: words.length,
+              })
+            : null}
         </Text>
       </View>
 
@@ -373,7 +373,7 @@ export default function ListeningScreen() {
                       })
                     : undefined
                 }
-                aria-selected={crossed}
+                aria-pressed={crossed}
                 style={[
                   styles.option,
                   {
@@ -481,7 +481,7 @@ export default function ListeningScreen() {
             onPress={() => setShowWord(true)}
             accessibilityRole="button"
             accessibilityLabel={t('kids_game_show_word')}
-            aria-selected={wordVisible}
+            aria-pressed={wordVisible}
             style={[styles.control, wordVisible && styles.controlOpen]}
             testID="listening-show-word"
           >

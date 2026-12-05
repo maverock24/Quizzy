@@ -14,7 +14,10 @@ import {
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
-import { LevelPicker } from '@/components/games/LevelPicker';
+import {
+  LEVEL_PICKER_HEIGHT,
+  LevelPicker,
+} from '@/components/games/LevelPicker';
 import { useQuiz } from '@/components/Quizprovider';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
@@ -35,7 +38,7 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { useWordAudio } from '@/hooks/useWordAudio';
 import { rewardFor } from '@/services/games/gameRewards';
-import { HARD_WORDS, PHOTO_WORDS } from '@/services/games/englishWords';
+import { A1_WORDS, HARD_WORDS } from '@/services/games/englishWords';
 import type { EnglishWord } from '@/services/games/englishWords';
 import type { GameLevel } from '@/services/games/gameProgress';
 import {
@@ -70,13 +73,14 @@ const ADVANCE_MS = 900;
 type Dealt = { round: SpellingRound; word: WordState };
 
 /**
- * The words one level deals. Easy is the thirty-six photographed A1 words this
- * screen has always dealt; hard is the glossed A2 and B1 words, which carry no
- * picture and no recording, so the study beat shows the gloss where the
- * photograph was and there is nothing to hear.
+ * The words one level deals. Easy is the forty A1 words, photographed or
+ * glossed, because this screen draws a picture or a clause equally well; hard
+ * is the eighty glossed A2 and B1 words. Every one of the 120 has a recording,
+ * so both levels can say their word, and a word no photograph carries shows its
+ * gloss where the picture would be.
  */
 function poolFor(level: GameLevel): readonly EnglishWord[] {
-  return level === 'hard' ? HARD_WORDS : PHOTO_WORDS;
+  return level === 'hard' ? HARD_WORDS : A1_WORDS;
 }
 
 /** The first word of a fresh round at this level, dealt and ready to show. */
@@ -229,14 +233,21 @@ function LetterTile({
 export default function SpellingScreen() {
   const { t } = useTranslation();
   const { awardGameXp } = useGamification();
-  const { record, progress, levels, setLevel } = useGameProgress();
+  const { record, progress, levels, setLevel, isLoaded } = useGameProgress();
   const { tap, match, miss } = useFeedback();
   const { playWord } = useWordAudio();
   const { audioEnabled } = useQuiz();
   const { width } = useWindowDimensions();
 
   const level = levels.spelling;
-  const [dealt, setDealt] = useState<Dealt>(() => deal(level));
+  /**
+   * The round on screen, or `null` until storage has answered. The stored level
+   * arrives asynchronously, so a round dealt on the first render would always
+   * be an easy one: a hard-level child would be shown and spoken an easy word,
+   * then watch it replaced. Nothing is dealt, drawn or spoken before the level
+   * is known.
+   */
+  const [dealt, setDealt] = useState<Dealt | null>(null);
   /** True while the word is showing itself, before the boxes empty. */
   const [studying, setStudying] = useState(true);
   /** A word that did not play: it stays written out and the screen says why. */
@@ -251,10 +262,11 @@ export default function SpellingScreen() {
   /** A finished round pays out once, however many renders follow it. */
   const settled = useRef(false);
   /** The level the round on screen was dealt at, so a change can re-deal it. */
-  const dealtLevel = useRef<GameLevel>(level);
+  const dealtLevel = useRef<GameLevel | null>(null);
 
-  const { round, word } = dealt;
-  const current = round.words[round.done];
+  const round = dealt ? dealt.round : null;
+  const word = dealt ? dealt.word : null;
+  const current = round ? round.words[round.done] : undefined;
   const bestTries = progress.spelling.bestTries;
 
   /**
@@ -266,7 +278,7 @@ export default function SpellingScreen() {
    */
   const perRow = tilesPerRow(contentWidth(width), TILE_GAP, MIN_TILE_SIDE);
   const tileRows = rackRows(
-    word.rack.map((letter, index) => ({ letter, index })),
+    (word ? word.rack : []).map((letter, index) => ({ letter, index })),
     perRow,
   );
   const widestRow = tileRows.reduce(
@@ -276,7 +288,15 @@ export default function SpellingScreen() {
 
   /** One size for a box and a tile, so a placed letter sits under its box. */
   const side = tileSideFor(width, TILE_GAP, widestRow);
-  const photoSide = contentWidth(width);
+  /**
+   * The picture's band, less the level picker's own height. The picker is 44 px
+   * of segments plus a 12 px margin the picture used to occupy, and at 390 x 844
+   * a three-letter word with the picker on the page put the Hear control at 761
+   * to 801, under a tab bar that starts at 775. The picture is the only band on
+   * this screen that can give the room back, and it gives exactly what the
+   * picker took: 294 px instead of 350.
+   */
+  const photoSide = contentWidth(width) - LEVEL_PICKER_HEIGHT;
 
   const clearStudyTimer = useCallback(() => {
     if (studyTimer.current !== null) {
@@ -346,24 +366,15 @@ export default function SpellingScreen() {
     [clearStudyTimer, studyWord],
   );
 
-  // The first word shows and speaks itself once, exactly as every later one
-  // does, so there is one study path and not two.
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    beginWord({ round, word });
-  }, [beginWord, round, word]);
-
   // One finished round: one recorded result, one payout, once.
   useEffect(() => {
-    if (!round.finished || settled.current) {
+    if (!round || !round.finished || settled.current) {
       return;
     }
     settled.current = true;
     const improved = record('spelling', { tries: round.hints });
     awardGameXp(rewardFor(improved));
-  }, [round.finished, round.hints, record, awardGameXp]);
+  }, [round, record, awardGameXp]);
 
   /** A fresh round at `nextLevel`, from the same entry point every restart takes. */
   const beginRound = useCallback(
@@ -376,16 +387,18 @@ export default function SpellingScreen() {
     [beginWord, clearAdvanceTimer, clearStudyTimer],
   );
 
-  // A stored level arrives after the first render, because storage is read
-  // asynchronously: the round dealt on easy is replaced by one at the level the
-  // child actually left behind, so a hard round never opens on easy words.
+  // One effect deals: the first round waits for storage, and a changed level
+  // re-deals. The level is known only after `isLoaded`, so the first deal is
+  // already at the level the child left behind and there is no easy round to
+  // replace, and `dealtLevel` is set by the same deal that starts the round, so
+  // a second deal at the same level is impossible.
   useEffect(() => {
-    if (dealtLevel.current === level) {
+    if (!isLoaded || dealtLevel.current === level) {
       return;
     }
     dealtLevel.current = level;
     beginRound(level);
-  }, [beginRound, level]);
+  }, [beginRound, isLoaded, level]);
 
   /** Move the round on by one word, or leave the result panel open. */
   const advance = (fromRound: SpellingRound, fromWord: WordState) => {
@@ -402,8 +415,9 @@ export default function SpellingScreen() {
   };
 
   const handleTap = (index: number) => {
-    // The study beat is not a turn: a tap during it would be spelled blind.
-    if (studying || round.finished || word.solved) {
+    // The study beat is not a turn: a tap during it would be spelled blind. A
+    // screen with no round yet has no boxes to fill either.
+    if (!round || !word || studying || round.finished || word.solved) {
       return;
     }
     const letter = word.rack[index];
@@ -431,10 +445,10 @@ export default function SpellingScreen() {
       return;
     }
 
-    // Spelled: hear it once more, then let the next word in.
+    // Spelled: hear it once more, then let the next word in. Every one of the
+    // 120 words carries a recording, so a glossed word is heard like a
+    // photographed one; a record that ever lost its file is simply not played.
     match();
-    // A gloss-only word has no recording, so there is nothing to play: on the
-    // hard level every word is glossed, so only the photo words are heard.
     if (current && current.audio !== undefined) {
       void playWord(current.audio);
     }
@@ -451,9 +465,9 @@ export default function SpellingScreen() {
 
   /** What the boxes hold: the whole word while studying, the placed letters after. */
   const boxLetters = Array.from(
-    { length: word.word.length },
+    { length: word ? word.word.length : 0 },
     (_unused, index) =>
-      (studying ? word.word[index] : word.placed[index]) ?? '',
+      (studying ? word?.word[index] : word?.placed[index]) ?? '',
   );
 
   /** The boxes wrap exactly as the tiles do, so each box sits above its tile. */
@@ -463,7 +477,7 @@ export default function SpellingScreen() {
   );
 
   const resultLines: GameResultLine[] = [
-    { text: t('kids_game_spelling_line', { hints: round.hints }) },
+    { text: t('kids_game_spelling_line', { hints: round ? round.hints : 0 }) },
   ];
   if (bestTries !== undefined) {
     resultLines.push({
@@ -473,18 +487,19 @@ export default function SpellingScreen() {
   }
 
   /** The win notice: over the board, so it cannot land below the fold. */
-  const resultPanel = round.finished ? (
-    <GameResultPanel
-      title={t('kids_game_win')}
-      lines={resultLines}
-      actionLabel={t('kids_game_new_game')}
-      accent={ACCENTS.spelling}
-      testID="spelling-result"
-      actionTestID="spelling-new-game"
-      style={OVERLAY_PANEL}
-      onAction={newGame}
-    />
-  ) : undefined;
+  const resultPanel =
+    round && round.finished ? (
+      <GameResultPanel
+        title={t('kids_game_win')}
+        lines={resultLines}
+        actionLabel={t('kids_game_new_game')}
+        accent={ACCENTS.spelling}
+        testID="spelling-result"
+        actionTestID="spelling-new-game"
+        style={OVERLAY_PANEL}
+        onAction={newGame}
+      />
+    ) : undefined;
 
   return (
     <GamesScreenShell entranceBase={2} overlay={resultPanel}>
@@ -497,10 +512,12 @@ export default function SpellingScreen() {
       />
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="spelling-progress">
-          {t('kids_game_word_progress', {
-            n: Math.min(round.done + 1, round.words.length),
-            total: round.words.length,
-          })}
+          {round
+            ? t('kids_game_word_progress', {
+                n: Math.min(round.done + 1, round.words.length),
+                total: round.words.length,
+              })
+            : null}
         </Text>
       </View>
 
@@ -527,7 +544,7 @@ export default function SpellingScreen() {
 
       {/* The word a failed play could not say, kept beside the boxes so it can
           still be copied while the letters are placed. */}
-      {soundFailed && current ? (
+      {soundFailed && current && word ? (
         <View style={styles.study}>
           <Text style={styles.studyWord} testID="spelling-study-word">
             {word.word}
@@ -574,7 +591,7 @@ export default function SpellingScreen() {
                     letter={letter}
                     index={index}
                     side={side}
-                    used={word.used.includes(index)}
+                    used={word ? word.used.includes(index) : false}
                     shakeToken={shake.index === index ? shake.token : 0}
                     pulseToken={pulse.index === index ? pulse.token : 0}
                     accent={ACCENTS.spelling}
@@ -589,8 +606,10 @@ export default function SpellingScreen() {
 
       {/* After the sixth word there is nothing left to hear, so the control is
           not drawn at all: a disabled button that looks live is worse than no
-          button, and the panel below is the only thing to press. A gloss-only
-          word has no recording either, so the control is not drawn for it. */}
+          button, and the panel below is the only thing to press. Every word
+          the list carries has a recording, glossed or photographed, so this is
+          drawn on the hard level too and the only thing that hides it is the
+          end of the round. */}
       {current && current.audio !== undefined ? (
         <Pressable
           onPress={() => {

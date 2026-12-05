@@ -7,6 +7,12 @@
  * Every one of the 120 carries a recording, so the hard level hears its word
  * and picks the gloss that defines it.
  *
+ * Every one of the 120 is dealt by a screen. Spelling draws all forty A1 words
+ * at the easy level, photograph or gloss, and the eighty above A1 at the hard
+ * one; listening draws the thirty-six photographed words at easy and the same
+ * eighty at hard; word memory draws the photographs. The four A1 words no
+ * photograph carries were dead content until spelling took the whole level.
+ *
  * The list is our own selection, screened word by word against the Cambridge
  * English Pre A1 Starters, A1 Movers and A2 Flyers word lists for the A1 and A2
  * tiers and against the per-word CEFR label in the Cambridge Dictionary for B1.
@@ -55,9 +61,12 @@ export interface EnglishWord {
    */
   theme?: WordTheme;
   /**
-   * The confusable set. Two words a small thumbnail can confuse share a group,
-   * and the listening game never offers one as the other's distractor. Absent
-   * on a glossed word, for the same reason as `theme`.
+   * The confusable set. Two words a child could read the same way share a
+   * group, and the listening game never puts two of them in one item: on a
+   * photograph, two thumbnails a small picture confuses; on a glossed word,
+   * two clauses that paraphrase each other. A glossed word carries no `theme`
+   * (a theme groups photos), so on the hard level the group is the only
+   * exclusion there is.
    */
   group?: string;
   /** The `require` handle of the bundled photograph, if one carries the word. */
@@ -658,6 +667,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'excellent',
     level: 'a2',
+    group: 'firstRate',
     gloss: 'as good as something can be',
     audio: require('../../assets/sounds/words/excellent.mp3'),
   },
@@ -700,12 +710,14 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'wonderful',
     level: 'a2',
+    group: 'firstRate',
     gloss: 'so good that it makes you happy',
     audio: require('../../assets/sounds/words/wonderful.mp3'),
   },
   {
     word: 'suddenly',
     level: 'a2',
+    group: 'rightAway',
     gloss: 'quickly, when you did not expect it',
     audio: require('../../assets/sounds/words/suddenly.mp3'),
   },
@@ -736,6 +748,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'immediately',
     level: 'a2',
+    group: 'rightAway',
     gloss: 'right away, with no waiting',
     audio: require('../../assets/sounds/words/immediately.mp3'),
   },
@@ -744,6 +757,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'knowledge',
     level: 'b1',
+    group: 'schooling',
     gloss: 'all the things a person has learned and understands',
     audio: require('../../assets/sounds/words/knowledge.mp3'),
   },
@@ -780,12 +794,14 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'education',
     level: 'b1',
+    group: 'schooling',
     gloss: 'the teaching and learning you get at school',
     audio: require('../../assets/sounds/words/education.mp3'),
   },
   {
     word: 'attention',
     level: 'b1',
+    group: 'noticing',
     gloss: 'watching or listening to something carefully',
     audio: require('../../assets/sounds/words/attention.mp3'),
   },
@@ -798,12 +814,14 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'imagination',
     level: 'b1',
+    group: 'makingNew',
     gloss: 'the power to make pictures and stories in your mind',
     audio: require('../../assets/sounds/words/imagination.mp3'),
   },
   {
     word: 'achieve',
     level: 'b1',
+    group: 'gotResult',
     gloss: 'to do something good after trying hard',
     audio: require('../../assets/sounds/words/achieve.mp3'),
   },
@@ -846,6 +864,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'notice',
     level: 'b1',
+    group: 'noticing',
     gloss: 'to see something and become aware of it',
     audio: require('../../assets/sounds/words/notice.mp3'),
   },
@@ -888,6 +907,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'successful',
     level: 'b1',
+    group: 'gotResult',
     gloss: 'getting the result you wanted',
     audio: require('../../assets/sounds/words/successful.mp3'),
   },
@@ -900,6 +920,7 @@ export const ENGLISH_WORDS: readonly EnglishWord[] = [
   {
     word: 'creative',
     level: 'b1',
+    group: 'makingNew',
     gloss: 'good at making new things or ideas',
     audio: require('../../assets/sounds/words/creative.mp3'),
   },
@@ -932,10 +953,31 @@ export const PHOTO_WORDS: readonly PhotoWord[] =
   ENGLISH_WORDS.filter(isPhotoWord);
 
 /**
+ * Every A1 word: the thirty-six a photograph carries and the four that only a
+ * gloss does (`tree`, `water`, `breakfast`, `grandmother`). Spelling's easy
+ * level deals from this, because a screen that can show a gloss as readily as
+ * a picture has no reason to hide four words; listening's easy level stays on
+ * `PHOTO_WORDS`, because its four options are photographs and a gloss card
+ * beside them would be the odd one out.
+ */
+export const A1_WORDS: readonly EnglishWord[] = ENGLISH_WORDS.filter(
+  (entry) => entry.level === 'a1',
+);
+
+/**
  * Every word above A1: the eighty glossed A2 and B1 words, and the pool the
  * hard level deals from. No photograph carries any of them, so a game that
  * shows a picture cannot draw here; the gloss is the card the child picks from,
  * and the recording is what the level plays first.
+ *
+ * Those eighty are also where the glossed `group` tags live: `rightAway`
+ * (`suddenly`, `immediately`), `firstRate` (`excellent`, `wonderful`),
+ * `schooling` (`knowledge`, `education`), `noticing` (`notice`, `attention`),
+ * `makingNew` (`creative`, `imagination`) and `gotResult` (`achieve`,
+ * `successful`). Each pair's two clauses can be read for the other word, so no
+ * listening item may offer both. The pairs are same-level by construction, and
+ * an option never leaves the target's level, so a tag only has to hold inside
+ * its own level: `recently` (B1) against `already` (A2) never share an item.
  */
 export const HARD_WORDS: readonly EnglishWord[] = ENGLISH_WORDS.filter(
   (entry) => entry.level !== 'a1',

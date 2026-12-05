@@ -1,7 +1,7 @@
 import { test, expect, Browser, BrowserContext, Page } from '@playwright/test';
 
 import { GRAMMAR_ITEMS } from '../services/games/grammarItems';
-import { GAP } from '../services/games/grammarRules';
+import { GAP, explanationRuns } from '../services/games/grammarRules';
 
 // The locale files are the source of truth, so the sweep stays in step with them.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -225,7 +225,9 @@ function stripGameWords(text: string): string {
  * and `English` all appear in explanations. The bank is imported rather than
  * copied because, unlike the word module, it loads no asset. Phrases are
  * removed as they are; an option is removed as a whole word only, because
- * `a`, `an` and `the` are options too.
+ * `a`, `an` and `the` are options too. The explanation is removed as the screen
+ * draws it, with its quoted runs as plain words and no backtick, because that
+ * is the string on the page.
  */
 function stripGrammarContent(text: string): string {
   let out = text;
@@ -234,7 +236,9 @@ function stripGrammarContent(text: string): string {
     const parts = [
       item.prompt.slice(0, at),
       item.prompt.slice(at + GAP.length),
-      item.explanation,
+      explanationRuns(item.explanation)
+        .map((run) => run.text)
+        .join(''),
     ];
     for (const part of parts) {
       const phrase = part.trim();

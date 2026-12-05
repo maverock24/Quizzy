@@ -339,10 +339,14 @@ export function splitGap(prompt: string): GapContext | null {
 }
 
 /**
- * The prompt with an option in the gap, the only way a sentence is ever drawn
- * filled. An option that is not an index of this item's options, or is not an
- * integer, falls back to the key, so the gap always holds a sentence that was
- * checked rather than a blank.
+ * The prompt with an option in the gap. This is the reference reading of a
+ * filled sentence and what the tests compare against; the screen draws the gap
+ * as its own run inside the sentence (a tinted slot the word sits in), so it
+ * reads the key's text from `item.options[item.answer]` rather than calling
+ * this, and this is not the only way a sentence is drawn filled. An option that
+ * is not an index of this item's options, or is not an integer, falls back to
+ * the key, so the gap always holds a sentence that was checked rather than a
+ * blank.
  */
 export function fillGap(item: GrammarItem, option: number): string {
   const usable =
@@ -350,6 +354,31 @@ export function fillGap(item: GrammarItem, option: number): string {
       ? option
       : item.answer;
   return item.prompt.replace(GAP, item.options[usable]);
+}
+
+/** One run of an explanation: the text as the child reads it. */
+export interface ExplanationRun {
+  /** The run's words, with no backticks: exactly what the screen draws. */
+  text: string;
+  /** True when the bank wrote this run between backticks. */
+  quoted: boolean;
+}
+
+/**
+ * An explanation split into its plain and quoted runs. The bank writes the
+ * words a rule is about in backticks, and a child reads the word rather than the
+ * mark, so the screen draws the quoted runs as themselves and never prints a
+ * backtick. The text of every run, joined, is the explanation with its
+ * backticks removed, which is what the i18n sweep strips.
+ */
+export function explanationRuns(text: string): ExplanationRun[] {
+  const runs: ExplanationRun[] = [];
+  const parts = text.split('`');
+  for (const [index, part] of parts.entries()) {
+    if (part === '') continue;
+    runs.push({ text: part, quoted: index % 2 === 1 });
+  }
+  return runs;
 }
 
 /**
@@ -1208,7 +1237,11 @@ export function judge(item: GrammarItem, choice: number): JudgeOutcome {
   return choice === item.answer ? 'right' : 'wrong';
 }
 
-/** The round's miss count: one per wrong tap, the smaller-is-better score. */
+/**
+ * The round's miss count: one per wrong tap, the smaller-is-better score. The
+ * grammar screen keeps its round's outcomes and calls this, so the count on
+ * screen and the count the tests prove are one count.
+ */
 export function missCount(outcomes: readonly JudgeOutcome[]): number {
   return outcomes.filter((outcome) => outcome === 'wrong').length;
 }

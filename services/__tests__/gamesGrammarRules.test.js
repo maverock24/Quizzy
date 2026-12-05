@@ -7,6 +7,7 @@ import {
   GRAMMAR_RULES,
   ROUND_QUESTIONS,
   adjacentPoints,
+  explanationRuns,
   fillGap,
   judge,
   missCount,
@@ -163,6 +164,51 @@ describe('the grammar bank, structurally', () => {
       expect(wordCount(item.prompt)).toBeLessThanOrEqual(12);
       expect(wordCount(item.explanation)).toBeLessThanOrEqual(14);
       expect(item.explanation.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('never puts an option word in its own prompt, so the page cannot be pattern-matched', () => {
+    // A prompt holding its own key hands the answer to a child who reads the
+    // sentence instead of choosing by grammar. `article-03` ("finish the
+    // race") and `prepPlace-06` ("at six") both did, and were rewritten.
+    //
+    // The plural items are the one deliberate exception: each names the
+    // singular after `one` ("one child outside and three __"), which is the cue
+    // the point is taught from, and one of their distractors is that same
+    // singular. Nothing else may repeat a word it is asking for.
+    const offenders = GRAMMAR_ITEMS.filter((item) => {
+      if (item.point === 'plural') return false;
+      const words = new Set(item.prompt.toLowerCase().match(/[a-z']+/g) ?? []);
+      return item.options.some((option) => words.has(option.toLowerCase()));
+    }).map((item) => item.id);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps a grammar term out of every child-facing explanation', () => {
+    // The research's rule: the item's point is not named in child-facing text.
+    // "so it needs the passive" teaches a label a ten year old has not met.
+    const terms =
+      /\b(passive|present perfect|past perfect|past simple|present simple|second conditional|first conditional|reported speech|comparative|superlative|tense|article|preposition|quantifier|connector)\b/i;
+    const named = GRAMMAR_ITEMS.filter((item) =>
+      terms.test(item.explanation),
+    ).map((item) => `${item.id}: ${item.explanation}`);
+
+    expect(named).toEqual([]);
+  });
+
+  it('writes a quoted word in backticks the screen can draw as a run', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      const runs = explanationRuns(item.explanation);
+      // Joined, the runs are the explanation with no mark in it: what a child
+      // reads, and what the i18n sweep strips.
+      expect(runs.map((run) => run.text).join('')).toBe(
+        item.explanation.replace(/`/g, ''),
+      );
+      expect(runs.some((run) => run.quoted)).toBe(true);
+      for (const run of runs) {
+        expect(run.text).not.toContain('`');
+      }
     }
   });
 
@@ -354,5 +400,29 @@ describe('the gap', () => {
     expect(fillGap(item, CHOICES)).toBe(key);
     expect(fillGap(item, 1.2)).toBe(key);
     expect(fillGap(item, Number.NaN)).toBe(key);
+  });
+});
+
+describe('the explanation runs', () => {
+  it('splits an explanation into plain and quoted runs, and drops no word', () => {
+    const runs = explanationRuns(
+      '`one child` names the singular, and `three` needs `children`.',
+    );
+
+    expect(runs).toEqual([
+      { text: 'one child', quoted: true },
+      { text: ' names the singular, and ', quoted: false },
+      { text: 'three', quoted: true },
+      { text: ' needs ', quoted: false },
+      { text: 'children', quoted: true },
+      { text: '.', quoted: false },
+    ]);
+  });
+
+  it('hands back one plain run for an explanation with no mark in it, and nothing for an empty one', () => {
+    expect(explanationRuns('People speak English.')).toEqual([
+      { text: 'People speak English.', quoted: false },
+    ]);
+    expect(explanationRuns('')).toEqual([]);
   });
 });

@@ -19,7 +19,6 @@ import {
   CONTROL_BORDER,
   OVERLAY_PANEL,
   RADIUS,
-  SECONDARY_TEXT,
   SPACING,
   SURFACE,
   TYPE,
@@ -30,8 +29,18 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import type { GameLevel } from '@/services/games/gameProgress';
 import { rewardFor } from '@/services/games/gameRewards';
-import { judge, pickRound, splitGap } from '@/services/games/grammarRules';
-import type { GrammarItem, GrammarLevel } from '@/services/games/grammarRules';
+import {
+  explanationRuns,
+  judge,
+  missCount,
+  pickRound,
+  splitGap,
+} from '@/services/games/grammarRules';
+import type {
+  GrammarItem,
+  GrammarLevel,
+  JudgeOutcome,
+} from '@/services/games/grammarRules';
 
 /**
  * The smallest a choice may be: Apple's 44 pt, which Android's 48 dp clears.
@@ -127,7 +136,7 @@ function ChoiceButton({
         disabled={answered}
         accessibilityRole="button"
         accessibilityLabel={label}
-        aria-selected={isAnswer}
+        aria-pressed={isAnswer}
         style={[
           styles.choice,
           {
@@ -138,6 +147,9 @@ function ChoiceButton({
             borderColor: CONTROL_BORDER,
           },
           isAnswer && styles.choiceAnswer,
+          // Dimmed as well as struck: the strike alone is one thin line, and
+          // the dim is what says the choice is out of play.
+          crossed && styles.choiceCrossed,
         ]}
         testID={`grammar-choice-${index}`}
       >
@@ -165,16 +177,24 @@ function ChoiceButton({
 export default function GrammarScreen() {
   const { t } = useTranslation();
   const { awardGameXp } = useGamification();
-  const { record, progress, levels, setLevel } = useGameProgress();
+  const { record, progress, levels, setLevel, isLoaded } = useGameProgress();
   const { match, miss } = useFeedback();
 
   const level = levels.grammar;
-  const [items, setItems] = useState<readonly GrammarItem[]>(() =>
-    pickRound({ level: grammarLevelFor(level) }),
-  );
+  /**
+   * The round's items, empty until storage has answered. The stored level
+   * arrives asynchronously, so a round dealt on the first render would always be
+   * an A2 one: a hard-level child would have an A2 sentence mounted and then
+   * replaced. `beginRound` is called once the level is known.
+   */
+  const [items, setItems] = useState<readonly GrammarItem[]>([]);
   const [index, setIndex] = useState(0);
-  /** Items this round missed: the smaller-is-better count it records. */
-  const [misses, setMisses] = useState(0);
+  /**
+   * The outcomes of this round's taps so far: `missCount` reads them, so the
+   * count on screen is the tested function's and not a second implementation of
+   * it.
+   */
+  const [outcomes, setOutcomes] = useState<readonly JudgeOutcome[]>([]);
   /** The choice the child tapped, or nothing before the first tap on an item. */
   const [tapped, setTapped] = useState<number | null>(null);
   /** True once the gap may be drawn filled, which is only ever with the key. */
@@ -189,14 +209,17 @@ export default function GrammarScreen() {
   /** The ids of the round last played, which the next deal never repeats. */
   const previousIds = useRef<readonly string[]>([]);
   /** The level the round on screen was dealt at, so a change can re-deal it. */
-  const dealtLevel = useRef<GameLevel>(level);
+  const dealtLevel = useRef<GameLevel | null>(null);
 
   const item = items[index];
-  const finished = index >= items.length;
+  /** A round with no items yet is not a finished one: it has not started. */
+  const finished = items.length > 0 && index >= items.length;
   const answered = tapped !== null;
+  const misses = missCount(outcomes);
   const bestTries = progress.grammar.bestTries;
   const context = item ? splitGap(item.prompt) : null;
   const gapText = item ? item.options[item.answer] : '';
+  const explanation = item ? explanationRuns(item.explanation) : [];
 
   const clearRevealTimer = useCallback(() => {
     if (revealTimer.current !== null) {
@@ -247,7 +270,7 @@ export default function GrammarScreen() {
     (nextLevel: GameLevel) => {
       clearRevealTimer();
       settled.current = false;
-      setMisses(0);
+      setOutcomes([]);
       setIndex(0);
       setTapped(null);
       setGapFilled(false);
@@ -262,16 +285,17 @@ export default function GrammarScreen() {
     [clearRevealTimer],
   );
 
-  // A stored level arrives after the first render, because storage is read
-  // asynchronously: the A2 round dealt first is replaced by one at the level the
-  // child actually left behind.
+  // One effect deals: the first round waits for storage, and a changed level
+  // re-deals. The level is known only after `isLoaded`, so the first deal is
+  // already at the level the child left behind and there is no A2 round to
+  // replace.
   useEffect(() => {
-    if (dealtLevel.current === level) {
+    if (!isLoaded || dealtLevel.current === level) {
       return;
     }
     dealtLevel.current = level;
     beginRound(level);
-  }, [beginRound, level]);
+  }, [beginRound, isLoaded, level]);
 
   const handlePick = (choice: number) => {
     if (!item || answered) {
@@ -285,6 +309,7 @@ export default function GrammarScreen() {
     }
 
     setTapped(choice);
+    setOutcomes((taps) => [...taps, outcome]);
 
     if (outcome === 'right') {
       match();
@@ -293,7 +318,6 @@ export default function GrammarScreen() {
     }
 
     miss();
-    setMisses((total) => total + 1);
     setShakeToken((token) => token + 1);
     clearRevealTimer();
     revealTimer.current = setTimeout(() => {
@@ -349,10 +373,12 @@ export default function GrammarScreen() {
       />
       <View style={styles.hud}>
         <Text style={styles.hudLabel} testID="grammar-progress">
-          {t('kids_game_sentence_progress', {
-            n: Math.min(index + 1, items.length),
-            total: items.length,
-          })}
+          {items.length > 0
+            ? t('kids_game_sentence_progress', {
+                n: Math.min(index + 1, items.length),
+                total: items.length,
+              })
+            : null}
         </Text>
       </View>
 
@@ -383,7 +409,11 @@ export default function GrammarScreen() {
                   index={optionIndex}
                   label={option}
                   crossed={crossed}
-                  isAnswer={answered && optionIndex === item.answer}
+                  // The key's ring lands with the reveal, not with the tap: on a
+                  // wrong tap the strike comes at once and the gap, the
+                  // explanation and this ring all come after the beat, so the
+                  // answer never appears before the beat it is meant to.
+                  isAnswer={gapFilled && optionIndex === item.answer}
                   answered={answered}
                   // Only a struck choice shakes, and only while it is struck.
                   shakeToken={crossed ? shakeToken : 0}
@@ -399,7 +429,18 @@ export default function GrammarScreen() {
           {answered && gapFilled ? (
             <View style={styles.explanation}>
               <Text style={styles.explanationText} testID="grammar-explanation">
-                {item.explanation}
+                {/* The bank marks a quoted word with backticks; the child reads
+                    the word, not the mark, so each quoted run is drawn as
+                    itself and no backtick is ever rendered. */}
+                {explanation.map((run, runIndex) =>
+                  run.quoted ? (
+                    <Text key={`run-${runIndex}`} style={styles.quoted}>
+                      {run.text}
+                    </Text>
+                  ) : (
+                    run.text
+                  ),
+                )}
               </Text>
             </View>
           ) : null}
@@ -409,7 +450,6 @@ export default function GrammarScreen() {
               onPress={nextSentence}
               accessibilityRole="button"
               accessibilityLabel={t('kids_game_next')}
-              aria-selected={false}
               style={styles.next}
               testID="grammar-next"
             >
@@ -482,15 +522,38 @@ const styles = StyleSheet.create({
   choiceLabel: {
     ...TYPE.label,
   },
-  /** A struck choice: the strike says refused, the dim says out of play. */
+  /** A struck choice: the strike says refused, the dim says out of play.
+   *
+   * The label stays white and the whole button is dimmed to 0.75, rather than
+   * the label alone taking `SECONDARY_TEXT`: 0.65 white on the choice's own
+   * `rgba(77,182,172,0.12)` fill measured 4.45:1 from rendered pixels, under the
+   * 4.5:1 a 15 px line needs, and it is the word the child just tapped. White at
+   * 0.75 on the same fill measures above it, and the dimmed fill carries the
+   * "out of play" meaning the colour used to.
+   */
   choiceLabelCross: {
-    color: SECONDARY_TEXT,
     textDecorationLine: 'line-through',
+  },
+  choiceCrossed: {
+    opacity: 0.75,
+  },
+  /**
+   * A quoted word in an explanation: the bank writes them in backticks and the
+   * screen draws the run as bold white on an accent tint instead of printing the
+   * mark. It is the one piece of typography in the sentence, so a child reads
+   * `children` as the word the rule is about. White on the tinted fill (63,99,112
+   * over the measured surface at 59,73,93) is 6.5:1, and the accent on its own
+   * would be 3.54:1 at this size, which is why the label is white.
+   */
+  quoted: {
+    fontWeight: '700',
+    color: 'white',
+    backgroundColor: withAlpha(ACCENTS.grammar, 0.24),
   },
   /**
    * The explanation sits on a surface of its own so its white text is measured
    * against a known dark fill rather than against wherever the gradient runs:
-   * 13.8:1 at 390 px, where `SECONDARY_TEXT` on the bare gradient measures
+   * 9.16:1 at 390 px, where `SECONDARY_TEXT` on the bare gradient measures
    * 4.4:1 to 4.7:1 and would be too close to the 4.5:1 a body line needs.
    */
   explanation: {
