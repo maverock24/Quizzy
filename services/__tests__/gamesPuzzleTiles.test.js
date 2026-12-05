@@ -3,7 +3,9 @@ import {
   PUZZLE_SIZE,
   TILE_COUNT,
   drawPicture,
+  drawSessionPicture,
   isSolved,
+  resetSessionBag,
   shuffledOrder,
   shuffledPictures,
   sourceForTile,
@@ -177,6 +179,38 @@ describe('drawPicture', () => {
     expect(KNOWN_IMAGES).toContain(pictures[6]);
   });
 
+  it('no picture comes back within two deals of itself, over 72 deals', () => {
+    // The rule the seam is built for: a picture that closes one cycle must not
+    // be among the first two deals of the next, or a child sees the same photo
+    // twice in three plays. Holding back only the closing picture let the one
+    // dealt before it open the new cycle, a gap of 2; five seeds so the pass
+    // is not one lucky shuffle.
+    for (const seed of [17, 18, 19, 20, 21]) {
+      const random = seeded(seed);
+      const pictures = deal(72, {
+        bag: shuffledPictures({ random }),
+        random,
+      });
+
+      for (let index = 2; index < pictures.length; index += 1) {
+        expect(pictures[index]).not.toBe(pictures[index - 2]);
+      }
+    }
+  });
+
+  it('a set of two pictures still holds the closed one back a deal', () => {
+    // The shortest set where a hold-back is possible at all: the seam deals
+    // the other picture, not the one just closed.
+    const random = seeded(19);
+    const cycle = shuffledPictures({ random }).slice(0, 2);
+    const first = drawPicture(cycle, { random });
+    const second = drawPicture(first.bag, { random });
+
+    expect(second.picture).not.toBe(first.picture);
+    expect(cycle).toContain(first.picture);
+    expect(cycle).toContain(second.picture);
+  });
+
   it('a source that answers exactly 1 still deals a known picture', () => {
     const dealt = drawPicture(shuffledPictures({ random: seeded(2) }), {
       random: () => 1,
@@ -218,6 +252,58 @@ describe('drawPicture', () => {
     for (const picture of dealt.bag) {
       expect(KNOWN_IMAGES).toContain(picture);
     }
+  });
+});
+
+describe('the session bag', () => {
+  afterEach(() => {
+    resetSessionBag();
+  });
+
+  it('a draw after a remount deals a different picture, not the same one', () => {
+    resetSessionBag();
+    const first = drawSessionPicture({ random: seeded(23) });
+    // A remount is a new component over the same module: the bag the first
+    // visit left behind is what the second visit draws from.
+    const second = drawSessionPicture({ random: seeded(23) });
+
+    expect(second.picture).not.toBe(first.picture);
+    expect(KNOWN_IMAGES).toContain(second.picture);
+  });
+
+  it('eight visits with a back press between them deal all six before a repeat', () => {
+    resetSessionBag();
+    const random = seeded(29);
+    const dealt = [];
+    for (let visit = 0; visit < 8; visit += 1) {
+      dealt.push(drawSessionPicture({ random }).picture);
+    }
+
+    expect(dealt).toHaveLength(8);
+    // The first cycle is the whole set, in a shuffled order and without a
+    // repeat: this is the property the screen lost when the bag was its state.
+    expect(new Set(dealt.slice(0, KNOWN_IMAGES.length)).size).toBe(
+      KNOWN_IMAGES.length,
+    );
+    // The sixth visit closes the cycle and the seventh opens the next one, so
+    // the seam is not a reroll of the picture just dealt.
+    expect(dealt[6]).not.toBe(dealt[5]);
+  });
+
+  it('resetSessionBag starts the session over from a full cycle', () => {
+    resetSessionBag();
+    const random = seeded(31);
+    for (let visit = 0; visit < 4; visit += 1) {
+      drawSessionPicture({ random });
+    }
+    resetSessionBag();
+
+    const dealt = [];
+    for (let visit = 0; visit < KNOWN_IMAGES.length; visit += 1) {
+      dealt.push(drawSessionPicture({ random }).picture);
+    }
+
+    expect(new Set(dealt).size).toBe(KNOWN_IMAGES.length);
   });
 });
 

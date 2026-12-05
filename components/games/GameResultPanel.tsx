@@ -47,6 +47,11 @@ type GameResultPanelProps = {
  * the one control that deals again. One component for all three games, so the
  * only difference between them is the accent.
  *
+ * The panel is the win notice, so it is an alert: `role` is what a reader
+ * announces the moment it appears, and it is the name react-native-web 0.19
+ * renders as `role="alert"` (it drops `accessibilityRole` onto the same
+ * attribute and warns that the old name is deprecated).
+ *
  * The control names itself with a role and a label as well as its `testID`: it
  * used to render as a plain `div` with no role at all.
  */
@@ -64,6 +69,7 @@ export function GameResultPanel({
     <View
       style={[styles.panel, { borderColor: withAlpha(accent, 0.4) }, style]}
       testID={testID}
+      role="alert"
     >
       <Text style={styles.title}>{title}</Text>
       {lines.map((line, index) => (

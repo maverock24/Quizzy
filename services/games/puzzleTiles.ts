@@ -2,10 +2,10 @@
  * The picture puzzle's nine pieces: which picture is dealt, which piece of it
  * sits in each slot, and the crop that piece needs.
  *
- * Pure like the rest of `services/games/`. Nothing here throws and nothing
- * writes its input: the board is one fixed size, an out-of-range swap is
- * refused by returning the same array, and a random source that never moves
- * anything still gets an order that is not already solved.
+ * Pure like the rest of `services/games/`, with the one holder documented on
+ * `sessionBag` below: the bag the screen deals from outlives the screen. Every
+ * function that deals takes its bag and its random source as arguments, throws
+ * nothing and writes no input, so a caller can hold the rules still.
  */
 
 /** Tiles along one edge of the board. Three makes a nine-piece puzzle. */
@@ -65,20 +65,41 @@ export function shuffledPictures({
 
 /** One deal: the picture that goes on the board, and the bag it came out of. */
 export interface PictureDeal {
-  /** The picture to draw, a name from `PUZZLE_IMAGES`. */
+  /**
+   * The picture to draw, a name from `PUZZLE_IMAGES`, or the empty string when
+   * the map holds no picture at all: indexing the map with that gives
+   * `undefined`, which is an empty board rather than a wrong one. Unreachable
+   * while the map is a six-entry literal, and no throw is the wanted answer.
+   */
   picture: string;
   /** What is left of the bag: never empty, so the next deal has a top. */
   bag: string[];
 }
 
 /**
- * A full bag, shuffled, that does not open on the picture just dealt, so the
- * seventh play cannot repeat the sixth. A set of one picture has nothing to
- * rotate onto the top, and there the repeat is unavoidable rather than wrong.
+ * A full bag, shuffled, that keeps the two pictures dealt before it out of its
+ * first two deals: those are put back below the others, in an order the random
+ * source picks. That is what stops a cycle opening on the picture that closed
+ * the one before it, and the picture that opened that one from coming back two
+ * plays later: holding back only the closing picture was measured giving a gap
+ * of 2 between two deals of one picture, which is the same photo twice in three
+ * plays.
+ *
+ * A name that is not a picture, or a picture the set does not hold, is not
+ * held back: there is nowhere to put it.
  */
-function nextBag(previous: string, random: () => number): string[] {
-  const cycle = shuffledPictures({ random });
-  return cycle[0] === previous ? rotateOnce(cycle) : cycle;
+function nextCycle(
+  closing: string,
+  previous: string,
+  random: () => number,
+): string[] {
+  const held = [previous, closing].filter(
+    (name, index, names) => isPicture(name) && names.indexOf(name) === index,
+  );
+  const others = shuffledPictures({ random }).filter(
+    (name) => !held.includes(name),
+  );
+  return [...others, ...shuffle(held, random)];
 }
 
 /**
@@ -88,9 +109,14 @@ function nextBag(previous: string, random: () => number): string[] {
  *
  * A name that is not a picture is dropped rather than dealt, so a bag written
  * by an older build cannot put `undefined` on the board. An empty bag is a new
- * cycle. The last deal of a cycle already puts the next cycle on the bag, built
- * so it does not open on the picture just dealt: that is what keeps the seventh
- * play from repeating the sixth.
+ * cycle.
+ *
+ * The next cycle is built one deal early, on the fifth deal of the one before
+ * it, while the bag still shows the picture that will close that cycle: the
+ * refill needs that one as well as the picture just dealt to keep both out of
+ * the new cycle's first two deals, and the deal after this one would have lost
+ * it. So the bag handed back holds the rest of this cycle, and then the next
+ * one, and a cycle is still six deals long.
  */
 export function drawPicture(
   bag: readonly string[] = [],
@@ -99,10 +125,40 @@ export function drawPicture(
   const remaining = bag.filter(isPicture);
   const pool = remaining.length > 0 ? remaining : shuffledPictures({ random });
   const [picture = '', ...rest] = pool;
-  return {
-    picture,
-    bag: rest.length > 0 ? rest : nextBag(picture, random),
-  };
+  const next =
+    rest.length > 1
+      ? rest
+      : [...rest, ...nextCycle(rest[0] ?? picture, picture, random)];
+  return { picture, bag: next };
+}
+
+/**
+ * What is left of the session's bag, kept in the module on purpose. Screen
+ * state dies with the screen, so a bag held there is thrown away by a back
+ * press to the hub and rerolled on the way back in: measured over eight visits
+ * with a back press between them, that dealt three distinct pictures with the
+ * same one twice in a row. A session is the app's run, not one visit, so the
+ * remainder lives here and a reload is what resets it. This is the one impure
+ * thing in this module, and the only reason it holds anything.
+ */
+let sessionBag: string[] = [];
+
+/**
+ * Deal the next picture of the session, leaving the rest of its cycle on the
+ * module's bag. The screen deals once when it mounts and once per new game, so
+ * a child who leaves and comes back gets the next picture, not the same one.
+ * The bag is still passed in and handed back by `drawPicture`: only the holder
+ * is impure, and the random source is still the caller's.
+ */
+export function drawSessionPicture(options: ShuffleOptions = {}): PictureDeal {
+  const deal = drawPicture(sessionBag, options);
+  sessionBag = deal.bag;
+  return deal;
+}
+
+/** Empty the session's bag, so the next draw opens a fresh cycle. Tests only. */
+export function resetSessionBag(): void {
+  sessionBag = [];
 }
 
 /** The board before it is shuffled: slot 0 holds piece 0, and so on. */

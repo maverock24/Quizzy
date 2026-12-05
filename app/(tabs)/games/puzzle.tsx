@@ -14,10 +14,9 @@ import { rewardFor } from '@/services/games/gameRewards';
 import {
   PUZZLE_IMAGES,
   PUZZLE_SIZE,
-  drawPicture,
+  drawSessionPicture,
   isSolved,
   shuffledOrder,
-  shuffledPictures,
   sourceForTile,
   swapPieces,
 } from '@/services/games/puzzleTiles';
@@ -37,11 +36,11 @@ export default function PuzzleScreen() {
   const { tap } = useFeedback();
   const { width } = useWindowDimensions();
 
-  // The bag and the picture on the board are one state: a deal moves both, and
-  // nothing may show a picture the bag has not dealt. Seeded with a shuffled
-  // full set, so the first play takes its first picture and no picture repeats
-  // until the whole set has been played.
-  const [deal, setDeal] = useState(() => drawPicture(shuffledPictures()));
+  // The picture and the rest of the bag are one deal, and the bag itself is in
+  // `puzzleTiles`, not here: a bag in this state dies with the screen, so a
+  // back press to the hub rerolled it. The screen deals once per mount, which
+  // is the next picture of the session's cycle.
+  const [deal, setDeal] = useState(() => drawSessionPicture());
   const [order, setOrder] = useState<number[]>(() => shuffledOrder());
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
@@ -103,9 +102,9 @@ export default function PuzzleScreen() {
   };
 
   const newGame = () => {
-    // The next picture off the bag, which is a clean cycle once the last one
-    // has been played, and never the one just solved.
-    setDeal((current) => drawPicture(current.bag));
+    // The next picture off the session's bag, which is a clean cycle once the
+    // last one has been played, and never the picture that just closed it.
+    setDeal(drawSessionPicture());
     setOrder(shuffledOrder());
     setSelected(null);
     setMoves(0);
@@ -138,7 +137,9 @@ export default function PuzzleScreen() {
         </Text>
       </View>
 
-      <View style={styles.board} testID="puzzle-board">
+      {/* Out of the accessibility tree once the round is over: the notice is
+          what a reader has to hear, and the board under it is finished. */}
+      <View style={styles.board} testID="puzzle-board" aria-hidden={finished}>
         <View style={[styles.grid, { width: boardSide, gap: TILE_GAP }]}>
           {order.map((_source, slot) => {
             const { row, col } = sourceForTile(order, slot);

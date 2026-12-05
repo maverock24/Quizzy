@@ -414,6 +414,17 @@ test.describe('games', () => {
     expect(panel.y).toBeGreaterThanOrEqual(0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(1024);
     expect(panel.y + panel.height).toBeLessThanOrEqual(768);
+
+    // The notice is anchored to the top of the overlay, not centred over the
+    // picture: its top is at or above the board's, and its body ends inside the
+    // top half of the picture. The centred layer put it at y 306 against a
+    // board at 144, across the middle of the photo, so the finished picture was
+    // never seen whole.
+    const board = await boxOf(page, 'puzzle-board');
+    expect(panel.y).toBeLessThanOrEqual(board.y);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(
+      board.y + board.height / 2,
+    );
   });
 
   test('a Dame piece moves, counts one move, and undo takes the turn back', async () => {

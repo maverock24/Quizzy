@@ -64,12 +64,14 @@ export function GamesScreenShell({
           </Entrance>
           {children}
         </ScrollView>
-        {overlay ? (
-          <View style={styles.overlay} pointerEvents="box-none">
+      </SafeAreaLinearGradient>
+      {overlay ? (
+        <View style={styles.overlay} pointerEvents="box-none">
+          <View style={styles.overlayColumn} pointerEvents="box-none">
             {overlay}
           </View>
-        ) : null}
-      </SafeAreaLinearGradient>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -107,17 +109,28 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   /**
-   * The layer an overlay panel is centred in. Absolute, so showing it moves
-   * nothing underneath it, and dimmed, so a light panel over a photo still
-   * carries its own text: white on the 0.78 scrim over the lightest possible
-   * photo pixel measures 8.1:1, and the 13 px best line 5.4:1.
+   * The layer an overlay panel sits on: absolute over the whole viewport, so
+   * the dimming spans a 1024 px tablet instead of stopping at the shell column,
+   * and anchored to the top, so the notice sits above the picture's body rather
+   * than across its middle. Showing it moves nothing underneath it. The scrim
+   * is what the panel's text is measured against: white measures 8.15:1 on it
+   * against the lightest possible photo pixel, and the 13 px best line 5.45:1.
    */
   overlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     padding: SHELL_PADDING,
     backgroundColor: 'rgba(11,16,22,0.78)',
+  },
+  /**
+   * The panel's column: the shell's own width, centred, so the notice lines up
+   * with the board it reports on while the dimming runs out to both edges.
+   */
+  overlayColumn: {
+    width: '100%',
+    maxWidth: SHELL_MAX_WIDTH,
+    alignItems: 'center',
   },
 });
 
