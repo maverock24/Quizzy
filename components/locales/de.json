@@ -524,6 +524,7 @@
   "kids_game_listening_title": "Hören",
   "kids_game_listening_desc": "Höre das Wort, wähle das Bild",
   "kids_game_show_word": "Zeig das Wort",
+  "kids_game_sound_unavailable": "Kein Ton verfügbar, lies das Wort",
   "kids_game_picture": "Bild {{number}}",
   "kids_game_listening_line": "Gleich richtig: {{right}} / {{total}}",
   "kids_game_best_right": "Bestwert: {{right}} / {{total}}",

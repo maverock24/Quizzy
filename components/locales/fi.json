@@ -524,6 +524,7 @@
   "kids_game_listening_title": "Kuuntele",
   "kids_game_listening_desc": "Kuule sana, valitse kuva",
   "kids_game_show_word": "Näytä sana",
+  "kids_game_sound_unavailable": "Ääntä ei ole, lue sana",
   "kids_game_picture": "Kuva {{number}}",
   "kids_game_listening_line": "Heti oikein: {{right}} / {{total}}",
   "kids_game_best_right": "Paras: {{right}} / {{total}}",

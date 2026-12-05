@@ -17,6 +17,7 @@ import {
   ACCENTS,
   CONTROL_BORDER,
   RADIUS,
+  SECONDARY_TEXT,
   SURFACE,
   SPACING,
   TYPE,
@@ -86,6 +87,8 @@ export default function ListeningScreen() {
     return first ? startItem(first) : null;
   });
   const [showWord, setShowWord] = useState(() => !audioEnabled);
+  /** A word that did not play: the screen says so instead of going quiet. */
+  const [soundFailed, setSoundFailed] = useState(false);
 
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round pays out once, however many renders follow it. */
@@ -106,6 +109,21 @@ export default function ListeningScreen() {
     }
   }, []);
 
+  /**
+   * Play one word, and when it does not start, fall back to the word being read
+   * rather than to silence: a blocked autoplay rejects rather than throws at
+   * the child, and a silent screen looks broken when the game is still on. The
+   * photos are never gated on this, so nothing waits for the recording.
+   */
+  const playOrReveal = useCallback(
+    async (handle: number) => {
+      if (await playWord(handle)) return;
+      setShowWord(true);
+      setSoundFailed(true);
+    },
+    [playWord],
+  );
+
   // Leaving the screen drops whatever was still counting down.
   useEffect(() => {
     return () => {
@@ -119,8 +137,8 @@ export default function ListeningScreen() {
     const first = words[0];
     if (started.current || !first) return;
     started.current = true;
-    void playWord(first.audio);
-  }, [playWord, words]);
+    void playOrReveal(first.audio);
+  }, [playOrReveal, words]);
 
   // Sound turned off mid-round: the written word takes over from the recording.
   useEffect(() => {
@@ -144,9 +162,10 @@ export default function ListeningScreen() {
     (word: EnglishWord) => {
       setItem(startItem(word));
       setShowWord(!audioEnabled);
-      void playWord(word.audio);
+      setSoundFailed(false);
+      void playOrReveal(word.audio);
     },
-    [audioEnabled, playWord],
+    [audioEnabled, playOrReveal],
   );
 
   /** The current item is over: count it, then deal the next or stop. */
@@ -207,8 +226,9 @@ export default function ListeningScreen() {
     const first = fresh[0];
     setItem(first ? startItem(first) : null);
     setShowWord(!audioEnabled);
+    setSoundFailed(false);
     if (first) {
-      void playWord(first.audio);
+      void playOrReveal(first.audio);
     }
   };
 
@@ -310,6 +330,15 @@ export default function ListeningScreen() {
         </Text>
       ) : null}
 
+      {/* Why the word is written out instead of heard. Without it a child who
+          pressed nothing sits in front of a quiet screen and cannot tell the
+          game is still playable. */}
+      {!finished && soundFailed ? (
+        <Text style={styles.note} testID="listening-sound-note">
+          {t('kids_game_sound_unavailable')}
+        </Text>
+      ) : null}
+
       {/* Once the sixth photo is answered there is nothing left to play or to
           show, so the controls go rather than sitting there disabled. */}
       {!finished ? (
@@ -317,7 +346,7 @@ export default function ListeningScreen() {
           <Pressable
             onPress={() => {
               if (current) {
-                void playWord(current.audio);
+                void playOrReveal(current.audio);
               }
             }}
             accessibilityRole="button"
@@ -400,6 +429,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: SPACING.section,
     letterSpacing: 1,
+  },
+  note: {
+    ...TYPE.body,
+    color: SECONDARY_TEXT,
+    alignSelf: 'center',
+    marginTop: SPACING.hud,
+    textAlign: 'center',
   },
   controls: {
     flexDirection: 'row',

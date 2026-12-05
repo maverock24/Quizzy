@@ -12,6 +12,11 @@ import { useQuiz } from '@/components/Quizprovider';
  * It takes the asset handle rather than a word, so the caller resolves it from
  * `ENGLISH_WORDS` and this file stays free of content and of translated
  * strings: both live in the screen.
+ *
+ * `playWord` answers whether the word was actually heard, because a browser
+ * that blocks autoplay rejects `play()` and a player with no audio device can
+ * report that nothing started. Both are silent otherwise, and the screen has a
+ * fallback of its own to reach for.
  */
 export function useWordAudio() {
   const { audioEnabled } = useQuiz();
@@ -51,8 +56,8 @@ export function useWordAudio() {
   }, []);
 
   const playWord = useCallback(
-    async (handle: number) => {
-      if (!audioEnabled) return;
+    async (handle: number): Promise<boolean> => {
+      if (!audioEnabled) return false;
 
       try {
         // One word at a time: the previous recording never overlaps the next.
@@ -67,7 +72,7 @@ export function useWordAudio() {
           sound.unloadAsync().catch(() => {
             // Nothing holds it, so there is nothing to report.
           });
-          return;
+          return false;
         }
         soundRef.current = sound;
 
@@ -85,11 +90,19 @@ export function useWordAudio() {
             });
         });
 
-        await sound.playAsync();
+        const status = await sound.playAsync();
+        // A loaded status after the play request is the most a player can say
+        // here. On the web, expo-av's own `isPlaying` is computed from
+        // `currentTime > 0` (`expo-av/build/ExponentAV.web.js:53-56`) and the
+        // browser resolves `play()` with `currentTime` still at 0 and
+        // `readyState` at 4 (measured), so asking it would report every word
+        // that did play as failed.
+        return status.isLoaded;
       } catch (error) {
         // A browser that blocks autoplay rejects here, and an unhandled
         // rejection would be worse than a word that did not play.
         console.warn('Failed to play the word:', error);
+        return false;
       }
     },
     [audioEnabled],

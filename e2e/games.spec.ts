@@ -593,6 +593,48 @@ test.describe('games', () => {
     await expect(page.getByTestId('listening-word')).toHaveText(/^[a-z]{3,7}$/);
   });
 
+  test('listening says so and shows the word when the play is blocked', async ({
+    browser,
+  }) => {
+    // A browser that refuses autoplay rejects `play()` with a `NotAllowedError`,
+    // which is what a deep link or a stricter policy does. Its own context, and
+    // the stub goes on after `seedContext`'s own patched `play` so it is the one
+    // that answers: nothing about this failure depends on storage.
+    const blockedContext = await seedContext(browser);
+    await blockedContext.addInitScript(() => {
+      HTMLMediaElement.prototype.play = function blocked() {
+        const refusal = new Error('blocked by the autoplay policy');
+        refusal.name = 'NotAllowedError';
+        return Promise.reject(refusal);
+      };
+    });
+    const blockedPage = await blockedContext.newPage();
+    blockedPage.setDefaultTimeout(60000);
+    try {
+      await blockedPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await blockedPage.waitForTimeout(2000);
+      await blockedPage
+        .getByTestId('game-card-listening')
+        .click({ force: true });
+      await expect(blockedPage.getByTestId('listening-board')).toBeVisible();
+
+      // Nothing is pressed: the first word's rejected play is enough to put the
+      // word on the screen and say why the screen is quiet. The game stays
+      // playable, so all four photos are there to be tapped.
+      await expect(blockedPage.getByTestId('listening-word')).toBeVisible();
+      await expect(
+        blockedPage.getByTestId('listening-sound-note'),
+      ).toBeVisible();
+      for (const index of [0, 1, 2, 3]) {
+        await expect(
+          blockedPage.getByTestId(`listening-option-${index}`),
+        ).toBeEnabled();
+      }
+    } finally {
+      await blockedContext.close();
+    }
+  });
+
   test('listening shows the word instead of playing it when the app is muted', async ({
     browser,
   }) => {

@@ -19,6 +19,7 @@ import {
   ACCENTS,
   CONTROL_BORDER,
   RADIUS,
+  SECONDARY_TEXT,
   SPACING,
   SURFACE,
   TYPE,
@@ -210,6 +211,8 @@ export default function SpellingScreen() {
   const [dealt, setDealt] = useState<Dealt>(deal);
   /** True while the word is showing itself, before the boxes empty. */
   const [studying, setStudying] = useState(true);
+  /** A word that did not play: it stays written out and the screen says why. */
+  const [soundFailed, setSoundFailed] = useState(false);
   /** The tile that shakes, and a counter so the same tile can shake twice. */
   const [shake, setShake] = useState({ index: -1, token: 0 });
   /** The tile the pulse points at, on the same counter. */
@@ -251,6 +254,23 @@ export default function SpellingScreen() {
   }, [clearStudyTimer, clearAdvanceTimer]);
 
   /**
+   * Speak one word and, when it does not start, keep it written out: the study
+   * beat is the only look at the whole word, so a failed play would otherwise
+   * take the spelling away with nothing said. The boxes still empty on the
+   * study timer, because a tap on a letter must never wait for a recording.
+   */
+  const studyWord = useCallback(
+    (handle: number) => {
+      void playWord(handle).then((playing) => {
+        if (!playing) {
+          setSoundFailed(true);
+        }
+      });
+    },
+    [playWord],
+  );
+
+  /**
    * Show and speak one word, then empty the boxes after the study beat. The
    * timer is one per word: clearing it first means a deal cannot be raced by
    * the word before it.
@@ -259,6 +279,7 @@ export default function SpellingScreen() {
     (next: Dealt) => {
       setDealt(next);
       setStudying(true);
+      setSoundFailed(false);
       setShake((mark) => ({ index: -1, token: mark.token }));
       setPulse((mark) => ({ index: -1, token: mark.token }));
       clearStudyTimer();
@@ -269,10 +290,10 @@ export default function SpellingScreen() {
 
       const handle = next.round.words[next.round.done]?.audio;
       if (handle !== undefined) {
-        void playWord(handle);
+        studyWord(handle);
       }
     },
-    [clearStudyTimer, playWord],
+    [clearStudyTimer, studyWord],
   );
 
   // The first word shows and speaks itself once, exactly as every later one
@@ -395,6 +416,19 @@ export default function SpellingScreen() {
         </View>
       ) : null}
 
+      {/* The word a failed play could not say, kept beside the boxes so it can
+          still be copied while the letters are placed. */}
+      {soundFailed && current ? (
+        <View style={styles.study}>
+          <Text style={styles.studyWord} testID="spelling-study-word">
+            {word.word}
+          </Text>
+          <Text style={styles.note} testID="spelling-sound-note">
+            {t('kids_game_sound_unavailable')}
+          </Text>
+        </View>
+      ) : null}
+
       {/* The boxes and the rack are one surface: the word being built and the
           letters it is built from. Both go when the round is over, so the
           result panel is the only thing under the HUD. */}
@@ -488,6 +522,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: TILE_GAP,
     marginBottom: SPACING.hud,
+  },
+  study: {
+    alignItems: 'center',
+    marginBottom: SPACING.hud,
+  },
+  studyWord: {
+    ...TYPE.section,
+    letterSpacing: 1,
+  },
+  note: {
+    ...TYPE.body,
+    color: SECONDARY_TEXT,
+    textAlign: 'center',
   },
   box: {
     alignItems: 'center',
