@@ -1,0 +1,358 @@
+import { GRAMMAR_ITEMS } from '../games/grammarItems';
+import {
+  CHOICES,
+  DECLARED_TESTS,
+  GAP,
+  GRAMMAR_POINTS,
+  GRAMMAR_RULES,
+  ROUND_QUESTIONS,
+  adjacentPoints,
+  fillGap,
+  judge,
+  missCount,
+  pickRound,
+  splitGap,
+  survivors,
+} from '../games/grammarRules';
+
+/**
+ * A small deterministic generator, the shape the other game tests use.
+ */
+function seeded(seed = 7) {
+  let value = seed;
+  return () => {
+    value = (value * 31 + 11) % 101;
+    return value / 101;
+  };
+}
+
+/** A compare-by-value prompt key, so two spellings of one sentence collide. */
+function keyOf(prompt) {
+  return prompt.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** The rule record an item's point names, or `undefined` when it names none. */
+function ruleFor(point) {
+  return GRAMMAR_RULES.find((entry) => entry.point === point);
+}
+
+/** Non-finite words are not sentences; the read-aloud limits are words. */
+function wordCount(text) {
+  return text.trim().split(/\s+/).length;
+}
+
+/** The indices of the options that survive one point's declared test. */
+function passing(item, point) {
+  const context = splitGap(item.prompt);
+  if (context === null) return [];
+  const test = DECLARED_TESTS[point];
+  const found = [];
+  item.options.forEach((option, index) => {
+    if (test(context, option)) found.push(index);
+  });
+  return found;
+}
+
+/**
+ * The adjacent-point check: for every point either side of this one in working
+ * order, run its declared test over the same three options. A test that singles
+ * out a different option means the item can be decided by another point, which
+ * is the failure the check exists to catch.
+ */
+function adjacentDisagreements(item) {
+  const found = [];
+  for (const point of adjacentPoints(item.point)) {
+    const dealt = passing(item, point);
+    if (dealt.length === 1 && dealt[0] !== item.answer) {
+      found.push({ point, index: dealt[0] });
+    }
+  }
+  return found;
+}
+
+describe('the grammar bank, structurally', () => {
+  it('is eighty-four items, six for each of the fourteen points', () => {
+    expect(GRAMMAR_ITEMS).toHaveLength(84);
+    expect(GRAMMAR_POINTS).toHaveLength(14);
+    for (const point of GRAMMAR_POINTS) {
+      const ofPoint = GRAMMAR_ITEMS.filter((item) => item.point === point);
+      expect(ofPoint).toHaveLength(6);
+    }
+  });
+
+  it('is forty-eight A2 items and thirty-six B1 items', () => {
+    const a2 = GRAMMAR_ITEMS.filter((item) => item.level === 'a2');
+    const b1 = GRAMMAR_ITEMS.filter((item) => item.level === 'b1');
+
+    expect(a2).toHaveLength(48);
+    expect(b1).toHaveLength(36);
+    expect(a2.every((item) => ruleFor(item.point).level === 'a2')).toBe(true);
+    expect(b1.every((item) => ruleFor(item.point).level === 'b1')).toBe(true);
+  });
+
+  it('gives every item a unique id', () => {
+    const ids = GRAMMAR_ITEMS.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('keys every item to a point that exists, with that point’s level', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      const rule = ruleFor(item.point);
+      expect(rule).toBeDefined();
+      expect(item.rule).toBe(item.point);
+      expect(item.level).toBe(rule.level);
+    }
+  });
+
+  it('gives every item three distinct options and an answer index into them', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      expect(item.options).toHaveLength(CHOICES);
+      expect(Number.isInteger(item.answer)).toBe(true);
+      expect(item.answer).toBeGreaterThanOrEqual(0);
+      expect(item.answer).toBeLessThan(CHOICES);
+      const normalised = item.options.map((option) =>
+        option.trim().toLowerCase(),
+      );
+      expect(new Set(normalised).size).toBe(CHOICES);
+      for (const option of normalised) {
+        expect(option.length).toBeGreaterThan(0);
+        expect(wordCount(option)).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('carries exactly one gap in every prompt', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      const gaps = item.prompt.split(GAP).length - 1;
+      expect(gaps).toBe(1);
+      expect(splitGap(item.prompt)).not.toBeNull();
+    }
+  });
+
+  it('draws the key into a clean sentence, with no doubled or stray space', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      const filled = fillGap(item, item.answer);
+      expect(filled).not.toContain(GAP);
+      expect(filled).not.toMatch(/ {2}/);
+      expect(filled).not.toMatch(/ [.,?!]/);
+      expect(filled).toBe(filled.trim());
+      expect(filled).toContain(item.options[item.answer]);
+    }
+  });
+
+  it('never asks the same sentence twice', () => {
+    const keys = GRAMMAR_ITEMS.map((item) => keyOf(item.prompt));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('justifies every distractor and leaves the key’s own slot empty', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      expect(item.whyWrong).toHaveLength(CHOICES);
+      item.whyWrong.forEach((reason, index) => {
+        if (index === item.answer) {
+          expect(reason).toBe('');
+        } else {
+          expect(reason.trim().length).toBeGreaterThan(0);
+        }
+      });
+    }
+  });
+
+  it('keeps every prompt to twelve words and every explanation to fourteen', () => {
+    for (const item of GRAMMAR_ITEMS) {
+      expect(wordCount(item.prompt)).toBeLessThanOrEqual(12);
+      expect(wordCount(item.explanation)).toBeLessThanOrEqual(14);
+      expect(item.explanation.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('holds two of each answer index per point, and each index near a third', () => {
+    for (const point of GRAMMAR_POINTS) {
+      const ofPoint = GRAMMAR_ITEMS.filter((item) => item.point === point);
+      for (let index = 0; index < CHOICES; index += 1) {
+        expect(ofPoint.filter((item) => item.answer === index)).toHaveLength(2);
+      }
+    }
+    const third = 1 / CHOICES;
+    for (let index = 0; index < CHOICES; index += 1) {
+      const share =
+        GRAMMAR_ITEMS.filter((item) => item.answer === index).length /
+        GRAMMAR_ITEMS.length;
+      // Five percentage points either side of a third: position must not be a
+      // thing a child can learn from the bank.
+      expect(Math.abs(share - third)).toBeLessThanOrEqual(0.05);
+    }
+  });
+});
+
+describe('the grammar bank, proved', () => {
+  it('leaves exactly one option standing under its own declared test', () => {
+    const failed = [];
+    for (const item of GRAMMAR_ITEMS) {
+      const standing = survivors(item);
+      const ok = standing.length === 1 && standing[0] === item.answer;
+      if (!ok) {
+        failed.push({ id: item.id, point: item.point, key: item.answer });
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+
+  it('cannot be decided by an adjacent point’s test', () => {
+    const flagged = [];
+    for (const item of GRAMMAR_ITEMS) {
+      const found = adjacentDisagreements(item);
+      if (found.length > 0) flagged.push({ id: item.id, found });
+    }
+    expect(flagged).toEqual([]);
+  });
+
+  it('the adjacent check can fail: a prepTime item keyed to the wrong slot', () => {
+    // A place question, filed under the time point. Its own test says nothing,
+    // and the place test beside it singles out `at`, which is not the key.
+    const misfiled = {
+      id: 'fixture-01',
+      point: 'prepTime',
+      level: 'a2',
+      prompt: 'I will meet you __ the bus stop at six.',
+      options: ['in', 'on', 'at'],
+      answer: 0,
+      rule: 'prepTime',
+      explanation: 'A bus stop is a place to meet.',
+      whyWrong: ['', '', ''],
+    };
+
+    expect(survivors(misfiled)).toEqual([]);
+    expect(adjacentDisagreements(misfiled)).toEqual([
+      { point: 'prepPlace', index: 2 },
+    ]);
+  });
+
+  it('the single survivor test can fail: an item keyed to the wrong option', () => {
+    const broken = {
+      ...GRAMMAR_ITEMS[0],
+      answer: 2,
+    };
+
+    expect(survivors(broken)).toEqual([0]);
+  });
+});
+
+describe('a grammar round', () => {
+  it('is six questions at one level, with no point twice', () => {
+    for (const level of ['a2', 'b1']) {
+      const round = pickRound({ level, random: seeded(5) });
+      expect(round).toHaveLength(ROUND_QUESTIONS);
+      expect(round.every((item) => item.level === level)).toBe(true);
+      const points = round.map((item) => item.point);
+      expect(new Set(points).size).toBe(ROUND_QUESTIONS);
+    }
+  });
+
+  it('holds no repeated point over many deals', () => {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const round = pickRound({ level: 'a2', random: seeded(seed) });
+      const points = new Set(round.map((item) => item.point));
+      expect(points.size).toBe(round.length);
+    }
+  });
+
+  it('excludes the previous round’s ids', () => {
+    const first = pickRound({ level: 'b1', random: seeded(3) });
+    const played = first.map((item) => item.id);
+    const second = pickRound({
+      level: 'b1',
+      exclude: played,
+      random: seeded(4),
+    });
+
+    expect(second).toHaveLength(ROUND_QUESTIONS);
+    for (const item of second) {
+      expect(played).not.toContain(item.id);
+    }
+  });
+
+  it('excludes a played id even when a source never shuffles', () => {
+    const played = GRAMMAR_ITEMS.slice(0, 5).map((item) => item.id);
+    const round = pickRound({
+      level: 'a2',
+      exclude: played,
+      random: () => 0,
+    });
+
+    expect(round).toHaveLength(ROUND_QUESTIONS);
+    for (const item of round) {
+      expect(played).not.toContain(item.id);
+    }
+  });
+
+  it('deals a shorter round rather than one point twice', () => {
+    const narrow = GRAMMAR_ITEMS.filter((item) => item.point === 'article');
+    const round = pickRound({ items: narrow, random: seeded(2) });
+
+    expect(narrow.length).toBeGreaterThanOrEqual(ROUND_QUESTIONS);
+    expect(round).toHaveLength(1);
+  });
+
+  it('clamps a count that cannot be dealt, and a source that answers one', () => {
+    expect(pickRound({ level: 'b1', count: 0 })).toEqual([]);
+    expect(pickRound({ level: 'b1', count: 99 })).toHaveLength(ROUND_QUESTIONS);
+    expect(pickRound({ level: 'a2', count: Number.NaN })).toEqual([]);
+    expect(pickRound({ level: 'a2', random: () => 1 })).toHaveLength(
+      ROUND_QUESTIONS,
+    );
+  });
+});
+
+describe('judging an answer and counting the misses', () => {
+  it('scores the key right, a distractor wrong, and a stray tap ignored', () => {
+    const item = GRAMMAR_ITEMS[0];
+    const wrong = item.answer === 0 ? 1 : 0;
+
+    expect(judge(item, item.answer)).toBe('right');
+    expect(judge(item, wrong)).toBe('wrong');
+    expect(judge(item, -1)).toBe('ignored');
+    expect(judge(item, CHOICES)).toBe('ignored');
+    expect(judge(item, 1.5)).toBe('ignored');
+    expect(judge(item, Number.NaN)).toBe('ignored');
+  });
+
+  it('counts one miss per wrong tap, and nothing else', () => {
+    expect(missCount([])).toBe(0);
+    expect(missCount(['right', 'right'])).toBe(0);
+    expect(missCount(['wrong', 'right', 'wrong', 'ignored'])).toBe(2);
+  });
+
+  it('counts a whole round: six keys is no miss, six others is six', () => {
+    const round = pickRound({ level: 'a2', random: seeded(9) });
+    const allRight = round.map((item) => judge(item, item.answer));
+    const allWrong = round.map((item) => {
+      const other = item.answer === 0 ? 1 : 0;
+      return judge(item, other);
+    });
+
+    expect(missCount(allRight)).toBe(0);
+    expect(missCount(allWrong)).toBe(ROUND_QUESTIONS);
+  });
+});
+
+describe('the gap', () => {
+  it('splits a prompt around its single gap', () => {
+    expect(splitGap('She __ to Italy.')).toEqual({
+      before: 'She ',
+      after: ' to Italy.',
+    });
+    expect(splitGap('She went to Italy.')).toBeNull();
+    expect(splitGap('She __ and __ went.')).toBeNull();
+  });
+
+  it('fills with the key when the option is not one of this item’s own', () => {
+    const item = GRAMMAR_ITEMS[0];
+    const key = fillGap(item, item.answer);
+
+    expect(fillGap(item, -1)).toBe(key);
+    expect(fillGap(item, CHOICES)).toBe(key);
+    expect(fillGap(item, 1.2)).toBe(key);
+    expect(fillGap(item, Number.NaN)).toBe(key);
+  });
+});
