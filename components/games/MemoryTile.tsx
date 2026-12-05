@@ -8,7 +8,7 @@ import {
   Text,
 } from 'react-native';
 
-import { withAlpha } from '@/components/games/theme';
+import { CONTROL_BORDER, withAlpha } from '@/components/games/theme';
 
 /** How a card turns, copied from the flashcards so the two read the same. */
 const SPRING = { friction: 8, tension: 10 };
@@ -116,7 +116,12 @@ export function MemoryTile({
   return (
     <Pressable
       onPress={() => onPress(index)}
-      style={styles.tile}
+      // The dim sits on the pressable rather than on the face inside it: the
+      // control is the thing that is out of play, so the control is the thing
+      // that has to look it. A `matched` card carried its 0.7 on the face,
+      // which left the button itself at full strength, and 0.7 is not under the
+      // 0.7 a browser check can call dimmed either.
+      style={[styles.tile, matched && styles.matched]}
       disabled={matched}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -138,9 +143,11 @@ export function MemoryTile({
           styles.backFace,
           {
             backgroundColor: withAlpha(accent, 0.16),
-            borderColor: withAlpha(accent, 0.45),
+            // The edge a child finds and presses, in the neutral every control
+            // edge in this section uses: the accent at 0.45 measured 1.53:1
+            // against the card's own fill and the gradient behind it.
+            borderColor: CONTROL_BORDER,
           },
-          matched && styles.matched,
           { transform: [{ rotateY: backTurn }] },
         ]}
       >
@@ -172,7 +179,10 @@ const styles = StyleSheet.create({
   },
   hidden: {
     backgroundColor: 'rgba(255,255,255,0.10)',
-    borderColor: 'rgba(255,255,255,0.18)',
+    // A face-down card has no word and no photograph on it: this edge is the
+    // whole of what says "this is a card, press it", so it is held to the 3:1 a
+    // control boundary needs. At 0.18 white it measured 1.53:1.
+    borderColor: CONTROL_BORDER,
   },
   backFace: {
     // The face is what fills the card, so each is clipped to the rounded
@@ -180,9 +190,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   matched: {
-    // Dimmed, not faded out: at 0.55 the 18 px word measured 3.86:1 on the
-    // card's own fill, under the 4.5:1 an 18 px bold word needs.
-    opacity: 0.7,
+    // Dimmed, not faded out: the found word is still there to be read. 0.65
+    // rather than 0.7, because a control drawn at exactly 0.7 is not visibly
+    // out of play by any measure a check can make, and this one has shipped
+    // three times.
+    opacity: 0.65,
   },
   mark: {
     fontSize: 24,

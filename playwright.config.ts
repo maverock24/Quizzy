@@ -5,6 +5,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // A retried flake is a hidden failure: fail the run rather than report green.
+  failOnFlakyTests: !!process.env.CI,
+  // Bounded on purpose: an unbounded browser job once broke on a runner image change with no commit
+  // involved, and a job that can hang is a job nobody trusts.
+  globalTimeout: 20 * 60 * 1000,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {

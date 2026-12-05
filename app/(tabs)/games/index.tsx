@@ -8,6 +8,7 @@ import {
   ACCENTS,
   CONTENT_BOTTOM_PADDING,
   GAMES_GRADIENT,
+  SECONDARY_TEXT,
   SHELL_MAX_WIDTH,
   SHELL_PADDING,
   SPACING,
@@ -289,8 +290,10 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     ...TYPE.plain,
-    // A step dimmer than `SECONDARY_TEXT`, as the hub has always printed it.
-    color: 'rgba(255,255,255,0.6)',
+    // Not the dimmer grey the hub used to print: at 0.6 white this line measured
+    // 4.21:1 against the top of the gradient, under the 4.5:1 a body line needs.
+    // The supporting neutral clears it from anywhere on the screen.
+    color: SECONDARY_TEXT,
   },
   group: {
     gap: SPACING.section,

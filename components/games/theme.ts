@@ -44,8 +44,17 @@ export const SURFACE_BORDER = 'rgba(255,255,255,0.18)';
  */
 export const CONTROL_BORDER = 'rgba(255,255,255,0.85)';
 
-/** Text that supports a title: instructions, HUD labels, card bodies. */
-export const SECONDARY_TEXT = 'rgba(255,255,255,0.65)';
+/**
+ * Text that supports a title: instructions, HUD labels, card bodies.
+ *
+ * 0.75, not the 0.65 this started at. Measured from rendered pixels, 0.65 white
+ * clears 4.5:1 only where the gradient has already darkened: on the hub's header
+ * subtitle, which sits at the top of it, it measured 4.21:1 against
+ * `rgb(60,79,104)`, under the floor a 15 px line needs. 0.75 white measures
+ * 5.03:1 against the lightest point of that gradient, so a supporting line can
+ * be put anywhere on the screen and still be read.
+ */
+export const SECONDARY_TEXT = 'rgba(255,255,255,0.75)';
 
 /**
  * The best line: a light neutral, not the game's accent. The hub's gradient

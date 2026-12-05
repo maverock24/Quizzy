@@ -10,12 +10,13 @@ import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  BEST_TEXT,
+  CONTROL_BORDER,
   OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
   SPACING,
   SURFACE,
-  SURFACE_BORDER,
   TYPE,
 } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
@@ -301,9 +302,14 @@ const styles = StyleSheet.create({
     gap: SPACING.section,
     marginBottom: SPACING.hud,
   },
+  /**
+   * Whose turn it is, in white rather than the board's accent. The accent
+   * measured 4.35:1 against the top of the gradient, under the 4.5:1 a 15 px
+   * line needs, and this is the one line that says whether the child may touch
+   * the board at all.
+   */
   turn: {
     ...TYPE.label,
-    color: ACCENTS.dame,
   },
   hudLabel: {
     ...TYPE.hud,
@@ -316,7 +322,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     fontWeight: '700',
-    color: ACCENTS.dame,
+    // The supporting neutral, not the accent: this line explains why the board
+    // said no, and accent text at 13 px does not clear 4.5:1 on the gradient.
+    color: BEST_TEXT,
   },
   undo: {
     marginLeft: 'auto',
@@ -325,13 +333,20 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     borderWidth: 1,
   },
+  /**
+   * The live undo: the control neutral for its edge, like every other control
+   * here. The raised-surface neutral measured 1.58:1 against the gradient, so
+   * the one control in the HUD row was the one a child could not find.
+   */
   undoOn: {
     backgroundColor: SURFACE,
-    borderColor: SURFACE_BORDER,
+    borderColor: CONTROL_BORDER,
   },
+  /** The dead undo: no fill, a ghost edge, and dimmed under 0.7 as well. */
   undoOff: {
     backgroundColor: 'transparent',
     borderColor: 'rgba(255,255,255,0.08)',
+    opacity: 0.6,
   },
   undoLabel: TYPE.label,
   undoLabelOff: {

@@ -147,9 +147,11 @@ function ChoiceButton({
             borderColor: CONTROL_BORDER,
           },
           isAnswer && styles.choiceAnswer,
-          // Dimmed as well as struck: the strike alone is one thin line, and
-          // the dim is what says the choice is out of play.
-          crossed && styles.choiceCrossed,
+          // Every choice is out of play once the item is answered, so every
+          // choice dims: the strike alone is one thin line, and a dim on the
+          // struck one only left the other two looking pressable while their
+          // taps did nothing.
+          answered && styles.choiceOutOfPlay,
         ]}
         testID={`grammar-choice-${index}`}
       >
@@ -514,28 +516,31 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     borderWidth: 1,
   },
-  /** The key, once the item is over: a wider ring, not a different colour. */
+  /**
+   * The key, once the item is over: a wider ring, in the control neutral rather
+   * than the accent. The whole choice dims to 0.65 with the others, and the
+   * accent ring measured 2.0:1 through that dim, under the 3:1 a mark that
+   * carries meaning needs; the neutral ring measures 3.9:1 through it.
+   */
   choiceAnswer: {
     borderWidth: 3,
-    borderColor: ACCENTS.grammar,
+    borderColor: CONTROL_BORDER,
   },
   choiceLabel: {
     ...TYPE.label,
   },
-  /** A struck choice: the strike says refused, the dim says out of play.
-   *
-   * The label stays white and the whole button is dimmed to 0.75, rather than
-   * the label alone taking `SECONDARY_TEXT`: 0.65 white on the choice's own
-   * `rgba(77,182,172,0.12)` fill measured 4.45:1 from rendered pixels, under the
-   * 4.5:1 a 15 px line needs, and it is the word the child just tapped. White at
-   * 0.75 on the same fill measures above it, and the dimmed fill carries the
-   * "out of play" meaning the colour used to.
-   */
+  /** A struck choice: the strike says refused, the dim says out of play. */
   choiceLabelCross: {
     textDecorationLine: 'line-through',
   },
-  choiceCrossed: {
-    opacity: 0.75,
+  /**
+   * Out of play once the item is answered: under 0.7, which is the point at
+   * which a control is visibly not pressable. All three dim, because all three
+   * are dead until Next, and a dead control drawn at full strength is the shape
+   * this section has shipped three times.
+   */
+  choiceOutOfPlay: {
+    opacity: 0.65,
   },
   /**
    * A quoted word in an explanation: the bank writes them in backticks and the
