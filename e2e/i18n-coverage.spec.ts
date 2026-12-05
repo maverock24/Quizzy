@@ -86,6 +86,9 @@ const ROUTE_NAMES = [
   'profile',
   'index',
   '(tabs)',
+  'words',
+  'spelling',
+  'listening',
 ];
 
 /** A raw `lower_snake` token on screen means a missing key, not a translation. */
@@ -267,6 +270,14 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     },
     { name: 'games-puzzle', path: '/games/puzzle' },
     { name: 'games-dame', path: '/games/dame' },
+    { name: 'games-words', path: '/games/words' },
+    {
+      name: 'games:words-playing',
+      path: '/games/words',
+      enter: (page: Page) => clickTestId(page, 'memory-tile-0'),
+    },
+    { name: 'games-spelling', path: '/games/spelling' },
+    { name: 'games-listening', path: '/games/listening' },
     ...modes.map((key) => ({
       name: `learn:${key}`,
       path: '/learn',

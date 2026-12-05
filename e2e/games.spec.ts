@@ -17,7 +17,17 @@ const GAME_CARDS: GameCardCase[] = [
   { id: 'memory', path: '/games/memory', boardTestId: 'memory-board' },
   { id: 'puzzle', path: '/games/puzzle', boardTestId: 'puzzle-board' },
   { id: 'dame', path: '/games/dame', boardTestId: 'dame-board' },
+  { id: 'words', path: '/games/words', boardTestId: 'words-board' },
+  { id: 'spelling', path: '/games/spelling', boardTestId: 'spelling-board' },
+  {
+    id: 'listening',
+    path: '/games/listening',
+    boardTestId: 'listening-board',
+  },
 ];
+
+/** The init script's count of media plays, read back through `page.evaluate`. */
+type PlayCounter = { __wordPlays?: number };
 
 /**
  * An onboarded English child, copied from `seedContext` in
@@ -27,14 +37,36 @@ const GAME_CARDS: GameCardCase[] = [
  * than deleted because `useReadAloud` guards on `'speechSynthesis' in window`
  * and its `else` branch calls expo-speech's `Speech.stop()`, which throws on the
  * web; deleting the property would break answering a question.
+ *
+ * `seed` adds storage keys on top of the onboarded child, which is how a test
+ * starts the app with the sound already turned off.
  */
-async function seedContext(browser: Browser): Promise<BrowserContext> {
+async function seedContext(
+  browser: Browser,
+  seed: Record<string, string> = {},
+): Promise<BrowserContext> {
   const context = await browser.newContext();
-  await context.addInitScript(() => {
+  await context.addInitScript((extra: Record<string, string>) => {
     window.localStorage.clear();
     window.localStorage.setItem('onboardingCompleted', 'true');
     window.localStorage.setItem('userName', 'GamesUser');
     window.localStorage.setItem('language', 'en');
+    for (const [key, value] of Object.entries(extra)) {
+      window.localStorage.setItem(key, value);
+    }
+    // Every play request the app makes, counted. `expo-av`'s web player
+    // builds a `new Audio(source)` and calls `play()` on it, so this counts
+    // the request even on a host with no audio sink, which is the only thing
+    // a browser can assert about a spoken word. A blocked autoplay rejects,
+    // and a rejection here would fail the page instead of the test.
+    const counter = window as unknown as PlayCounter;
+    counter.__wordPlays = 0;
+    const media = HTMLMediaElement.prototype;
+    const play = media.play;
+    media.play = function patched(this: HTMLMediaElement) {
+      counter.__wordPlays = (counter.__wordPlays ?? 0) + 1;
+      return play.call(this).catch(() => undefined);
+    };
     window.speechSynthesis = {
       cancel() {},
       speak() {},
@@ -44,7 +76,7 @@ async function seedContext(browser: Browser): Promise<BrowserContext> {
       removeEventListener() {},
       getVoices: () => [],
     } as unknown as SpeechSynthesis;
-  });
+  }, seed);
   return context;
 }
 
@@ -98,6 +130,43 @@ async function counterOf(page: Page, testId: string): Promise<number> {
   return digits ? Number(digits[0]) : NaN;
 }
 
+/**
+ * How many letters the spelling game has placed. The boxes are read as one
+ * string with the whitespace between them dropped, so the count is the number
+ * of letters on the screen and not the word's length.
+ */
+async function placedCount(page: Page): Promise<number> {
+  const text = await page.getByTestId('spelling-boxes').innerText();
+  return text.replace(/\s+/g, '').length;
+}
+
+/** How many times the app has asked a media element to play, so far. */
+async function wordPlays(page: Page): Promise<number> {
+  return page.evaluate(
+    () => (window as unknown as PlayCounter).__wordPlays ?? 0,
+  );
+}
+
+/**
+ * True when the placed letter count rose above `before` inside `ms`. A refused
+ * tap never moves the count, so a caller cannot tell the two apart by reading
+ * once: the screen re-renders after the tap and the count follows it.
+ */
+async function grewWithin(
+  page: Page,
+  before: number,
+  ms: number,
+): Promise<boolean> {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    if ((await placedCount(page)) > before) {
+      return true;
+    }
+    await page.waitForTimeout(50);
+  }
+  return false;
+}
+
 /** Tiles along one edge of the picture puzzle. */
 const PUZZLE_EDGE = 3;
 
@@ -143,11 +212,12 @@ async function solvePuzzle(page: Page): Promise<number> {
 }
 
 test.describe('games', () => {
-  // One Expo dev server and one page per test: the hub test walks three routes
+  // One Expo dev server and one page per test: the hub test walks six routes
   // and the refresh test plays a game, so the 30 s default is not enough and
-  // the file must not fold into the other specs' workers.
+  // the file must not fold into the other specs' workers. The budget is what
+  // six routes on a cold Metro need, which is about twice the three-route one.
   test.describe.configure({ mode: 'serial' });
-  test.setTimeout(120000);
+  test.setTimeout(180000);
 
   let context: BrowserContext;
   let page: Page;
@@ -167,10 +237,18 @@ test.describe('games', () => {
     await context.close();
   });
 
-  test('the hub shows three game cards and each opens its own screen', async () => {
+  test('the hub shows six game cards and each opens its own screen', async () => {
     for (const card of GAME_CARDS) {
       await expect(page.getByTestId(`game-card-${card.id}`)).toBeVisible();
     }
+
+    // The card count, which the title used to claim on its own: a card going
+    // missing is what this notices. The best lines carry a `game-card-` testID
+    // too, so they are the one thing the prefix match has to exclude.
+    const cards = page.locator(
+      '[data-testid^="game-card-"]:not([data-testid^="game-card-best-"])',
+    );
+    await expect(cards).toHaveCount(6);
 
     for (const [index, card] of GAME_CARDS.entries()) {
       // Every card is pressed from the hub a child would be on, so the return
@@ -285,5 +363,134 @@ test.describe('games', () => {
     await page.getByTestId('dame-undo').click({ force: true });
     await expect.poll(() => counterOf(page, 'dame-moves')).toBe(0);
     await expect(page.getByTestId('dame-cell-5-0')).toBeVisible();
+  });
+
+  test('word memory flips a photo card and a word card and counts two moves', async () => {
+    await page.getByTestId('game-card-words').click({ force: true });
+    await expect(page.getByTestId('words-board')).toBeVisible();
+    expect(await counterOf(page, 'words-moves')).toBe(0);
+
+    // Eight pairs, so sixteen cards, each pair one photograph and one printed
+    // word. Only a photo card carries an `img`, so the two faces are told
+    // apart by the DOM and not by a guess at where they were dealt.
+    const tiles = page.locator('[data-testid^="memory-tile-"]');
+    await expect(tiles).toHaveCount(16);
+    const { photo, word } = await page.evaluate(() => {
+      const indexOf = (card: Element) =>
+        Number((card.getAttribute('data-testid') ?? '').split('-')[2]);
+      const cards = Array.from(
+        document.querySelectorAll('[data-testid^="memory-tile-"]'),
+      );
+      const withPhoto = cards.find((card) => card.querySelector('img'));
+      const withWord = cards.find((card) => !card.querySelector('img'));
+      return {
+        photo: withPhoto ? indexOf(withPhoto) : -1,
+        word: withWord ? indexOf(withWord) : -1,
+      };
+    });
+    expect(photo).toBeGreaterThanOrEqual(0);
+    expect(word).toBeGreaterThanOrEqual(0);
+
+    await page.getByTestId(`memory-tile-${photo}`).click({ force: true });
+    await page.getByTestId(`memory-tile-${word}`).click({ force: true });
+
+    // One move per flip, whether or not the two match.
+    await expect.poll(() => counterOf(page, 'words-moves')).toBe(2);
+    await expect(page.getByTestId('words-result')).toHaveCount(0);
+  });
+
+  test('spelling refuses the wrong letter and a word can be spelled by tapping', async () => {
+    await page.getByTestId('game-card-spelling').click({ force: true });
+    await expect(page.getByTestId('spelling-board')).toBeVisible();
+    expect(await counterOf(page, 'spelling-progress')).toBe(1);
+
+    // The word shows itself and is spoken once, then the boxes empty: the
+    // look-say-cover-write beat. A tap during it is not a turn, so it is
+    // waited out rather than raced.
+    await page.waitForTimeout(1500);
+    expect(await placedCount(page)).toBe(0);
+
+    const boxes = await page.locator('[data-testid^="spelling-box-"]').count();
+    const tiles = await page.locator('[data-testid^="spelling-tile-"]').count();
+    // The rack is the word's own letters, one tile each.
+    expect(tiles).toBe(boxes);
+
+    // Tap the rack in order and keep the letters that land, which spells the
+    // word without the spec knowing which word it is. A tile that is not the
+    // next letter is refused: the box count holds where it was, which is the
+    // whole reason a wrong letter is refused rather than printed.
+    const used: number[] = [];
+    for (let pass = 0; pass < boxes && used.length < boxes; pass += 1) {
+      for (let index = 0; index < tiles; index += 1) {
+        if (used.includes(index)) continue;
+        const before = await placedCount(page);
+        if (before >= boxes) break;
+        await page.getByTestId(`spelling-tile-${index}`).click({ force: true });
+        if (await grewWithin(page, before, 800)) {
+          // A placement fills exactly one box and never skips one.
+          expect(await placedCount(page)).toBe(before + 1);
+          used.push(index);
+        } else {
+          // A refusal leaves the boxes where they were.
+          expect(await placedCount(page)).toBe(before);
+        }
+      }
+    }
+    expect(used).toHaveLength(boxes);
+    await expect(page.getByTestId('spelling-result')).toHaveCount(0);
+
+    // The spelled word gives way to the second of the round's six.
+    await expect
+      .poll(() => counterOf(page, 'spelling-progress'), { timeout: 20000 })
+      .toBe(2);
+  });
+
+  test('listening plays the word and the muted app shows it instead', async () => {
+    await page.getByTestId('game-card-listening').click({ force: true });
+    await expect(page.getByTestId('listening-board')).toBeVisible();
+
+    // The first word plays itself. The count is the request, never the sound:
+    // no audio sink on this host, so a play that was asked for is all a
+    // browser can attest to.
+    await expect.poll(() => wordPlays(page), { timeout: 20000 }).toBe(1);
+
+    // Not forced: the controls sit at the bottom of a scrolling screen and the
+    // tab bar is absolutely positioned over it, so a forced click at a button's
+    // centre lands on the tab bar and switches tab instead of pressing it. A
+    // plain click scrolls the button somewhere it can actually be pressed.
+    await page.getByTestId('listening-replay').click();
+    await expect.poll(() => wordPlays(page), { timeout: 20000 }).toBe(2);
+
+    // Replay never leaks the answer, because the answer is a photo. The
+    // written word is behind its own button and is the only thing that does.
+    await expect(page.getByTestId('listening-word')).toHaveCount(0);
+    await page.getByTestId('listening-show-word').click();
+    await expect(page.getByTestId('listening-word')).toHaveText(/^[a-z]{3,7}$/);
+  });
+
+  test('listening shows the word instead of playing it when the app is muted', async ({
+    browser,
+  }) => {
+    // Its own context: the sound setting is read from storage before the first
+    // word is dealt, so it has to be seeded, not toggled afterwards.
+    const mutedContext = await seedContext(browser, { audioEnabled: 'false' });
+    const mutedPage = await mutedContext.newPage();
+    mutedPage.setDefaultTimeout(60000);
+    try {
+      await mutedPage.goto('/games', { waitUntil: 'domcontentloaded' });
+      await mutedPage.waitForTimeout(2000);
+      await mutedPage.getByTestId('game-card-listening').click({ force: true });
+      await expect(mutedPage.getByTestId('listening-board')).toBeVisible();
+
+      // Still playable, and honest about what it is testing: the word is on the
+      // screen and nothing was asked to play.
+      await expect(mutedPage.getByTestId('listening-word')).toHaveText(
+        /^[a-z]{3,7}$/,
+      );
+      await mutedPage.waitForTimeout(1000);
+      expect(await wordPlays(mutedPage)).toBe(0);
+    } finally {
+      await mutedContext.close();
+    }
   });
 });

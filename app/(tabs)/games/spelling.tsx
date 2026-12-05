@@ -383,39 +383,43 @@ export default function SpellingScreen() {
         </View>
       ) : null}
 
-      <View style={styles.boxes} testID="spelling-boxes">
-        {boxLetters.map((letter, index) => (
-          <View
-            key={`box-${index}`}
-            style={[
-              styles.box,
-              { width: side, height: side },
-              letter !== '' && {
-                borderColor: withAlpha(ACCENTS.spelling, 0.5),
-                backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
-              },
-            ]}
-            testID={`spelling-box-${index}`}
-          >
-            <Text style={styles.letter}>{letter}</Text>
-          </View>
-        ))}
-      </View>
+      {/* The boxes and the rack are one surface: the word being built and the
+          letters it is built from. */}
+      <View testID="spelling-board">
+        <View style={styles.boxes} testID="spelling-boxes">
+          {boxLetters.map((letter, index) => (
+            <View
+              key={`box-${index}`}
+              style={[
+                styles.box,
+                { width: side, height: side },
+                letter !== '' && {
+                  borderColor: withAlpha(ACCENTS.spelling, 0.5),
+                  backgroundColor: withAlpha(ACCENTS.spelling, 0.14),
+                },
+              ]}
+              testID={`spelling-box-${index}`}
+            >
+              <Text style={styles.letter}>{letter}</Text>
+            </View>
+          ))}
+        </View>
 
-      <View style={styles.rack} testID="spelling-rack">
-        {word.rack.map((letter, index) => (
-          <LetterTile
-            key={`tile-${index}`}
-            letter={letter}
-            index={index}
-            side={side}
-            used={word.used.includes(index)}
-            shakeToken={shake.index === index ? shake.token : 0}
-            pulseToken={pulse.index === index ? pulse.token : 0}
-            accent={ACCENTS.spelling}
-            onPress={handleTap}
-          />
-        ))}
+        <View style={styles.rack} testID="spelling-rack">
+          {word.rack.map((letter, index) => (
+            <LetterTile
+              key={`tile-${index}`}
+              letter={letter}
+              index={index}
+              side={side}
+              used={word.used.includes(index)}
+              shakeToken={shake.index === index ? shake.token : 0}
+              pulseToken={pulse.index === index ? pulse.token : 0}
+              accent={ACCENTS.spelling}
+              onPress={handleTap}
+            />
+          ))}
+        </View>
       </View>
 
       <Pressable

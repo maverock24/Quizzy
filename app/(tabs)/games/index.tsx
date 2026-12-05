@@ -23,7 +23,13 @@ import { ROUND_WORDS } from '@/services/games/englishWords';
 import { rightFirstTime } from '@/services/games/listeningRules';
 
 /** Every route here must exist as a `Stack.Screen` in this folder's layout. */
-type GameRoute = '/games/memory' | '/games/puzzle' | '/games/dame';
+type GameRoute =
+  | '/games/memory'
+  | '/games/puzzle'
+  | '/games/dame'
+  | '/games/words'
+  | '/games/spelling'
+  | '/games/listening';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -95,6 +101,39 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.dame,
     route: '/games/dame',
+  },
+  {
+    id: 'words',
+    titleKey: 'kids_game_words_title',
+    descKey: 'kids_game_words_desc',
+    bestKey: 'kids_game_best_moves',
+    metric: 'moves',
+    group: 'english',
+    icon: <Text style={cardIcon}>🖼️</Text>,
+    accent: ACCENTS.words,
+    route: '/games/words',
+  },
+  {
+    id: 'spelling',
+    titleKey: 'kids_game_spelling_title',
+    descKey: 'kids_game_spelling_desc',
+    bestKey: 'kids_game_best_hints',
+    metric: 'hints',
+    group: 'english',
+    icon: <Text style={cardIcon}>🔤</Text>,
+    accent: ACCENTS.spelling,
+    route: '/games/spelling',
+  },
+  {
+    id: 'listening',
+    titleKey: 'kids_game_listening_title',
+    descKey: 'kids_game_listening_desc',
+    bestKey: 'kids_game_best_right',
+    metric: 'right',
+    group: 'english',
+    icon: <Text style={cardIcon}>👂</Text>,
+    accent: ACCENTS.listening,
+    route: '/games/listening',
   },
 ];
 

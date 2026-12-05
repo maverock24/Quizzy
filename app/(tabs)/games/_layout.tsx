@@ -7,6 +7,9 @@ export default function GamesLayout() {
       <Stack.Screen name="memory" options={{ headerShown: false }} />
       <Stack.Screen name="puzzle" options={{ headerShown: false }} />
       <Stack.Screen name="dame" options={{ headerShown: false }} />
+      <Stack.Screen name="words" options={{ headerShown: false }} />
+      <Stack.Screen name="spelling" options={{ headerShown: false }} />
+      <Stack.Screen name="listening" options={{ headerShown: false }} />
     </Stack>
   );
 }
