@@ -55,15 +55,38 @@ import type { ListeningItem } from '@/services/games/listeningRules';
 /** The gap between two photos in the 2x2 grid. */
 const OPTION_GAP = 8;
 
+/** The word the child asked to see: one 18 px line and the 12 px over it. */
+const WORD_LINE_HEIGHT = 33;
+
+/** Why the word is written out rather than heard: one 14 px line and its 14 px. */
+const SOUND_NOTE_HEIGHT = 34;
+
+/**
+ * The two controls: 40 px each and the 12 px between them. Reserved as the two
+ * rows they become rather than the one they usually are, because they wrap.
+ * Measured at a 335 px content width the pair does not fit on one line, and the
+ * second row then costs the 40 px plus the 12: an arrival state that reserved
+ * 52 px by measuring the wide case left the bottom control 30 px under the tab
+ * bar at 375 x 667. English carries the longest pair of the three languages
+ * (`Hear the word` and `Show the word`), so this is the worst case, not an
+ * English one.
+ */
+const CONTROL_ROWS_HEIGHT = 92;
+
 /**
  * What the board does not get: the back row, the level picker and the word HUD
- * above it, then the 119 px below it, which is the word line (33), the sound
- * note (34) and the control row (52). All three are reserved whether or not
- * they draw: a failed play adds its 34 px note mid-round, and a note that
- * pushed the grid would move every card the child was about to press.
+ * above it, then the word line, the sound note and the control rows below it.
+ * All three are reserved whether or not they draw: a failed play adds its note
+ * mid-round, and a note that pushed the grid would move every card the child was
+ * about to press.
  */
 const LISTENING_CHROME =
-  BACK_ROW_HEIGHT + LEVEL_PICKER_HEIGHT + HUD_HEIGHT + 119;
+  BACK_ROW_HEIGHT +
+  LEVEL_PICKER_HEIGHT +
+  HUD_HEIGHT +
+  WORD_LINE_HEIGHT +
+  SOUND_NOTE_HEIGHT +
+  CONTROL_ROWS_HEIGHT;
 
 /** How much of a photo's edge the frame and its inner margin take up. */
 const PHOTO_INSET = 6;
