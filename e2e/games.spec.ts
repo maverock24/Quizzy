@@ -602,6 +602,31 @@ test.describe('games', () => {
     await expect(best).toContainText(String(swaps));
   });
 
+  test('the back row goes to the games hub, whether or not a child came from it', async () => {
+    // The bug this pins: the row called `router.back()`, which is only the hub
+    // when a hub card is what opened the screen. A reload, a bookmark or a link
+    // leaves the games stack holding one screen, so popping it left the section
+    // and landed on whichever tab was visited last, which is the quiz selector.
+    await page.goto('/games/listening', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(2000);
+    await expect(page.getByTestId('listening-board')).toBeVisible();
+
+    await page.getByTestId('games-back').click({ force: true });
+    await expect(page).toHaveURL(/\/games$/);
+    await expect(page.getByTestId('game-card-listening')).toBeVisible();
+    await expect(page.getByTestId('listening-board')).toHaveCount(0);
+
+    // And the path a child actually walks, so the fix cannot have bought the
+    // reload case by pushing a second hub instead of returning to the one under
+    // the card.
+    await page.getByTestId('game-card-memory').click({ force: true });
+    await expect(page.getByTestId('memory-board')).toBeVisible();
+    await page.getByTestId('games-back').click({ force: true });
+    await expect(page).toHaveURL(/\/games$/);
+    await expect(page.getByTestId('game-card-memory')).toBeVisible();
+    await expect(page.getByTestId('memory-board')).toHaveCount(0);
+  });
+
   test('memory flips two tiles and counts two moves', async () => {
     await page.getByTestId('game-card-memory').click({ force: true });
     await expect(page.getByTestId('memory-board')).toBeVisible();

@@ -36,6 +36,14 @@ type GamesScreenShellProps = {
  * that clears the absolute 70 px tab bar, a back row, and the optional title.
  * The game's own slice fills the children.
  *
+ * The back row goes to the hub by name rather than popping the history. `back()`
+ * is only the hub when a child walked here from a hub card: a reload, a bookmark
+ * or a link into `/games/listening` leaves the games stack holding that one
+ * screen, so popping it leaves the games section entirely and lands on whichever
+ * tab was visited last. `dismissTo` pops to the hub when it is already in the
+ * stack and replaces this screen with it when it is not, which is the same place
+ * either way.
+ *
  * While an overlay is up, the body is hidden from the accessibility tree: the
  * panel is an alert, and it is the only thing a reader has to hear. One place
  * rather than one per game, so a new game cannot forget it.
@@ -58,9 +66,10 @@ export function GamesScreenShell({
         >
           <Entrance index={entranceBase}>
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => router.dismissTo('/games')}
               style={styles.backRow}
               testID="games-back"
+              accessibilityLabel={t('back')}
             >
               <FontAwesome name="chevron-left" size={18} color="white" />
               <Text style={styles.backLabel}>{t('back')}</Text>
