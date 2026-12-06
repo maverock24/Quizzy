@@ -400,7 +400,14 @@ export default function ListeningScreen() {
       </View>
 
       {item && !finished ? (
-        <View style={styles.board} testID="listening-board">
+        <View
+          // Pinned to the two columns the game is designed as. Left to wrap on
+          // its own the four options share one row as soon as a short window
+          // makes `side` small enough, which is how a 1280x600 window drew four
+          // 91 px pictures in a strip instead of the 2x2 grid.
+          style={[styles.board, { width: side * 2 + OPTION_GAP }]}
+          testID="listening-board"
+        >
           {item.options.map((option, optionIndex) => {
             const crossed = item.wrong.includes(optionIndex);
             // The answer is only highlighted once the item is over, so a
@@ -557,6 +564,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: OPTION_GAP,
+    // The width comes from the options' own side, so exactly two fit a row.
+    alignSelf: 'center',
   },
   option: {
     alignItems: 'center',

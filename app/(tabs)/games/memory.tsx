@@ -88,7 +88,16 @@ export default function MemoryScreen() {
         </Text>
       </View>
 
-      <View style={styles.board} testID="memory-board">
+      <View
+        // Pinned to the four columns the deck is dealt as. Left to wrap on its
+        // own, sixteen cards reflow to five a row as soon as a short window makes
+        // `side` small enough, and the board becomes 5-5-5-1.
+        style={[
+          styles.board,
+          { width: COLUMNS * side + CARD_GAP * (COLUMNS - 1) },
+        ]}
+        testID="memory-board"
+      >
         {cards.map((card, index) => {
           const faceUp = flipped.includes(index) || matched.includes(index);
           const isMatched = matched.includes(index);
@@ -138,7 +147,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     // An explicit gap, not `space-between`: the cards' side and these gaps are
-    // exactly the budget the screen fitted, so a row ends where it was measured.
+    // exactly the budget the screen fitted, so a row ends where it was measured,
+    // and the width is given from that sum, so exactly four fit across.
     gap: CARD_GAP,
+    alignSelf: 'center',
   },
 });
