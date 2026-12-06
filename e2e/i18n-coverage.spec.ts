@@ -234,8 +234,24 @@ function stripGameWords(text: string): string {
  * first, because the sweep has no way to know which item is on the screen. Each
  * value is removed as the screen draws it, with its quoted runs as plain words
  * and no backtick, because that is the string on the page.
+ *
+ * It also reports how many of those values it actually found and removed, which
+ * is the only witness that the page carried the chosen language at all: the
+ * English-candidate filter drops every value that occurs in the target locale's
+ * own values, and the explanation is those values, so a page drawing the English
+ * explanation is invisible to a sweep that only looks for English. The sentence
+ * and the options are not counted, because they are the bank's English content
+ * and present in every language.
+ *
+ * The explanation is counted apart from the rule because the two are drawn from
+ * two separately keyed values. The rule alone keeps a combined count above zero
+ * while the explanation resolves to something that is not the locale's, which is
+ * the failure the guard is for.
  */
-function stripGrammarContent(text: string, language: 'de' | 'fi'): string {
+function stripGrammarContent(
+  text: string,
+  language: 'de' | 'fi',
+): { text: string; removed: number; explanations: number } {
   let out = text;
   const translated = LOCALES[language];
   const drawn = Object.keys(translated)
@@ -244,14 +260,21 @@ function stripGrammarContent(text: string, language: 'de' | 'fi'): string {
         key.startsWith('grammar_explanation_') ||
         key.startsWith('grammar_rule_'),
     )
-    .map((key) =>
-      explanationRuns(translated[key])
+    .map((key) => ({
+      explanation: key.startsWith('grammar_explanation_'),
+      value: explanationRuns(translated[key])
         .map((run) => run.text)
         .join(''),
-    )
-    .sort((a, b) => b.length - a.length);
-  for (const value of drawn) {
-    if (out.includes(value)) out = out.split(value).join(' ');
+    }))
+    .sort((a, b) => b.value.length - a.value.length);
+  let removed = 0;
+  let explanations = 0;
+  for (const { explanation, value } of drawn) {
+    if (out.includes(value)) {
+      out = out.split(value).join(' ');
+      removed += 1;
+      if (explanation) explanations += 1;
+    }
   }
   for (const item of GRAMMAR_ITEMS) {
     const at = item.prompt.indexOf(GAP);
@@ -267,7 +290,7 @@ function stripGrammarContent(text: string, language: 'de' | 'fi'): string {
       out = out.replace(wordPattern(option), ' ');
     }
   }
-  return out;
+  return { text: out, removed, explanations };
 }
 
 /** The text around a hit, so a failure says where it came from. */
@@ -484,10 +507,26 @@ async function seedContext(
   return context;
 }
 
-/** Reads one screen and reports anything still in English or a raw key. */
-async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
+/** One thing on a screen that should not be there. */
+type Finding = { kind: string; text: string; key?: string };
+
+/**
+ * Reads one screen and reports anything still in English or a raw key, plus how
+ * many of the grammar screen's own values the language-aware strip removed.
+ */
+async function inspect(
+  page: Page,
+  language: 'de' | 'fi',
+  screen: Screen,
+): Promise<{
+  found: Finding[];
+  grammarValuesStripped: number;
+  grammarExplanationsStripped: number;
+}> {
   const candidates = englishOnlyValues(language);
-  const found: { kind: string; text: string; key?: string }[] = [];
+  const found: Finding[] = [];
+  let grammarValuesStripped = 0;
+  let grammarExplanationsStripped = 0;
 
   // Bound every wait, so an unreachable screen fails fast and is reported.
   page.setDefaultTimeout(15000);
@@ -508,17 +547,23 @@ async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
   for (const identifier of INTENTIONAL_IDENTIFIERS) {
     text = text.replace(identifier, ' ');
   }
+  // The grammar screen prints a whole sentence, its options and the two parts
+  // of the explanation; the first two are the bank's English content, and the
+  // explanation is that language's own. It reads the page as drawn, before the
+  // shared strips: those remove quiz, essay and glossary strings, and the
+  // glossary's German keys (`Land`, `der`, `das`) occur inside the German
+  // explanation, so a later pass would shred it and count nothing.
+  if (screen.path === '/games/grammar') {
+    const stripped = stripGrammarContent(text, language);
+    text = stripped.text;
+    grammarValuesStripped = stripped.removed;
+    grammarExplanationsStripped = stripped.explanations;
+  }
   text = stripContent(text, language);
   // The word games print their vocabulary; only their screens strip it, and
   // only as whole words.
   if (screen.path.startsWith('/games')) {
     text = stripGameWords(text);
-  }
-  // The grammar screen prints a whole sentence, its options and the two parts
-  // of the explanation; the first two are the bank's English content, and the
-  // explanation is that language's own.
-  if (screen.path === '/games/grammar') {
-    text = stripGrammarContent(text, language);
   }
 
   for (const { key, english } of candidates) {
@@ -543,7 +588,7 @@ async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
     found.push({ kind: 'raw-key', text: match[0] });
   }
 
-  return found;
+  return { found, grammarValuesStripped, grammarExplanationsStripped };
 }
 
 for (const language of ['de', 'fi'] as const) {
@@ -562,9 +607,14 @@ for (const language of ['de', 'fi'] as const) {
         );
         const page = await context.newPage();
 
-        let found;
+        let found: Finding[] = [];
+        let grammarValuesStripped = 0;
+        let grammarExplanationsStripped = 0;
         try {
-          found = await inspect(page, language, screen);
+          const read = await inspect(page, language, screen);
+          found = read.found;
+          grammarValuesStripped = read.grammarValuesStripped;
+          grammarExplanationsStripped = read.grammarExplanationsStripped;
         } finally {
           await context.close();
         }
@@ -580,6 +630,30 @@ for (const language of ['de', 'fi'] as const) {
               )
               .join('\n'),
         ).toEqual([]);
+
+        // The grammar screen draws its explanation from the locale, and the
+        // sweep only runs the translated languages, so the page must carry at
+        // least one of them. The English-candidate filter cannot see this: the
+        // explanation is made of the target locale's own values, so a page
+        // drawing the English one would pass the sweep silently.
+        if (screen.path === '/games/grammar') {
+          expect(
+            grammarValuesStripped,
+            `The ${language} grammar screen shows no ${language} explanation: ` +
+              `0 of the ${language} grammar values are on the page, so either ` +
+              `the explanation was not drawn or it was drawn in English.`,
+          ).toBeGreaterThan(0);
+          // The rule paragraph is a second, separately keyed value, so it keeps
+          // the count above zero while the explanation itself resolves to
+          // something that is not this language's.
+          expect(
+            grammarExplanationsStripped,
+            `The ${language} grammar screen shows no ${language} explanation: ` +
+              `the rule paragraph is in ${language} but 0 of the ` +
+              `${language} explanation values are on the page, so either the ` +
+              `explanation was not drawn or it was drawn in English.`,
+          ).toBeGreaterThan(0);
+        }
       });
     }
   });
