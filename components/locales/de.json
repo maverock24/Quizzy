@@ -657,7 +657,7 @@
   "grammar_rule_questionTags": "Die zwei Hälften ziehen in entgegengesetzte Richtungen. Suche in der ersten Hälfte ein kleines Hilfswort wie `is` oder `can` und hole es am Ende mit angehängtem `n't` zurück: `isn't it`, `can't she`. Ohne ein solches Wort borgst du `did` oder `does`. Ein Wort wie `never` macht den ersten Teil schon zum Nein, dann bleibt das Ende auf der Ja-Seite.",
   "grammar_explanation_pastWhQuestion_01": "Der Satz beginnt mit `where`, und `last summer` setzt ihn in die Vergangenheit, deshalb steht in der Lücke `did` und danach das einfache `go`.",
   "grammar_explanation_pastWhQuestion_02": "Er beginnt mit `why`, und `yesterday` ist vorbei, deshalb steht in der Lücke `did` und das Wort danach bleibt einfach.",
-  "grammar_explanation_pastWhQuestion_03": "Das erste Wort ist `when`, und `this morning` liegt hinter uns, deshalb steht in der Lücke `did` vor `they arrive`.",
+  "grammar_explanation_pastWhQuestion_03": "Das erste Wort ist `when`, und `last Monday` liegt hinter uns, deshalb steht in der Lücke `did` vor `they arrive`.",
   "grammar_explanation_pastWhQuestion_04": "`What` eröffnet den Satz, `this morning` ist vorbei, und die Lücke nimmt `did`, damit `eat` einfach bleiben kann.",
   "grammar_explanation_pastWhQuestion_05": "Der Satz beginnt mit `how`, und `last night` bedeutet Vergangenheit, deshalb kommt `did` in die Lücke vor `they get`.",
   "grammar_explanation_pastWhQuestion_06": "`Which film` eröffnet den Satz, der Ausflug war `yesterday`, und die Lücke nimmt `did` vor dem einfachen `see`.",

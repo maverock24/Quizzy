@@ -657,7 +657,7 @@
   "grammar_rule_questionTags": "The two halves pull in opposite directions. Find a little helping word in the first half, such as `is` or `can`, and bring it back at the end with `n't` glued on: `isn't it`, `can't she`. With no such word, borrow `did` or `does`. A word like `never` already makes the first part a no, so the end stays positive.",
   "grammar_explanation_pastWhQuestion_01": "The sentence begins with `where`, and `last summer` sets it in the past, so the gap takes `did` and the plain `go` follows it.",
   "grammar_explanation_pastWhQuestion_02": "It begins with `why`, and `yesterday` is finished, so the gap holds `did` and the word after it stays plain.",
-  "grammar_explanation_pastWhQuestion_03": "The opening word is `when`, and `this morning` lies behind us, so the gap takes `did` in front of `they arrive`.",
+  "grammar_explanation_pastWhQuestion_03": "The opening word is `when`, and `last Monday` lies behind us, so the gap takes `did` in front of `they arrive`.",
   "grammar_explanation_pastWhQuestion_04": "`What` starts the sentence, `this morning` is over, and the gap takes `did` so that `eat` can stay plain.",
   "grammar_explanation_pastWhQuestion_05": "The sentence begins with `how`, and `last night` means the past, so `did` goes into the gap in front of `they get`.",
   "grammar_explanation_pastWhQuestion_06": "`Which film` opens the sentence, the trip was `yesterday`, and the gap takes `did` before the plain `see`.",

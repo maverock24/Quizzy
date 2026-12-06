@@ -657,7 +657,7 @@
   "grammar_rule_questionTags": "Kaksi puoliskoa vetävät vastakkaisiin suuntiin. Etsi ensimmäisestä puoliskosta pieni apusana kuten `is`, `has` tai `can` ja tuo sama sana loppuun perään liitetyllä sanalla `n't`: `isn't it`, `can't she`. Jos sellaista sanaa ei ole, lainaa `did` tai `does`. Sana kuten `never` tekee ensimmäisestä osasta jo kieltävän, silloin loppu pysyy myönteisellä puolella.",
   "grammar_explanation_pastWhQuestion_01": "Lause alkaa sanalla `where`, ja `last summer` vie sen menneisyyteen, joten aukkoon tulee `did` ja sen perään yksinkertainen `go`.",
   "grammar_explanation_pastWhQuestion_02": "Se alkaa sanalla `why`, ja `yesterday` on ohi, joten aukossa on `did` ja seuraava sana pysyy yksinkertaisena.",
-  "grammar_explanation_pastWhQuestion_03": "Ensimmäinen sana on `when`, ja `this morning` on jo takanamme, joten aukkoon tulee `did` ennen sanoja `they arrive`.",
+  "grammar_explanation_pastWhQuestion_03": "Ensimmäinen sana on `when`, ja `last Monday` on jo takanamme, joten aukkoon tulee `did` ennen sanoja `they arrive`.",
   "grammar_explanation_pastWhQuestion_04": "`What` avaa lauseen, `this morning` on ohi, ja aukko ottaa sanan `did`, jotta `eat` voi pysyä yksinkertaisena.",
   "grammar_explanation_pastWhQuestion_05": "Lause alkaa sanalla `how`, ja `last night` tarkoittaa menneisyyttä, joten aukkoon tulee `did` ennen sanoja `they get`.",
   "grammar_explanation_pastWhQuestion_06": "`Which film` avaa lauseen, retki oli `yesterday`, ja aukko ottaa sanan `did` ennen yksinkertaista `see`.",
