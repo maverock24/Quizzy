@@ -142,8 +142,7 @@ over the prompt would fail on good content.
 
 ## 5. What this effort owes the next one
 
-- **A cross-check between an item and its explanation, or a rule that an explanation may only quote
-  words its prompt contains.** `c9a3eb3` is the proof that the gap is real.
+- ~~A cross-check between an item and its explanation.~~ **Done**, see the closing note below.
 - **The adjacency check at two neighbours either side.** F7: the proof narrowed when six points were
   inserted between existing pairs.
 - **The owner's read of 140 German and Finnish values.** The blocking handover, §1.
@@ -171,3 +170,28 @@ child transcript by prompt-prefix length. Copied from this session's task direct
 Two observations worth carrying: the implement stage was 6 children for 10 slices because slices that
 share a file were merged, and the fix stage cost less than the research stage, so a review that finds
 real defects is not the expensive part of an effort this size.
+
+---
+
+## 7. Closing the item/explanation drift gap
+
+`c9a3eb3` proved the gap: an item's prompt moved and its three explanations kept the old anchor with
+every test green. Two cases now close it, in `components/locales/__tests__/grammarExplanations.test.js`:
+
+- **`quotes only words its own sentence and options carry, or a declared word, in every language.**
+  Every backticked run of every item sentence is split into words, and each word must appear in that
+  item's own prompt or in one of its options, or be a closed-class auxiliary, or one of five declared
+  contrast words (`some`, `good`, `happy`, `speak`, `enjoy`). Proven by putting the stale anchor back:
+  it goes red in `en.json` and in `de.json`.
+- **`keeps the declared contrast words necessary, so none is a free pass.`** With the exception list
+  removed, exactly those five words must surface as untraceable. Proven by making one unnecessary: turn
+  `compare-02`'s option `goodest` into `good` and the case goes red.
+
+An adversarial pass over the guard found two holes before it shipped, both fixed: the word pattern
+ignored digits, so three items anchored on a year (`2019`, `1952`, `2015`) were invisible to it; and the
+first version of the second case counted a contrast word used anywhere, so a dead entry survived.
+
+**What it still cannot see**, stated because it is true: only backticked runs are read, so drift in
+un-backticked prose passes; and a closed-class word or a declared contrast word may appear anywhere, so
+a drift that lands entirely inside those is invisible. It catches an anchor whose content word moved,
+which is the failure that shipped.
