@@ -1,8 +1,19 @@
 import { test, expect, Browser, BrowserContext, Page } from '@playwright/test';
 
 import { GRAMMAR_ITEMS } from '../services/games/grammarItems';
-import { GAP } from '../services/games/grammarRules';
+import {
+  GAP,
+  grammarExplanationKey,
+  grammarRuleKey,
+} from '../services/games/grammarRules';
 import type { GrammarItem } from '../services/games/grammarRules';
+
+// The child in these specs is an English one, seeded with `language: 'en'`, so
+// the two parts of the explanation are read from the English locale: the screen
+// draws its text through `t()`, and the bank's own string is no longer what a
+// child reads.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const en = require('../components/locales/en.json');
 
 /**
  * Everything the spec selects on is a `testID`, which react-native-web forwards
@@ -356,18 +367,30 @@ async function grammarItemOnScreen(page: Page): Promise<GrammarItem> {
 }
 
 /**
- * The explanation as the child reads it, not the bank's string. The bank writes
- * the words a rule is about in backticks and the screen draws each of them as a
- * run of its own, so the rendered text has no mark in it and every word of the
- * bank's sentence. Asserting `item.explanation` itself is what let literal
- * backticks ship: the test blessed the string instead of reading the screen.
+ * The explanation as the child reads it, not the bank's string: the sentence
+ * about this item and the rule paragraph under it, both in the language the
+ * screen draws them in. The locale writes the words a rule is about in
+ * backticks and the screen draws each of them as a run of its own, so the
+ * rendered text has no mark in it and every word of the locale's sentence.
+ * Asserting the bank's string is what let literal backticks ship: the test
+ * blessed the string instead of reading the screen.
  */
-async function expectRenderedExplanation(page: Page, explanation: string) {
+async function expectRenderedExplanation(page: Page, item: GrammarItem) {
+  const sentence: string = en[grammarExplanationKey(item)];
+  const rule: string = en[grammarRuleKey(item.point)];
   const rendered = page.getByTestId('grammar-explanation');
   await expect(rendered).toBeVisible();
-  await expect(rendered).toHaveText(explanation.replace(/`/g, ''));
+  await expect(rendered).toHaveText(sentence.replace(/`/g, ''));
   const shown = await rendered.innerText();
   expect(shown).not.toContain('`');
+
+  // The paragraph is its own block, read on its own: a rule that failed to draw
+  // while the sentence still did has to fail here rather than pass on the
+  // sentence.
+  const drawnRule = page.getByTestId('grammar-rule');
+  await expect(drawnRule).toBeVisible();
+  await expect(drawnRule).toHaveText(rule.replace(/`/g, ''));
+  expect(await drawnRule.innerText()).not.toContain('`');
 }
 
 /**
@@ -406,9 +429,10 @@ async function tabBarTop(page: Page): Promise<number> {
 }
 
 /**
- * Every control on the screen with the bottom of its box, read with the page
- * at rest: nothing here scrolls first, because the state a child arrives in is
- * the state a control has to be reachable in.
+ * Every control on the screen with the bottom of its box, read wherever the page
+ * is scrolled: the caller decides whether that is the state a child arrives in
+ * or the end of the page, because a control below the fold has to clear the tab
+ * bar in one of the two.
  */
 async function controlsOf(
   page: Page,
@@ -423,6 +447,58 @@ async function controlsOf(
       })
       .filter((control) => control.name.length > 0),
   );
+}
+
+/**
+ * Where the shell's scrolling body stands: how tall its content is, how tall the
+ * room it has is, how wide it insists on being, and where Next ends. Read
+ * through the back row's ancestors rather than by class name, because the frame
+ * is a React Native `ScrollView` and which div carries `overflow-y` is the
+ * renderer's business.
+ */
+type ShellBody = {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+  scrollWidth: number;
+  clientWidth: number;
+  /** The top of the absolute tab bar, in the viewport. */
+  barTop: number;
+  /** The bottom of Next, or null while the item is still unanswered. */
+  nextBottom: number | null;
+};
+
+/**
+ * The shell's body, optionally scrolled to its end first, the way a child
+ * reaches the bottom of a page that does not fit.
+ */
+function readShellBody(scrollToEnd: boolean): ShellBody | null {
+  const bar = document.querySelector('[role="tablist"]');
+  const back = document.querySelector<HTMLElement>(
+    '[data-testid="games-back"]',
+  );
+  if (!bar || !back) return null;
+
+  let shell: HTMLElement | null = back.parentElement;
+  while (shell) {
+    const overflow = getComputedStyle(shell).overflowY;
+    if (overflow === 'scroll' || overflow === 'auto') break;
+    shell = shell.parentElement;
+  }
+  if (!shell) return null;
+
+  if (scrollToEnd) shell.scrollTop = shell.scrollHeight;
+
+  const next = document.querySelector('[data-testid="grammar-next"]');
+  return {
+    scrollTop: Math.round(shell.scrollTop),
+    scrollHeight: shell.scrollHeight,
+    clientHeight: shell.clientHeight,
+    scrollWidth: shell.scrollWidth,
+    clientWidth: shell.clientWidth,
+    barTop: Math.round(bar.getBoundingClientRect().top),
+    nextBottom: next ? Math.round(next.getBoundingClientRect().bottom) : null,
+  };
 }
 
 /**
@@ -1055,7 +1131,7 @@ test.describe('games', () => {
     // why, and the key is the marked choice rather than the one tapped.
     await expect(page.getByTestId('grammar-gap')).toHaveText(right);
     await expect(page.getByTestId('grammar-explanation')).toBeVisible();
-    await expectRenderedExplanation(page, item.explanation);
+    await expectRenderedExplanation(page, item);
     await expect(page.getByTestId('grammar-gap')).not.toHaveText(mistaken);
     await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
       'aria-pressed',
@@ -1082,7 +1158,7 @@ test.describe('games', () => {
     // The child's own word goes into the gap, so the sentence is complete and
     // the rule is printed under it whether the tap was right or wrong.
     await expect(page.getByTestId('grammar-gap')).toHaveText(right);
-    await expectRenderedExplanation(page, item.explanation);
+    await expectRenderedExplanation(page, item);
     await expect(page.getByTestId(`grammar-choice-${answer}`)).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -1239,7 +1315,7 @@ test.describe('games', () => {
       await expect(page.getByTestId('grammar-gap')).toHaveText(
         item.options[item.answer],
       );
-      await expectRenderedExplanation(page, item.explanation);
+      await expectRenderedExplanation(page, item);
       // The round moves on the child's own tap, the tenth included: ten
       // sentences are a round, so index ten is what draws the panel, and
       // nothing advances on a timer.
@@ -1361,8 +1437,13 @@ test.describe('games', () => {
         ).toBeLessThanOrEqual(barTop);
       }
 
-      // Grammar, at rest and then after a miss, when the explanation and the
-      // Next control are the two furthest down the page.
+      // Grammar, at rest and then after a miss, when the two parts of the
+      // explanation and the Next control are the furthest down the page. The
+      // answered state is read scrolled to its end: the explanation is a
+      // sentence and a paragraph, so Next sits below the fold at a phone's
+      // height, and the rule it has to meet is that a scroll reaches it rather
+      // than that it fits unscrolled. The arrival state above is still read
+      // where a child arrives in it.
       await layoutPage.goto('/games', { waitUntil: 'domcontentloaded' });
       await layoutPage.waitForTimeout(1500);
       await layoutPage.getByTestId('game-card-grammar').click({ force: true });
@@ -1379,6 +1460,7 @@ test.describe('games', () => {
         force: true,
       });
       await expect(layoutPage.getByTestId('grammar-next')).toBeVisible();
+      expect(await layoutPage.evaluate(readShellBody, true)).not.toBeNull();
       for (const control of await controlsOf(layoutPage)) {
         expect(
           control.bottom,
@@ -1387,6 +1469,96 @@ test.describe('games', () => {
       }
     } finally {
       await layoutContext.close();
+    }
+  });
+
+  test('the grammar explanation and Next stay reachable at three window shapes', async ({
+    browser,
+  }) => {
+    // D10: the explanation is not capped, so on a short window the page gets
+    // longer and a scroll is what makes Next reachable. This is the case that
+    // holds that: three shapes, one wrong answer each, then the bottom of the
+    // page.
+    const roomContext = await seedContext(browser);
+    const roomPage = await roomContext.newPage();
+    roomPage.setDefaultTimeout(60000);
+    try {
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 375, height: 667 },
+        { width: 1280, height: 600 },
+      ]) {
+        const where = `grammar at ${viewport.width}x${viewport.height}`;
+        await roomPage.setViewportSize(viewport);
+        await roomPage.goto('/games', { waitUntil: 'domcontentloaded' });
+        await roomPage.waitForTimeout(1500);
+        await roomPage.getByTestId('game-card-grammar').click({ force: true });
+        await expect(roomPage.getByTestId('grammar-board')).toBeVisible();
+
+        const item = await grammarItemOnScreen(roomPage);
+        const wrong = [0, 1, 2].find((choice) => choice !== item.answer) ?? 0;
+        await roomPage.getByTestId(`grammar-choice-${wrong}`).click({
+          force: true,
+        });
+        // Both parts are on the page before anything is measured: the sentence
+        // and the paragraph are what added the height.
+        await expect(roomPage.getByTestId('grammar-explanation')).toBeVisible();
+        await expect(roomPage.getByTestId('grammar-rule')).toBeVisible();
+
+        const rest = await roomPage.evaluate(readShellBody, false);
+        expect(
+          rest,
+          `${where}: no tab bar, back row or scrolling shell to measure in`,
+        ).not.toBeNull();
+        if (!rest) continue;
+
+        // Sideways is never allowed: the paragraph wraps inside the shell's
+        // width, so the body must not insist on being wider than its room.
+        expect(
+          rest.scrollWidth,
+          `${where}: the body is ${rest.scrollWidth} px wide in ${rest.clientWidth} px ` +
+            'of room, so it scrolls sideways',
+        ).toBeLessThanOrEqual(rest.clientWidth + 1);
+        expect(rest.scrollTop, `${where}: the page arrives scrolled`).toBe(0);
+
+        // The vertical scroll is asserted at 1280x600 only. That is the
+        // shortest window in the set, at 600 px, and the one D10 names: the
+        // board, the three choices and both parts are taller than the room it
+        // has, so it must scroll. A taller or wider window that fits the block
+        // unscrolled is not a failure, so only the short one is pinned here;
+        // the reachability checks below hold all three shapes.
+        if (viewport.width === 1280 && viewport.height === 600) {
+          expect(
+            rest.scrollHeight,
+            `${where}: the body is ${rest.scrollHeight} px tall in ` +
+              `${rest.clientHeight} px of room, so nothing scrolls and the ` +
+              'explanation was expected to overflow this window',
+          ).toBeGreaterThan(rest.clientHeight);
+        }
+
+        // Scrolled to its end: Next clears the tab bar and its tap moves the
+        // round on, which is the whole of reachability.
+        const end = await roomPage.evaluate(readShellBody, true);
+        expect(end, `${where}: the shell's body disappeared`).not.toBeNull();
+        if (!end) continue;
+        const nextBottom = end.nextBottom;
+        expect(
+          nextBottom,
+          `${where}: Next is not on the page after a miss`,
+        ).not.toBeNull();
+        expect(
+          nextBottom ?? Number.POSITIVE_INFINITY,
+          `${where}: Next ends at y=${nextBottom} scrolled to the end, ` +
+            `and the tab bar starts at y=${end.barTop}, so its tap lands on a tab`,
+        ).toBeLessThanOrEqual(end.barTop);
+
+        await roomPage.getByTestId('grammar-next').click({ force: true });
+        await expect(roomPage.getByTestId('grammar-progress')).toContainText(
+          '2',
+        );
+      }
+    } finally {
+      await roomContext.close();
     }
   });
 

@@ -31,6 +31,8 @@ import type { GameLevel } from '@/services/games/gameProgress';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   explanationRuns,
+  grammarExplanationKey,
+  grammarRuleKey,
   judge,
   missCount,
   pickRound,
@@ -168,10 +170,12 @@ function ChoiceButton({
  *
  * The gap only ever holds a grammatical sentence. A wrong tap strikes its
  * choice through, shakes it and sounds the miss, and after a short beat the
- * **correct** option is drawn into the gap beside a one-line explanation; the
- * round then moves on the child's own tap, never a timer, so nothing is read at
- * speed. There is no second try: a guess between three words teaches nothing on
- * the second attempt, unlike a letter the child can check against the word.
+ * **correct** option is drawn into the gap beside the two parts that say why:
+ * a sentence about this item and the paragraph of the rule behind it, in the
+ * language the child chose. The round then moves on the child's own tap, never
+ * a timer, so nothing is read at speed. There is no second try: a guess between
+ * three words teaches nothing on the second attempt, unlike a letter the child
+ * can check against the word.
  *
  * A miss is counted, never a block: a child who misses all six still finishes,
  * and the round records the smaller-is-better count the hub prints.
@@ -221,7 +225,14 @@ export default function GrammarScreen() {
   const bestTries = progress.grammar.bestTries;
   const context = item ? splitGap(item.prompt) : null;
   const gapText = item ? item.options[item.answer] : '';
-  const explanation = item ? explanationRuns(item.explanation) : [];
+  // The language is the one `t()` answers in, so switching it in settings
+  // re-renders both parts without a reload. The keys are built by the helpers
+  // rather than written out, which is what keeps them out of the
+  // literal-call scan the locale parity test runs.
+  const explanation = item
+    ? explanationRuns(t(grammarExplanationKey(item)))
+    : [];
+  const rule = item ? explanationRuns(t(grammarRuleKey(item.point))) : [];
 
   const clearRevealTimer = useCallback(() => {
     if (revealTimer.current !== null) {
@@ -426,15 +437,28 @@ export default function GrammarScreen() {
             })}
           </View>
 
-          {/* The one line that says why, shown for a right answer as well: the
-              rule is the thing being learned, not the tap. */}
+          {/* The two parts that say why, shown for a right answer as well: the
+              sentence about this item, then the rule behind it, are the things
+              being learned, not the tap. Both sit in one surface, because white
+              text on the bare gradient measures 4.4:1 to 4.7:1. */}
           {answered && gapFilled ? (
             <View style={styles.explanation}>
               <Text style={styles.explanationText} testID="grammar-explanation">
-                {/* The bank marks a quoted word with backticks; the child reads
-                    the word, not the mark, so each quoted run is drawn as
+                {/* The locale marks a quoted word with backticks; the child
+                    reads the word, not the mark, so each quoted run is drawn as
                     itself and no backtick is ever rendered. */}
                 {explanation.map((run, runIndex) =>
+                  run.quoted ? (
+                    <Text key={`run-${runIndex}`} style={styles.quoted}>
+                      {run.text}
+                    </Text>
+                  ) : (
+                    run.text
+                  ),
+                )}
+              </Text>
+              <Text style={styles.ruleText} testID="grammar-rule">
+                {rule.map((run, runIndex) =>
                   run.quoted ? (
                     <Text key={`run-${runIndex}`} style={styles.quoted}>
                       {run.text}
@@ -571,6 +595,12 @@ const styles = StyleSheet.create({
   explanationText: {
     ...TYPE.body,
     color: 'white',
+  },
+  /** The rule paragraph: the same white on the same surface, set apart by a gap. */
+  ruleText: {
+    ...TYPE.body,
+    color: 'white',
+    marginTop: SPACING.section,
   },
   next: {
     flexDirection: 'row',

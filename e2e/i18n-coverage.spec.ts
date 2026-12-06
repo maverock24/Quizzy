@@ -218,27 +218,46 @@ function stripGameWords(text: string): string {
 }
 
 /**
- * Removes the grammar bank's English content on the grammar screen: the
- * sentence either side of the gap, the three options and the explanation.
- * These are the game's content, never translated (the interface around them
- * is), and three of their words collide with interface values: `word`, `back`
- * and `English` all appear in explanations. The bank is imported rather than
- * copied because, unlike the word module, it loads no asset. Phrases are
- * removed as they are; an option is removed as a whole word only, because
- * `a`, `an` and `the` are options too. The explanation is removed as the screen
- * draws it, with its quoted runs as plain words and no backtick, because that
- * is the string on the page.
+ * Removes the grammar screen's content on the grammar screen: the sentence
+ * either side of the gap, the three options, and the two parts of the
+ * explanation.
+ *
+ * The sentence and the options are English in every language, because the bank's
+ * copy is never translated, and three of their words collide with interface
+ * values: `word`, `back` and `English`. Phrases are removed as they are; an
+ * option is removed as a whole word only, because `a`, `an` and `the` are
+ * options too.
+ *
+ * The explanation is not the bank's any more: the screen draws it from the
+ * locale through `t()`, so it is stripped as that language's own values. Every
+ * one whose key starts `grammar_explanation_` or `grammar_rule_`, longest
+ * first, because the sweep has no way to know which item is on the screen. Each
+ * value is removed as the screen draws it, with its quoted runs as plain words
+ * and no backtick, because that is the string on the page.
  */
-function stripGrammarContent(text: string): string {
+function stripGrammarContent(text: string, language: 'de' | 'fi'): string {
   let out = text;
+  const translated = LOCALES[language];
+  const drawn = Object.keys(translated)
+    .filter(
+      (key) =>
+        key.startsWith('grammar_explanation_') ||
+        key.startsWith('grammar_rule_'),
+    )
+    .map((key) =>
+      explanationRuns(translated[key])
+        .map((run) => run.text)
+        .join(''),
+    )
+    .sort((a, b) => b.length - a.length);
+  for (const value of drawn) {
+    if (out.includes(value)) out = out.split(value).join(' ');
+  }
   for (const item of GRAMMAR_ITEMS) {
     const at = item.prompt.indexOf(GAP);
     const parts = [
       item.prompt.slice(0, at),
       item.prompt.slice(at + GAP.length),
-      explanationRuns(item.explanation)
-        .map((run) => run.text)
-        .join(''),
     ];
     for (const part of parts) {
       const phrase = part.trim();
@@ -316,7 +335,19 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     },
     { name: 'games-spelling', path: '/games/spelling' },
     { name: 'games-listening', path: '/games/listening' },
-    { name: 'games-grammar', path: '/games/grammar' },
+    {
+      name: 'games-grammar',
+      path: '/games/grammar',
+      // Answering one item is what puts the explanation on the page. Without
+      // it the language-aware strip would never have a drawn value to strip,
+      // and the German and Finnish pages would be swept without the text the
+      // child is actually meant to read.
+      enter: async (page: Page) => {
+        await clickTestId(page, 'grammar-choice-0');
+        await expect(page.getByTestId('grammar-rule')).toBeVisible();
+        await expect(page.getByTestId('grammar-explanation')).toBeVisible();
+      },
+    },
     ...modes.map((key) => ({
       name: `learn:${key}`,
       path: '/learn',
@@ -483,10 +514,11 @@ async function inspect(page: Page, language: 'de' | 'fi', screen: Screen) {
   if (screen.path.startsWith('/games')) {
     text = stripGameWords(text);
   }
-  // The grammar screen prints a whole sentence and its options, which are the
-  // bank's English content and are never translated.
+  // The grammar screen prints a whole sentence, its options and the two parts
+  // of the explanation; the first two are the bank's English content, and the
+  // explanation is that language's own.
   if (screen.path === '/games/grammar') {
-    text = stripGrammarContent(text);
+    text = stripGrammarContent(text, language);
   }
 
   for (const { key, english } of candidates) {

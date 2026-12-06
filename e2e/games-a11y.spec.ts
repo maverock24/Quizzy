@@ -215,8 +215,8 @@ const ROWS: Row[] = [
     kind: 'border',
   },
 
-  // Grammar, after one answer: the explanation, Next, and three choices that are
-  // all out of play and must all look it.
+  // Grammar, after one answer: the two parts of the explanation, Next, and
+  // three choices that are all out of play and must all look it.
   { screen: 'grammar', selector: 'body', kind: 'text' },
   {
     screen: 'grammar',
@@ -228,6 +228,7 @@ const ROWS: Row[] = [
     selector: '[data-testid="grammar-explanation"]',
     kind: 'text',
   },
+  { screen: 'grammar', selector: '[data-testid="grammar-rule"]', kind: 'text' },
   {
     screen: 'grammar',
     selector: '[data-testid^="grammar-choice-"]',
