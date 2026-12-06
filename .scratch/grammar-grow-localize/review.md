@@ -84,3 +84,90 @@ run is discarded, not counted.
 
 What this pass does not reach: whether a sentence is natural, whether a ten year old reads it, and
 whether the German or the Finnish beside it says the same thing. Those are the owner's read, §1.
+
+---
+
+## 3. The gate and the browser evidence, as run by the orchestrator
+
+Branch `qrspi/grammar-grow-localize`, 15 commits on `9bb5f1d`, 14 files, +2464 / -225.
+
+| Command | Result |
+|---|---|
+| `npm run check` | 33 suites, 540 tests, green |
+| `npx playwright test e2e/games.spec.ts --workers=1` | 21 passed (4.1 m) |
+| `npx playwright test e2e/games-a11y.spec.ts --workers=1` | 33 passed (6.4 m) |
+| `npx playwright test e2e/i18n-coverage.spec.ts --workers=1` | 62 passed (7.0 m) |
+
+The gate's baseline before this effort was 32 suites and 532 tests, so the effort adds one suite
+(`components/locales/__tests__/grammarExplanations.test.js`) and eight cases.
+
+The i18n sweep's 62 is the assertion that holds the request itself: a `de` and a `fi` grammar page each
+carry their own language's explanation, and the sweep finds no English interface text on either.
+
+## 4. The independent review, and what it changed
+
+A window that wrote none of the code reviewed the diff against `tree.md` and `plan.md`, ran 12 of the
+plan's 16 mutation rows, judged 12 of the 36 new items by hand, and read the German and Finnish of the
+five hardest points. Full report: `.scratch/grammar-grow-localize/review-report.md`.
+
+**0 critical, 2 major, 8 minor, 2 questions.** Every one is closed or recorded:
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| F8 five tag items offered a same-polarity tag that is grammatical as an echo question ("She plays the piano, does she?"), so the key was not the only grammatical option | MAJOR | **fixed** `82ee183`. The five distractors now fail on the pronoun (`doesn't he`, `don't she`, `isn't they`, `didn't she`, `can't he`), impossible in every reading. No test could see this one: the declared test checks polarity, and it was the hand read that caught it |
+| F1 the sweep's language-aware strip guarded nothing, because the English-candidate filter already excludes any English value occurring in the German or Finnish prose, so stripping the wrong locale stayed green | MAJOR | **fixed** `3111319`. The strip now returns what it removed and the grammar screen asserts it removed the page's own language. The implementer found that a single count did not bite (the rule paragraph alone keeps it above zero) and added a second count for the explanation values specifically; both mutations now caught |
+| F9 `pastWhQuestion-03` allowed `do` as a timetable question | MINOR | **fixed** `82ee183`, anchor moved to `last Monday` |
+| F11 the Finnish `perfectVsPast` paragraph excluded the third form outright, which the English does not | MINOR | **fixed** `d016e71` |
+| F3 an assertion compared the miss count against the length of the round it had just built | MINOR | **fixed** `4317331`, pinned to `ROUND_QUESTIONS` |
+| F4 a vacuous `>= 1` guard beside a `toHaveLength(1)` | MINOR | **fixed** `4317331` |
+| F5 a fixture still set a field D7 deleted | MINOR | **fixed** `4317331` |
+| F6 the bank header still dated its answer-key proof at 84 items | MINOR | **fixed** `82ee183`, now names 84 and 36 with their records |
+| F2 the plan's mutation row 5 was inert: no item has `like` before its gap | MINOR | **fixed** in `plan.md`; the working mutation is removing `enjoy` from `ING_VERBS` |
+| F7 inserting six points left three former neighbour pairs unchecked, and `reported`/`connector` was a pair that used to speak | MINOR | **recorded, not fixed.** `adjacentPoints` is not transitive, so the proof is narrower than before. Widening it to two neighbours either side is right, and it is exactly the change that can turn red on existing items, so it belongs in its own effort |
+| F10 two `modalPerfect` frames invite a form that is not among the options (their second clause points at `must have lost`) | QUESTION | **recorded.** The key is still the only grammatical option, so the bank's rule holds; the frame is a teaching question for the owner |
+| F12 the grammar sweep now reads the screen after one answer, not at arrival | QUESTION | **recorded**, intended by D8: the explanation is what the sweep had to see |
+
+### What verifying the fixes found, after the review reported
+
+Fixing F9 changed `pastWhQuestion-03`'s prompt, and its explanation in all three languages kept quoting
+the old anchor (`this morning`) for a sentence that now says `last Monday`. No test could see it: the
+content test checks budgets, backticks and terms, and nothing reads an explanation against its own
+prompt. **Fixed** in `c9a3eb3`.
+
+This is the defect class the design invites: D6 and D7 moved the prose out of the item record so English
+would have one home, and the price is that an item and the sentence about it can drift apart with every
+test green. It is owed a check, and no cheap one has been found: an explanation legitimately quotes
+forms that are not in its own prompt (`went` for `go`, `children` for `one child`), so a substring test
+over the prompt would fail on good content.
+
+## 5. What this effort owes the next one
+
+- **A cross-check between an item and its explanation, or a rule that an explanation may only quote
+  words its prompt contains.** `c9a3eb3` is the proof that the gap is real.
+- **The adjacency check at two neighbours either side.** F7: the proof narrowed when six points were
+  inserted between existing pairs.
+- **The owner's read of 140 German and Finnish values.** The blocking handover, §1.
+- **The two `modalPerfect` frames**, F10, if the owner judges them misleading.
+- `~/.pi/agent/projects-memory/Quizzy/MEMORY.md` carries the durable rule from this effort: grammar
+  text lives in the locale files keyed from the data, the bank carries no prose, and the explanation is
+  two parts in the chosen language.
+
+## 6. Cost
+
+`heuristic`: stage labels come from the first stage word of each spawn's description, joined to the
+child transcript by prompt-prefix length. Copied from this session's task directory only.
+
+| Stage | children | turns | total tokens | cacheRead share | cost |
+| --- | --- | --- | --- | --- | --- |
+| research | 3 | 102 | 5,050,670 | 95.2% | $0.199 |
+| plan | 1 | 55 | 4,621,649 | 97.0% | $0.127 |
+| implement | 6 | 178 | 11,080,088 | 97.3% | $0.270 |
+| fix | 5 | 97 | 2,220,993 | 95.4% | $0.079 |
+| review | 1 | 56 | 3,334,630 | 96.9% | $0.078 |
+| other (the resumed review report, and four unmatched) | 5 | 205 | 8,431,170 | 96.2% | $0.301 |
+| **children** | **17** | **693** | **34,739,200** | **96.5%** | **$1.055** |
+| orchestrator window | — | 130 | 18,573,904 | 98.7% | $0.260 |
+
+Two observations worth carrying: the implement stage was 6 children for 10 slices because slices that
+share a file were merged, and the fix stage cost less than the research stage, so a review that finds
+real defects is not the expensive part of an effort this size.

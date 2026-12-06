@@ -49,3 +49,6 @@ components/learning/.SRSDailyWarmup.tsx.swp
 # Playwright output
 test-results/
 playwright-report/
+
+# QRSPI child transcripts: 4.9 MB of JSONL, regenerable from the session
+.scratch/*/cost/
