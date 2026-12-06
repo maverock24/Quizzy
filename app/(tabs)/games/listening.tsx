@@ -61,17 +61,22 @@ const WORD_LINE_HEIGHT = 33;
 /** Why the word is written out rather than heard: one 14 px line and its 14 px. */
 const SOUND_NOTE_HEIGHT = 34;
 
+/** A control's height: its 10 px padding, its 18 px line and its 2 px edge. */
+const CONTROL_HEIGHT = 40;
+
 /**
- * The two controls: 40 px each and the 12 px between them. Reserved as the two
- * rows they become rather than the one they usually are, because they wrap.
- * Measured at a 335 px content width the pair does not fit on one line, and the
- * second row then costs the 40 px plus the 12: an arrival state that reserved
- * 52 px by measuring the wide case left the bottom control 30 px under the tab
- * bar at 375 x 667. English carries the longest pair of the three languages
- * (`Hear the word` and `Show the word`), so this is the worst case, not an
- * English one.
+ * The two controls: their 12 px gap, the 12 px the row sits under the word, and
+ * 40 px each. Reserved as the two rows they become rather than the one they
+ * usually are, because they wrap. Measured at a 335 px content width the pair
+ * does not fit on one line, and the second row then costs another 40 px plus its
+ * share of the gap: an arrival state that reserved one row by measuring the wide
+ * case left the bottom control 30 px under the tab bar at 375 x 667, and the row
+ * margin was 12 px the budget did not know about at all. English carries the
+ * longest pair of the three languages (`Hear the word` and `Show the word`), so
+ * this is the worst case, not an English one.
  */
-const CONTROL_ROWS_HEIGHT = 92;
+const CONTROL_ROWS_HEIGHT =
+  SPACING.section + CONTROL_HEIGHT + SPACING.section + CONTROL_HEIGHT;
 
 /**
  * What the board does not get: the back row, the level picker and the word HUD
