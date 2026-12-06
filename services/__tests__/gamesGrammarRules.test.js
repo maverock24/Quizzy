@@ -330,7 +330,7 @@ describe('a grammar round', () => {
     const narrow = GRAMMAR_ITEMS.filter((item) => item.point === 'article');
     const round = pickRound({ items: narrow, random: seeded(2) });
 
-    expect(narrow.length).toBeGreaterThanOrEqual(1);
+    expect(narrow.length).toBeGreaterThan(1);
     expect(round).toHaveLength(1);
   });
 
@@ -351,7 +351,6 @@ describe('a grammar round', () => {
         options: ['is', 'are', 'be'],
         answer: 0,
         rule: point,
-        explanation: '`is` fits `she`.',
         whyWrong: ['', '`are` does not agree with `she`.', '`be` has no -s.'],
       }));
     });
@@ -403,7 +402,7 @@ describe('judging an answer and counting the misses', () => {
     });
 
     expect(missCount(allRight)).toBe(0);
-    expect(missCount(allWrong)).toBe(round.length);
+    expect(missCount(allWrong)).toBe(ROUND_QUESTIONS);
   });
 });
 
