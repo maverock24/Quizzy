@@ -396,8 +396,6 @@ export interface GrammarItem {
   answer: 0 | 1 | 2;
   /** The rule record this item instantiates: a key into `GRAMMAR_RULES`. */
   rule: GrammarPoint;
-  /** One English sentence a ten year old can read, shown after answering. */
-  explanation: string;
   /** Why each option is wrong, index aligned; empty in the key's own slot. */
   whyWrong: readonly [string, string, string];
 }
@@ -446,15 +444,15 @@ export function fillGap(item: GrammarItem, option: number): string {
 export interface ExplanationRun {
   /** The run's words, with no backticks: exactly what the screen draws. */
   text: string;
-  /** True when the bank wrote this run between backticks. */
+  /** True when the locale text wrote this run between backticks. */
   quoted: boolean;
 }
 
 /**
- * An explanation split into its plain and quoted runs. The bank writes the
- * words a rule is about in backticks, and a child reads the word rather than the
- * mark, so the screen draws the quoted runs as themselves and never prints a
- * backtick. The text of every run, joined, is the explanation with its
+ * An explanation split into its plain and quoted runs. The locale files write
+ * the words a rule is about in backticks, and a child reads the word rather
+ * than the mark, so the screen draws the quoted runs as themselves and never
+ * prints a backtick. The text of every run, joined, is the explanation with its
  * backticks removed, which is what the i18n sweep strips.
  */
 export function explanationRuns(text: string): ExplanationRun[] {

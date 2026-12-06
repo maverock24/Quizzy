@@ -180,11 +180,9 @@ describe('the grammar bank, structurally', () => {
     }
   });
 
-  it('keeps every prompt to twelve words and every explanation to fourteen', () => {
+  it('keeps every prompt to twelve words', () => {
     for (const item of GRAMMAR_ITEMS) {
       expect(wordCount(item.prompt)).toBeLessThanOrEqual(12);
-      expect(wordCount(item.explanation)).toBeLessThanOrEqual(14);
-      expect(item.explanation.trim().length).toBeGreaterThan(0);
     }
   });
 
@@ -204,33 +202,6 @@ describe('the grammar bank, structurally', () => {
     }).map((item) => item.id);
 
     expect(offenders).toEqual([]);
-  });
-
-  it('keeps a grammar term out of every child-facing explanation', () => {
-    // The research's rule: the item's point is not named in child-facing text.
-    // "so it needs the passive" teaches a label a ten year old has not met.
-    const terms =
-      /\b(passive|present perfect|past perfect|past simple|present simple|second conditional|first conditional|reported speech|comparative|superlative|tense|article|preposition|quantifier|connector)\b/i;
-    const named = GRAMMAR_ITEMS.filter((item) =>
-      terms.test(item.explanation),
-    ).map((item) => `${item.id}: ${item.explanation}`);
-
-    expect(named).toEqual([]);
-  });
-
-  it('writes a quoted word in backticks the screen can draw as a run', () => {
-    for (const item of GRAMMAR_ITEMS) {
-      const runs = explanationRuns(item.explanation);
-      // Joined, the runs are the explanation with no mark in it: what a child
-      // reads, and what the i18n sweep strips.
-      expect(runs.map((run) => run.text).join('')).toBe(
-        item.explanation.replace(/`/g, ''),
-      );
-      expect(runs.some((run) => run.quoted)).toBe(true);
-      for (const run of runs) {
-        expect(run.text).not.toContain('`');
-      }
-    }
   });
 
   it('holds two of each answer index per point, and each index near a third', () => {
@@ -285,7 +256,6 @@ describe('the grammar bank, proved', () => {
       options: ['in', 'on', 'at'],
       answer: 0,
       rule: 'prepTime',
-      explanation: 'A bus stop is a place to meet.',
       whyWrong: ['', '', ''],
     };
 

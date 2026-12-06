@@ -45,7 +45,9 @@
  * is called, because a label a ten year old has not met teaches nothing.
  *
  * Pure like the rest of `services/games/`. No React, no `t()`, no storage: the
- * prompts and the explanations are English content by design.
+ * prompts are English content by design. The explanation the child reads is not
+ * here: it lives in `components/locales/{en,de,fi}.json`, keyed from the item id
+ * by `grammarExplanationKey`, so the bank carries no child-facing prose.
  */
 
 import type { GrammarItem } from './grammarRules';
@@ -68,8 +70,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['children', 'childs', 'child'],
     answer: 0,
     rule: 'plural',
-    explanation:
-      '`one child` names the singular, and `three` needs `children`.',
     whyWrong: [
       '',
       '`childs` adds -s to a word that changes its vowel: children.',
@@ -84,7 +84,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['tooths', 'teeth', 'tooth'],
     answer: 1,
     rule: 'plural',
-    explanation: 'For more than one `tooth` we say `teeth`, not `tooths`.',
     whyWrong: [
       '`tooths` adds -s; `tooth` changes its vowel to `teeth`.',
       '',
@@ -99,7 +98,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['mouses', 'mouse', 'mice'],
     answer: 2,
     rule: 'plural',
-    explanation: 'More than one `mouse` is `mice`.',
     whyWrong: [
       '`mouses` keeps the vowel; one mouse, two mice.',
       '`mouse` is the singular; `two` needs the plural.',
@@ -114,7 +112,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['sheep', 'sheeps', 'sheepes'],
     answer: 0,
     rule: 'plural',
-    explanation: '`sheep` is the same word for one and for many.',
     whyWrong: [
       '',
       '`sheeps` adds -s to a word that never changes.',
@@ -129,7 +126,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['foot', 'feet', 'foots'],
     answer: 1,
     rule: 'plural',
-    explanation: 'More than one `foot` is `feet`.',
     whyWrong: [
       '`foot` is the singular; `both` needs the plural.',
       '',
@@ -144,7 +140,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['womans', 'woman', 'women'],
     answer: 2,
     rule: 'plural',
-    explanation: 'More than one `woman` is `women`.',
     whyWrong: [
       '`womans` adds -s; the plural is `women`.',
       '`woman` is the singular; `three` needs the plural.',
@@ -162,7 +157,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['a', 'an', '—'],
     answer: 1,
     rule: 'article',
-    explanation: '`old` starts with a vowel sound, so we say `an old church`.',
     whyWrong: [
       '`a` cannot come before a vowel sound like `old`.',
       '',
@@ -177,7 +171,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['an', '—', 'a'],
     answer: 2,
     rule: 'article',
-    explanation: '`big` starts with a consonant sound, so we say `a big dog`.',
     whyWrong: [
       '`an` cannot come before the consonant sound `big`.',
       '`I saw big dog` is not English; a count noun needs an article.',
@@ -192,7 +185,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['the', 'a', 'an'],
     answer: 0,
     rule: 'article',
-    explanation: '`first` makes the person definite, so it takes `the`.',
     whyWrong: [
       '',
       '`a first person` is not English; an ordinal needs `the`.',
@@ -207,7 +199,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['a', 'an', '—'],
     answer: 1,
     rule: 'article',
-    explanation: '`hour` starts with a vowel sound, so we say `an hour`.',
     whyWrong: [
       '`hour` begins with a vowel sound, so not `a`.',
       '',
@@ -222,7 +213,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['an', '—', 'a'],
     answer: 2,
     rule: 'article',
-    explanation: '`book` starts with a consonant sound, so we say `a book`.',
     whyWrong: [
       '`an` cannot come before the consonant sound `book`.',
       '`He is reading book` is not English; a count noun needs an article.',
@@ -237,7 +227,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['the', 'a', 'an'],
     answer: 0,
     rule: 'article',
-    explanation: '`same` makes the bag definite, so it takes `the`.',
     whyWrong: [
       '',
       '`same` needs `the`; `a same bag` is not English.',
@@ -255,7 +244,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['many', 'a few', 'much'],
     answer: 2,
     rule: 'quant',
-    explanation: '`sugar` cannot be counted, so we ask `how much`.',
     whyWrong: [
       '`many` needs a plural noun like `eggs`.',
       '`a few` needs a plural noun like `eggs`.',
@@ -270,7 +258,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['many', 'much', 'a little'],
     answer: 0,
     rule: 'quant',
-    explanation: '`eggs` can be counted, so we ask `how many`.',
     whyWrong: [
       '',
       '`much` needs an uncountable noun like `sugar`.',
@@ -285,7 +272,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['many', 'any', 'few'],
     answer: 1,
     rule: 'quant',
-    explanation: "After `isn't` we use `any`: there isn't any milk.",
     whyWrong: [
       '`many` needs a plural noun like `eggs`.',
       '',
@@ -300,7 +286,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['much', 'a little', 'any'],
     answer: 2,
     rule: 'quant',
-    explanation: "After `aren't` we use `any`: there aren't any chairs.",
     whyWrong: [
       '`much` needs an uncountable noun like `milk`.',
       '`a little` needs an uncountable noun like `milk`.',
@@ -315,8 +300,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['some', 'many', 'few'],
     answer: 0,
     rule: 'quant',
-    explanation:
-      '`bread` cannot be counted, so `some` fits and `many` does not.',
     whyWrong: [
       '',
       '`many` needs a plural noun like `eggs`.',
@@ -331,7 +314,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['much', 'some', 'a little'],
     answer: 1,
     rule: 'quant',
-    explanation: '`apples` can be counted, so `some` fits and `much` does not.',
     whyWrong: [
       '`much` needs an uncountable noun like `bread`.',
       '',
@@ -348,7 +330,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['at', 'on', 'in'],
     answer: 0,
     rule: 'prepTime',
-    explanation: "A clock time takes `at`: at eight o'clock.",
     whyWrong: [
       '',
       '`on` takes a day or a date, not a clock time.',
@@ -363,7 +344,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'at', 'on'],
     answer: 2,
     rule: 'prepTime',
-    explanation: 'A date takes `on`: on 12 May.',
     whyWrong: [
       '`in` takes a month on its own, not a date.',
       '`at` takes a clock time, not a date.',
@@ -378,7 +358,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['on', 'in', 'at'],
     answer: 1,
     rule: 'prepTime',
-    explanation: 'A season takes `in`: in summer.',
     whyWrong: ['`on` takes a day or a date.', '', '`at` takes a clock time.'],
   },
   {
@@ -389,7 +368,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['at', 'in', 'on'],
     answer: 0,
     rule: 'prepTime',
-    explanation: '`noon` is a point in the day, so it takes `at`.',
     whyWrong: [
       '',
       '`in` takes a month, a year or a part of the day.',
@@ -404,7 +382,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['on', 'at', 'in'],
     answer: 2,
     rule: 'prepTime',
-    explanation: 'A year takes `in`: in 1952.',
     whyWrong: ['`on` takes a day or a date.', '`at` takes a clock time.', ''],
   },
   {
@@ -415,7 +392,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'on', 'at'],
     answer: 1,
     rule: 'prepTime',
-    explanation: 'A day with its part of the day takes `on`.',
     whyWrong: [
       '`in` takes `the morning` alone, not `Saturday morning`.',
       '',
@@ -433,7 +409,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['at', 'in', 'on'],
     answer: 1,
     rule: 'prepPlace',
-    explanation: 'A city takes `in`: in London.',
     whyWrong: [
       '`at` takes a meeting place, not a city.',
       '',
@@ -448,7 +423,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['at', 'in', 'on'],
     answer: 0,
     rule: 'prepPlace',
-    explanation: 'An address with a number takes `at`.',
     whyWrong: [
       '',
       '`in` needs a space you can go inside, like a house.',
@@ -463,7 +437,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'at', 'on'],
     answer: 2,
     rule: 'prepPlace',
-    explanation: 'A floor takes `on`: on the third floor.',
     whyWrong: [
       '`in` needs a space you can go inside.',
       '`at` takes a meeting place.',
@@ -478,7 +451,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'on', 'at'],
     answer: 1,
     rule: 'prepPlace',
-    explanation: 'A side takes `on`: on the left.',
     whyWrong: [
       '`in` needs a space you can go inside.',
       '',
@@ -493,7 +465,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'on', 'at'],
     answer: 0,
     rule: 'prepPlace',
-    explanation: 'A kitchen is a space you go inside, so it takes `in`.',
     whyWrong: [
       '',
       '`on` takes a surface, a floor or a side.',
@@ -508,7 +479,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['in', 'on', 'at'],
     answer: 2,
     rule: 'prepPlace',
-    explanation: 'A bus stop is a place to meet, so it takes `at`.',
     whyWrong: [
       '`in` needs a space you can go inside.',
       '`on` takes a surface, a floor or a side.',
@@ -526,7 +496,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['go', 'gone', 'went'],
     answer: 2,
     rule: 'pastSimple',
-    explanation: '`in 2019` is finished time, so the past form `went`.',
     whyWrong: [
       '`go` is the base form; a past sentence needs `went`.',
       '`gone` needs `has` or `have` in front of it.',
@@ -541,7 +510,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['break', 'broke', 'broken'],
     answer: 1,
     rule: 'pastSimple',
-    explanation: '`break` is irregular: break, broke, broken.',
     whyWrong: [
       '`break` is the base form; this sentence is in the past.',
       '',
@@ -556,7 +524,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ate', 'eat', 'eaten'],
     answer: 0,
     rule: 'pastSimple',
-    explanation: '`yesterday` is finished time, so the past form `ate`.',
     whyWrong: [
       '',
       '`eat` is the base form; this sentence is in the past.',
@@ -571,8 +538,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['sing', 'sung', 'sang'],
     answer: 2,
     rule: 'pastSimple',
-    explanation:
-      '`sing` is irregular: sing, sang, sung, and `last week` is past.',
     whyWrong: [
       '`sing` is the base form; this sentence is in the past.',
       '`sung` needs `has` or `have` in front of it.',
@@ -587,7 +552,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['buyed', 'bought', 'buy'],
     answer: 1,
     rule: 'pastSimple',
-    explanation: '`buy` is irregular: buy, bought, bought.',
     whyWrong: [
       '`buyed` is not a word; the past of `buy` is `bought`.',
       '',
@@ -602,8 +566,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['saw', 'see', 'seen'],
     answer: 0,
     rule: 'pastSimple',
-    explanation:
-      '`see` is irregular: see, saw, seen, and `last summer` is past.',
     whyWrong: [
       '',
       '`see` is the base form; this sentence is in the past.',
@@ -621,7 +583,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['taller', 'tallest', 'more tall'],
     answer: 0,
     rule: 'compare',
-    explanation: 'A short adjective adds -er with `than`: taller than.',
     whyWrong: [
       '',
       '`tallest` is a superlative and cannot take `than`.',
@@ -636,7 +597,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['better', 'best', 'goodest'],
     answer: 1,
     rule: 'compare',
-    explanation: '`good` is irregular: good, better, best.',
     whyWrong: [
       '`better` compares two; `the ... ever` needs the superlative.',
       '',
@@ -651,7 +611,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['interestinger', 'most interesting', 'more interesting'],
     answer: 2,
     rule: 'compare',
-    explanation: 'A long adjective takes `more` with `than`.',
     whyWrong: [
       '`interestinger` is not a word; long adjectives take `more`.',
       '`most interesting` is a superlative and cannot take `than`.',
@@ -666,7 +625,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['happyer', 'happiest', 'happier'],
     answer: 2,
     rule: 'compare',
-    explanation: '`happy` changes -y to -i before -er: happier.',
     whyWrong: [
       '`happyer` keeps the -y where it must become -i.',
       '`happiest` is a superlative and cannot take `than`.',
@@ -681,7 +639,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['biggest', 'bigger', 'most big'],
     answer: 0,
     rule: 'compare',
-    explanation: 'A one syllable adjective takes -est with `the`.',
     whyWrong: [
       '',
       '`bigger` compares two; `in the world` needs the superlative.',
@@ -696,7 +653,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['beautifuler', 'more beautiful', 'most beautiful'],
     answer: 1,
     rule: 'compare',
-    explanation: 'A long adjective takes `more` with `than`.',
     whyWrong: [
       '`beautifuler` is not a word; long adjectives take `more`.',
       '',
@@ -714,7 +670,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['yet', 'already', 'ago'],
     answer: 1,
     rule: 'perfectMarkers',
-    explanation: 'A positive perfect takes `already` before the participle.',
     whyWrong: [
       '`yet` belongs in a negative or a question.',
       '',
@@ -729,7 +684,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ever', 'ago', 'never'],
     answer: 2,
     rule: 'perfectMarkers',
-    explanation: '`never` goes before the participle in a positive statement.',
     whyWrong: [
       '`ever` needs a question like `Have you ever ...?`.',
       '`ago` measures back from now and takes the past simple.',
@@ -744,7 +698,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['just', 'yet', 'ago'],
     answer: 0,
     rule: 'perfectMarkers',
-    explanation: '`just` sits before the participle in a positive perfect.',
     whyWrong: [
       '',
       '`yet` belongs in a negative or a question.',
@@ -759,7 +712,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['already', 'ever', 'ago'],
     answer: 0,
     rule: 'perfectMarkers',
-    explanation: 'A positive perfect takes `already` before the participle.',
     whyWrong: [
       '',
       '`ever` needs a question like `Have you ever ...?`.',
@@ -774,7 +726,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ever', 'never', 'ago'],
     answer: 1,
     rule: 'perfectMarkers',
-    explanation: '`never` goes before the participle in a positive statement.',
     whyWrong: [
       '`ever` needs a question like `Have you ever ...?`.',
       '',
@@ -789,7 +740,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['yet', 'ago', 'just'],
     answer: 2,
     rule: 'perfectMarkers',
-    explanation: '`just` sits before the participle in a positive perfect.',
     whyWrong: [
       '`yet` belongs in a negative or a question.',
       '`ago` measures back from now and takes the past simple.',
@@ -807,8 +757,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['is built', 'was build', 'was built'],
     answer: 2,
     rule: 'passive',
-    explanation:
-      'The bridge cannot build, so the action is done to it: `was built`.',
     whyWrong: [
       '`in 1998` is past, so the present `is built` is wrong.',
       '`was build` needs the participle `built`.',
@@ -823,7 +771,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['is spoken', 'speaks', 'is speaking'],
     answer: 0,
     rule: 'passive',
-    explanation: 'People speak English, so English `is spoken`.',
     whyWrong: [
       '',
       '`speaks` is active; English does not speak anything.',
@@ -838,7 +785,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['was built', 'were built', 'was build'],
     answer: 1,
     rule: 'passive',
-    explanation: '`houses` is plural and `last year` is past, so `were built`.',
     whyWrong: [
       '`houses` is plural, so it needs `were`, not `was`.',
       '',
@@ -853,7 +799,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['is made', 'are made', 'make'],
     answer: 1,
     rule: 'passive',
-    explanation: '`cakes` is more than one, so `are made`, not `is made`.',
     whyWrong: [
       '`cakes` is plural, so it needs `are`, not `is`.',
       '',
@@ -868,8 +813,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ate', 'was ate', 'was eaten'],
     answer: 2,
     rule: 'passive',
-    explanation:
-      'The cake cannot eat, so the eating is done to it: `was eaten`.',
     whyWrong: [
       '`ate` is active; the cake does not eat anything.',
       '`was ate` needs the participle `eaten`.',
@@ -884,7 +827,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['are played', 'is played', 'play'],
     answer: 0,
     rule: 'passive',
-    explanation: '`games` is more than one, so `are played`, not `is played`.',
     whyWrong: [
       '',
       '`is played` does not agree with the plural `games`.',
@@ -902,7 +844,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['lost', 'have lost', 'lose'],
     answer: 0,
     rule: 'perfectVsPast',
-    explanation: '`yesterday` is over and done, so `lost`, not `have lost`.',
     whyWrong: [
       '',
       '`have lost` is the present perfect, which `yesterday` forbids.',
@@ -917,7 +858,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have seen', 'saw', 'see'],
     answer: 1,
     rule: 'perfectVsPast',
-    explanation: '`last week` is over and done, so `saw`, not `have seen`.',
     whyWrong: [
       '`have seen` is the present perfect, which `last week` forbids.',
       '',
@@ -932,8 +872,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['visited', 'visits', 'has visited'],
     answer: 2,
     rule: 'perfectVsPast',
-    explanation:
-      '`since Friday` still reaches today, so `has visited`, not `visited`.',
     whyWrong: [
       '`visited` is the past simple, which `since` forbids.',
       '`visits` is the present simple, which `since` forbids.',
@@ -948,7 +886,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have gone', 'went', 'go'],
     answer: 1,
     rule: 'perfectVsPast',
-    explanation: '`in 2019` is over and done, so `went`, not `have gone`.',
     whyWrong: [
       '`have gone` is the present perfect, which `in 2019` forbids.',
       '',
@@ -963,7 +900,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['ate', 'eat', 'eaten'],
     answer: 2,
     rule: 'perfectVsPast',
-    explanation: '`have` takes the third form of `eat`, which is `eaten`.',
     whyWrong: [
       '`ate` is the past simple and cannot follow `have`.',
       '`eat` is the base form and cannot follow `have`.',
@@ -978,8 +914,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has lived', 'lived', 'lives'],
     answer: 0,
     rule: 'perfectVsPast',
-    explanation:
-      '`since 2015` still reaches today, so `has lived`, not `lived`.',
     whyWrong: [
       '',
       '`lived` is the past simple, which `since` forbids.',
@@ -997,7 +931,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has started', 'had started', 'starts'],
     answer: 1,
     rule: 'pastPerfect',
-    explanation: 'The film started before we reached it, so `had started`.',
     whyWrong: [
       '`has started` is present perfect in a past story.',
       '',
@@ -1012,7 +945,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['had read', 'has read', 'reads'],
     answer: 0,
     rule: 'pastPerfect',
-    explanation: 'The reading came first, so `had` plus the participle `read`.',
     whyWrong: [
       '',
       '`has read` is present perfect and cannot sit in a past story.',
@@ -1027,7 +959,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have finished', 'finishes', 'had finished'],
     answer: 2,
     rule: 'pastPerfect',
-    explanation: 'Our dinner came before Mum came home, so `had finished`.',
     whyWrong: [
       '`have finished` is present perfect in a past story.',
       '`finishes` is present; both events are in the past.',
@@ -1042,7 +973,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has left', 'leaves', 'had left'],
     answer: 2,
     rule: 'pastPerfect',
-    explanation: 'The train left before we arrived, so `had left`.',
     whyWrong: [
       '`has left` is present perfect in a past story.',
       '`leaves` is present; both events are in the past.',
@@ -1057,7 +987,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has finished', 'had finished', 'finishes'],
     answer: 1,
     rule: 'pastPerfect',
-    explanation: 'The film finished before we arrived, so `had finished`.',
     whyWrong: [
       '`has finished` is present perfect in a past story.',
       '',
@@ -1072,7 +1001,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['had eaten', 'has eaten', 'eats'],
     answer: 0,
     rule: 'pastPerfect',
-    explanation: 'She ate before her friends came, so `had eaten`.',
     whyWrong: [
       '',
       '`has eaten` is present perfect and cannot sit in a past story.',
@@ -1090,7 +1018,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['am', 'will be', 'were'],
     answer: 2,
     rule: 'cond2',
-    explanation: '`would` in the other half needs the past form `were`.',
     whyWrong: [
       '`am` is present and cannot go with `would`.',
       '`will be` is future and cannot go with `would`.',
@@ -1105,7 +1032,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['would', 'will', 'would have'],
     answer: 0,
     rule: 'cond2',
-    explanation: '`were` is not real, so the other half takes `would`.',
     whyWrong: [
       '',
       '`will` cannot go with the unreal `were`.',
@@ -1120,7 +1046,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['know', 'knew', 'will know'],
     answer: 1,
     rule: 'cond2',
-    explanation: '`would` in the other half needs the past form `knew`.',
     whyWrong: [
       '`know` is present and cannot go with `would`.',
       '',
@@ -1135,7 +1060,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['would', 'will', 'would have'],
     answer: 0,
     rule: 'cond2',
-    explanation: '`were` is not real, so the other half takes `would`.',
     whyWrong: [
       '',
       '`will` cannot go with the unreal `were`.',
@@ -1150,7 +1074,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['have', 'will have', 'had'],
     answer: 2,
     rule: 'cond2',
-    explanation: '`would` in the other half needs the past form `had`.',
     whyWrong: [
       '`have` is present and cannot go with `would`.',
       '`will have` is future and cannot go with `would`.',
@@ -1165,7 +1088,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['can', 'could', 'will'],
     answer: 1,
     rule: 'cond2',
-    explanation: '`would` in the other half needs the past form `could`.',
     whyWrong: [
       '`can` is present and cannot go with `would`.',
       '',
@@ -1183,7 +1105,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['if', 'that', 'do'],
     answer: 0,
     rule: 'reported',
-    explanation: 'A reported yes or no question takes `asked ... if`.',
     whyWrong: [
       '',
       '`asked me that` reports a statement, not a question.',
@@ -1198,8 +1119,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['can', 'could', 'will'],
     answer: 1,
     rule: 'reported',
-    explanation:
-      '`when he was five` is past, so the reported modal is `could`.',
     whyWrong: [
       '`can` is present and clashes with `when he was five`.',
       '',
@@ -1214,7 +1133,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has seen', 'sees', 'had seen'],
     answer: 2,
     rule: 'reported',
-    explanation: '`the week before` is past, so the report takes `had seen`.',
     whyWrong: [
       '`has seen` is present perfect, which `the week before` forbids.',
       '`sees` is present, and the report is in the past.',
@@ -1229,8 +1147,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has finished', 'finishes', 'had finished'],
     answer: 2,
     rule: 'reported',
-    explanation:
-      '`two hours earlier` is past, so the report takes `had finished`.',
     whyWrong: [
       '`has finished` is present perfect, which `two hours earlier` forbids.',
       '`finishes` is present, and the report is in the past.',
@@ -1245,7 +1161,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['if', 'that', 'do'],
     answer: 0,
     rule: 'reported',
-    explanation: 'A reported yes or no question takes `asked ... if`.',
     whyWrong: [
       '',
       '`asked me that` reports a statement, not a question.',
@@ -1260,8 +1175,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['can', 'could', 'will'],
     answer: 1,
     rule: 'reported',
-    explanation:
-      '`when she was six` is past, so the reported modal is `could`.',
     whyWrong: [
       '`can` is present and clashes with `when she was six`.',
       '',
@@ -1280,7 +1193,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['Despite', 'Although', 'Because of'],
     answer: 1,
     rule: 'connector',
-    explanation: '`it was raining` is a clause, so it takes `although`.',
     whyWrong: [
       '`despite` needs a noun like `the rain`, not a clause.',
       '',
@@ -1295,7 +1207,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['Although', 'Because', 'Despite'],
     answer: 2,
     rule: 'connector',
-    explanation: '`the heavy rain` is a noun, so it takes `despite`.',
     whyWrong: [
       '`although` needs a clause with a verb.',
       '`because` needs a clause with a verb.',
@@ -1310,7 +1221,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['Because', 'Despite', 'Because of'],
     answer: 0,
     rule: 'connector',
-    explanation: '`she was tired` is a clause, so it takes `because`.',
     whyWrong: [
       '',
       '`despite` needs a noun, not a clause.',
@@ -1325,7 +1235,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['Because of', 'Although', 'Because'],
     answer: 0,
     rule: 'connector',
-    explanation: '`the terrible weather` is a noun, so it takes `because of`.',
     whyWrong: [
       '',
       '`although` needs a clause with a verb.',
@@ -1340,7 +1249,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['In spite of', 'Although', 'Because of'],
     answer: 1,
     rule: 'connector',
-    explanation: '`it was cold` is a clause, so it takes `although`.',
     whyWrong: [
       '`in spite of` needs a noun, not a clause.',
       '',
@@ -1355,7 +1263,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['Although', 'Because', 'Despite'],
     answer: 2,
     rule: 'connector',
-    explanation: '`her best efforts` is a noun, so it takes `despite`.',
     whyWrong: [
       '`although` needs a clause with a verb.',
       '`because` needs a clause with a verb.',
@@ -1374,8 +1281,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['were doing', 'was doing', 'are doing'],
     answer: 0,
     rule: 'pastContinuous',
-    explanation:
-      '`were` agrees with `the children`, and `last night` sets the past.',
     whyWrong: [
       '',
       '`was` does not agree with `the children`; more than one takes `were`.',
@@ -1390,7 +1295,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['is making', 'was making', 'were making'],
     answer: 1,
     rule: 'pastContinuous',
-    explanation: '`my aunt` is one person, so `was making` is the form here.',
     whyWrong: [
       '`is making` is about now, but `last Saturday` is finished.',
       '',
@@ -1405,7 +1309,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['was getting', 'is getting', 'were getting'],
     answer: 2,
     rule: 'pastContinuous',
-    explanation: '`we` takes `were`, and `last night` says it happened then.',
     whyWrong: [
       '`we` is not one person, so `was` does not agree.',
       '`is getting` is about now, and `last night` is finished.',
@@ -1420,7 +1323,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['were washing', 'was washing', 'are washing'],
     answer: 0,
     rule: 'pastContinuous',
-    explanation: '`two men` is more than one, so `were` is the word here.',
     whyWrong: [
       '',
       '`two men` is more than one, so `was` does not agree.',
@@ -1435,7 +1337,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['was reading', 'were reading', 'is reading'],
     answer: 1,
     rule: 'pastContinuous',
-    explanation: '`the children` needs `were`, and the time is in the past.',
     whyWrong: [
       '`the children` is more than one, so `was` does not agree.',
       '',
@@ -1450,7 +1351,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['were washing', 'are washing', 'was washing'],
     answer: 2,
     rule: 'pastContinuous',
-    explanation: '`my father` is one person, so `was` fits the gap.',
     whyWrong: [
       '`my father` is one person, so `were` does not agree.',
       '`are washing` happens now, but `last night` is finished.',
@@ -1469,7 +1369,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['to buy', 'buying', 'buy'],
     answer: 0,
     rule: 'verbPatterns',
-    explanation: '`want` takes `to` and the plain word: `to buy`.',
     whyWrong: [
       '',
       '`buying` follows `enjoy`, not `want`.',
@@ -1484,7 +1383,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['to play', 'playing', 'play'],
     answer: 1,
     rule: 'verbPatterns',
-    explanation: '`enjoy` takes the -ing word, so `playing` fits.',
     whyWrong: [
       '`enjoy` never takes `to` and a plain word.',
       '',
@@ -1499,7 +1397,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['visiting', 'visit', 'to visit'],
     answer: 2,
     rule: 'verbPatterns',
-    explanation: '`hope` takes `to` before the plain word: `to visit`.',
     whyWrong: [
       '`hope` takes `to` and the plain word, not the -ing word.',
       '`visit` needs `to` before it after `hope`.',
@@ -1514,7 +1411,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['to finish', 'finishing', 'finish'],
     answer: 0,
     rule: 'verbPatterns',
-    explanation: '`need` takes `to` and the plain word: `to finish`.',
     whyWrong: [
       '',
       '`finishing` follows `enjoy`, not `need`.',
@@ -1529,7 +1425,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['to eat', 'eating', 'eat'],
     answer: 1,
     rule: 'verbPatterns',
-    explanation: '`avoid` takes the -ing word: `eating`, not `eat`.',
     whyWrong: [
       '`avoid` never takes `to` and a plain word.',
       '',
@@ -1544,7 +1439,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['to play', 'play', 'playing'],
     answer: 2,
     rule: 'verbPatterns',
-    explanation: '`practise` takes the -ing word, so `playing` fits here.',
     whyWrong: [
       '`practise` takes the -ing word, not `to` and a plain word.',
       '`play` alone cannot follow `practise`.',
@@ -1562,7 +1456,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ["doesn't she", "isn't she", 'does she'],
     answer: 0,
     rule: 'questionTags',
-    explanation: "A positive sentence with no helper word takes `doesn't she`.",
     whyWrong: [
       '',
       "`isn't she` needs an `is` in the first part, and there is none.",
@@ -1577,7 +1470,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['do they', "don't they", "aren't they"],
     answer: 1,
     rule: 'questionTags',
-    explanation: '`the children` takes `they`, and the sentence is positive.',
     whyWrong: [
       '`do they` repeats the positive; the tag must be negative.',
       '',
@@ -1592,7 +1484,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ["doesn't she", "isn't she", 'does she'],
     answer: 2,
     rule: 'questionTags',
-    explanation: 'The first part says `never`, so the tag stays positive.',
     whyWrong: [
       "The first part is already negative, so `doesn't she` cannot follow.",
       "`isn't she` needs an `is` in the first part.",
@@ -1607,7 +1498,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ["isn't it", 'is it', "doesn't it"],
     answer: 0,
     rule: 'questionTags',
-    explanation: '`the baby` is `it`, and the helper is `is`.',
     whyWrong: [
       '',
       '`is it` repeats the positive; the tag must be negative.',
@@ -1622,7 +1512,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['did he', "didn't he", "wasn't he"],
     answer: 1,
     rule: 'questionTags',
-    explanation: '`went` is the past, so the short question uses `did`.',
     whyWrong: [
       '`did he` repeats the positive, and the first part is positive.',
       '',
@@ -1637,7 +1526,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['can she', "isn't she", "can't she"],
     answer: 2,
     rule: 'questionTags',
-    explanation: "`can` comes back in the tag: `can't she`.",
     whyWrong: [
       '`can she` repeats the positive, and the first part is positive.',
       "`isn't she` needs an `is` in the first part.",
@@ -1655,7 +1543,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['did', 'does', 'do'],
     answer: 0,
     rule: 'pastWhQuestion',
-    explanation: '`last summer` is the past, so the question takes `did`.',
     whyWrong: [
       '',
       '`does` is for the present, and `last summer` is past.',
@@ -1670,8 +1557,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['does', 'did', 'do'],
     answer: 1,
     rule: 'pastWhQuestion',
-    explanation:
-      'A past question puts `did` before the person and the plain word.',
     whyWrong: [
       '`does` asks about now, and `yesterday` is past.',
       '',
@@ -1686,7 +1571,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['does', 'do', 'did'],
     answer: 2,
     rule: 'pastWhQuestion',
-    explanation: '`this morning` is finished, so the question uses `did`.',
     whyWrong: [
       '`does` is present; `this morning` is finished.',
       '`do` is present; `this morning` is finished.',
@@ -1701,7 +1585,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['did', 'do', 'does'],
     answer: 0,
     rule: 'pastWhQuestion',
-    explanation: '`did` carries the past, so `eat` stays plain after it.',
     whyWrong: [
       '',
       '`do` asks about the present, but breakfast is finished.',
@@ -1716,7 +1599,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['do', 'did', 'does'],
     answer: 1,
     rule: 'pastWhQuestion',
-    explanation: '`last night` puts the question in the past: `did`.',
     whyWrong: [
       '`do` is present, and `last night` is past.',
       '',
@@ -1731,7 +1613,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['do', 'does', 'did'],
     answer: 2,
     rule: 'pastWhQuestion',
-    explanation: 'The film was `yesterday`, so the question needs `did`.',
     whyWrong: [
       '`do` asks about the present, and the film was yesterday.',
       '`does` cannot stand before `you` here.',
@@ -1749,8 +1630,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been working', 'have been working', 'has being working'],
     answer: 0,
     rule: 'perfectContinuous',
-    explanation:
-      '`she` takes `has`, and `for two hours` shows it is still going.',
     whyWrong: [
       '',
       '`she` is one person, so `have` does not agree.',
@@ -1765,8 +1644,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been playing', 'have been playing', 'have been play'],
     answer: 1,
     rule: 'perfectContinuous',
-    explanation:
-      '`they` takes `have`, and `since breakfast` says when it started.',
     whyWrong: [
       '`they` takes `have`, not `has`.',
       '',
@@ -1781,7 +1658,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been reading', 'have being reading', 'have been reading'],
     answer: 2,
     rule: 'perfectContinuous',
-    explanation: '`I` takes `have`, and `for three days` shows how long.',
     whyWrong: [
       '`I` takes `have`, not `has`.',
       '`being` never follows `have`; the form is `been`.',
@@ -1796,7 +1672,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been playing', 'have been playing', 'has been played'],
     answer: 0,
     rule: 'perfectContinuous',
-    explanation: '`the baby` is one person, so `has been` fits.',
     whyWrong: [
       '',
       '`the baby` is one person, so `have` does not agree.',
@@ -1811,7 +1686,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been living', 'have been living', 'have been lived'],
     answer: 1,
     rule: 'perfectContinuous',
-    explanation: '`we` takes `have`, and `since 2015` says when it started.',
     whyWrong: [
       '`we` takes `have`, not `has`.',
       '',
@@ -1826,7 +1700,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['has been singing', 'have been sing', 'have been singing'],
     answer: 2,
     rule: 'perfectContinuous',
-    explanation: '`you` takes `have`, and `since Monday` says when it started.',
     whyWrong: [
       '`you` takes `have`, not `has`.',
       '`sing` needs the -ing ending after `been`.',
@@ -1844,7 +1717,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['should have told', 'should has told', 'should have tell'],
     answer: 0,
     rule: 'modalPerfect',
-    explanation: '`should have` and `told` look back at what did not happen.',
     whyWrong: [
       '',
       '`have` never becomes `has` after `should`.',
@@ -1859,7 +1731,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['should have tell', 'should have told', 'should has told'],
     answer: 1,
     rule: 'modalPerfect',
-    explanation: '`should have` comes before the third form `told`.',
     whyWrong: [
       '`tell` is the plain word; the third form is `told`.',
       '',
@@ -1874,7 +1745,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['could has lost', 'could have lose', 'could have lost'],
     answer: 2,
     rule: 'modalPerfect',
-    explanation: '`could have` comes before the third form `lost`.',
     whyWrong: [
       '`have` never becomes `has` after `could`.',
       '`lose` is the plain word; the third form is `lost`.',
@@ -1889,7 +1759,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['should have eaten', 'should has eaten', 'should have eat'],
     answer: 0,
     rule: 'modalPerfect',
-    explanation: '`should have` plus `eaten` looks back at a missed meal.',
     whyWrong: [
       '',
       '`have` never becomes `has` after `should`.',
@@ -1904,7 +1773,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['might has known', 'might have known', 'might have know'],
     answer: 1,
     rule: 'modalPerfect',
-    explanation: '`might have` plus `known` looks back at what was possible.',
     whyWrong: [
       '`have` never becomes `has` after `might`.',
       '',
@@ -1919,7 +1787,6 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     options: ['must has broken', 'must have broke', 'must have broken'],
     answer: 2,
     rule: 'modalPerfect',
-    explanation: '`must have` plus `broken` says what we are sure happened.',
     whyWrong: [
       '`have` never becomes `has` after `must`.',
       '`broke` is the past; the third form is `broken`.',
