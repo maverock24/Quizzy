@@ -889,6 +889,81 @@ function scrollToEnd(): void {
   }
 }
 
+type Fit = {
+  tabTop: number;
+  viewport: number;
+  viewportHeight: number;
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+  /** True when the shell's body is taller than the room it has. */
+  scrollable: boolean;
+  /** The element that reaches lowest in the shell, and how low. */
+  lowest: { name: string; bottom: number };
+  board: number | null;
+};
+
+/**
+ * How one screen sits in one window before anything has been touched, with no
+ * scrolling: how much the shell's body overflows by, where the tab bar starts,
+ * and where the board and the lowest thing in the shell end.
+ *
+ * The shell is found by walking up from the back row to the first ancestor that
+ * can scroll, rather than by class name: the frame is a React Native
+ * `ScrollView`, and which div carries `overflow-y` is the renderer's business.
+ * `null` means there is no tab bar or no back row, which is a screen this file
+ * has no business measuring.
+ */
+function readFit(boardTestId: string): Fit | null {
+  const bar = document.querySelector('[role="tablist"]');
+  const back = document.querySelector<HTMLElement>(
+    '[data-testid="games-back"]',
+  );
+  if (!bar || !back) return null;
+
+  let shell: HTMLElement | null = back.parentElement;
+  while (shell) {
+    const overflow = getComputedStyle(shell).overflowY;
+    if (overflow === 'scroll' || overflow === 'auto') break;
+    shell = shell.parentElement;
+  }
+  if (!shell) return null;
+
+  let lowest: { name: string; bottom: number } | null = null;
+  for (const node of Array.from(
+    shell.querySelectorAll('[data-testid], [role="button"]'),
+  )) {
+    if (node.closest('[role="tablist"]') !== null) continue;
+    const box = node.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    if (lowest !== null && box.bottom <= lowest.bottom) continue;
+    const testId = node.getAttribute('data-testid');
+    lowest = {
+      name: testId ?? `role:${node.getAttribute('role')}`,
+      bottom: Math.round(box.bottom),
+    };
+  }
+  // A shell with nothing in it would make every control check below vacuous,
+  // so it fails the run instead.
+  if (lowest === null) {
+    throw new Error('the shell holds nothing to measure');
+  }
+
+  const barBox = bar.getBoundingClientRect();
+  const drawn = document.querySelector(`[data-testid="${boardTestId}"]`);
+  return {
+    tabTop: Math.round(barBox.top),
+    viewport: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    scrollTop: Math.round(shell.scrollTop),
+    scrollHeight: shell.scrollHeight,
+    clientHeight: shell.clientHeight,
+    scrollable: shell.scrollHeight > shell.clientHeight + 2,
+    lowest,
+    board: drawn ? Math.round(drawn.getBoundingClientRect().bottom) : null,
+  };
+}
+
 /* ------------------------------------------------------------------ helpers */
 
 async function inactiveCount(page: Page): Promise<number> {
@@ -1008,6 +1083,35 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1024, height: 768 },
 ];
+
+/**
+ * The four shapes the fit test holds the games to, which are the two above
+ * plus the two that were over the fold before the boards started reading the
+ * window's height. 390x844 is the reference phone, 375x667 a small one where
+ * two control buttons wrap, 1280x720 the laptop shape that was 127 px over and
+ * 1024x768 the tablet shape that was 79 px over.
+ */
+const FIT_VIEWPORTS = [
+  { width: 390, height: 844 }, // the reference phone
+  { width: 375, height: 667 }, // a small phone, where two control buttons wrap
+  { width: 1280, height: 720 }, // the laptop shape, 127 px over before the fix
+  { width: 1024, height: 768 }, // the tablet shape, 79 px over
+];
+
+/**
+ * Each game's board by name. Every one of these has to exist: a screen that
+ * stops drawing its board fails the fit test by name rather than measuring
+ * nothing and passing.
+ */
+const FIT_BOARDS: Record<string, string> = {
+  memory: 'memory-board',
+  words: 'words-board',
+  puzzle: 'puzzle-board',
+  spelling: 'spelling-board',
+  listening: 'listening-board',
+  grammar: 'grammar-board',
+  dame: 'dame-board',
+};
 
 /* -------------------------------------------------------------------- tests */
 
@@ -1186,6 +1290,86 @@ test.describe('games accessibility', () => {
               'position, so a child cannot reach them:\n' +
               stuck.map(([name]) => `  ${name}`).join('\n'),
           ).toEqual([]);
+        }
+      } finally {
+        await context.close();
+      }
+    });
+
+    // The hub is ten cards in a list and is meant to scroll, so it is the one
+    // entry here the fit test says nothing about. `dame-capture` shares the
+    // `dame` route and was skipped above by `layout: false`.
+    if (screen.name === 'hub') continue;
+
+    test(`${screen.name}: fits the window without a scroll`, async ({
+      browser,
+    }) => {
+      test.setTimeout(300000);
+      const context = await seedContext(browser);
+      const page = await context.newPage();
+      page.setDefaultTimeout(60000);
+      const boardSelector = FIT_BOARDS[screen.name];
+      try {
+        for (const viewport of FIT_VIEWPORTS) {
+          await page.setViewportSize(viewport);
+          // The arrival state, and the screen's `drive` is deliberately not
+          // run. A child sees this frame first, and the fix reserves the room a
+          // later state adds, so a board that only fits once something has been
+          // tapped is a board that starts over the fold.
+          await page.goto(screen.path, { waitUntil: 'domcontentloaded' });
+          await page.waitForTimeout(2000);
+          const where = `${screen.name} at ${viewport.width}x${viewport.height}`;
+          const fit = await page.evaluate(readFit, boardSelector);
+          expect(
+            fit,
+            `${where}: no tab bar, back row or scrolling shell to measure in`,
+          ).not.toBeNull();
+          if (!fit) continue;
+
+          // Every game in this section is sized from both dimensions of the
+          // window, so the body it draws has to end inside the fold at every
+          // shape above. This is the assertion the old layout test cannot make:
+          // that one lets a control sit under the tab bar as long as scrolling
+          // rescues it, which is how spelling shipped 25 px over at 390x844.
+          const overflow = fit.scrollHeight - fit.clientHeight;
+          expect(
+            fit.scrollable,
+            `${where}: the shell's body is ${overflow} px past the fold, so ` +
+              'the game needs a scroll. Lowest control: ' +
+              fit.lowest.name,
+          ).toBe(false);
+
+          // A body that fits can still be drawn already scrolled, which puts a
+          // board nobody placed under the eye and hides the top row.
+          expect(
+            fit.scrollTop,
+            `${where}: the screen arrives scrolled ${fit.scrollTop} px from ` +
+              'the top, so a child does not see the game from its first frame',
+          ).toBe(0);
+
+          expect(
+            fit.board,
+            `${where}: ${boardSelector} is not drawn, so nothing was measured`,
+          ).not.toBeNull();
+
+          // The board itself has to end above the tab bar: a board is the thing
+          // a child taps, and its last row is the row that was cut.
+          expect(
+            fit.board,
+            `${where}: ${boardSelector} ends at y=${fit.board} and the tab ` +
+              `bar starts at y=${fit.tabTop}, so the bottom of the board is ` +
+              'under the bar',
+          ).toBeLessThanOrEqual(fit.tabTop + 1);
+
+          // And so has whatever reaches lowest in the shell, not just a control
+          // and not just the board: the bar is absolute, so anything below its
+          // top edge takes a tap meant for the game and opens a tab instead.
+          expect(
+            fit.lowest.bottom,
+            `${where}: ${fit.lowest.name} ends at y=${fit.lowest.bottom} and ` +
+              `the tab bar starts at y=${fit.tabTop}, so a tap aimed at it ` +
+              'lands on a tab',
+          ).toBeLessThanOrEqual(fit.tabTop + 1);
         }
       } finally {
         await context.close();
