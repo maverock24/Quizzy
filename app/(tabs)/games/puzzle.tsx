@@ -8,7 +8,9 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import { PuzzleTile } from '@/components/games/PuzzleTile';
 import {
   ACCENTS,
+  BACK_ROW_HEIGHT,
   BEST_TEXT,
+  HUD_HEIGHT,
   OVERLAY_PANEL,
   SPACING,
   tileSideFor,
@@ -30,6 +32,14 @@ import {
 
 /** Space between two tiles, in pixels. */
 const TILE_GAP = 6;
+
+/**
+ * What the board does not get: the shell's back row, the moves HUD above it and
+ * the scoreboard under it. Measured at 390 x 844 the board started 102 px into
+ * the page, and a width-only 4x4 board on a 720 px window ended under the tab
+ * bar, so the screen declares this and the grid is fitted to what is left.
+ */
+const PUZZLE_CHROME = BACK_ROW_HEIGHT + HUD_HEIGHT + HUD_HEIGHT;
 
 /** One tick of the clock, in milliseconds: the board is timed in whole seconds. */
 const TICK_MS = 1000;
@@ -58,7 +68,7 @@ export default function PuzzleScreen() {
   const { awardGameXp } = useGamification();
   const { record, progress } = useGameProgress();
   const { tap } = useFeedback();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   // The picture and the rest of the bag are one deal, and the bag itself is in
   // `puzzleTiles`, not here: a bag in this state dies with the screen, so a
@@ -88,7 +98,14 @@ export default function PuzzleScreen() {
     return () => clearInterval(timer);
   }, [finished]);
 
-  const side = tileSideFor(width, TILE_GAP, PUZZLE_SIZE);
+  const side = tileSideFor({
+    windowWidth: width,
+    windowHeight: height,
+    gap: TILE_GAP,
+    columns: PUZZLE_SIZE,
+    rows: PUZZLE_SIZE,
+    chrome: PUZZLE_CHROME,
+  });
   const boardSide = side * PUZZLE_SIZE + TILE_GAP * (PUZZLE_SIZE - 1);
   const picture = PUZZLE_IMAGES[deal.picture];
   const bestMoves = progress.puzzle.bestMoves;

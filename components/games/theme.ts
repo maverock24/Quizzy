@@ -96,6 +96,12 @@ export const SHELL_PADDING = 20;
 /** The absolute tab bar is 70 px tall, so content must clear it. */
 export const CONTENT_BOTTOM_PADDING = 90;
 
+/** What the shell's back row costs: its 30 px line and the 14 px under it. */
+export const BACK_ROW_HEIGHT = 44;
+
+/** What a HUD row costs: its 13 px label line and the 14 px gap under it. */
+export const HUD_HEIGHT = 29;
+
 /**
  * A finished game's panel in the shell's overlay: capped so it reads as a
  * notice over the board rather than as a page of its own. The layer places it,
@@ -155,20 +161,73 @@ export function contentWidth(windowWidth: number): number {
   return Math.min(windowWidth, SHELL_MAX_WIDTH) - SHELL_PADDING * 2;
 }
 
-/** Side of the square board: the content width itself, in whole pixels. */
-export function boardSideFor(windowWidth: number): number {
-  return Math.max(Math.floor(contentWidth(windowWidth)), 1);
+/**
+ * The height the shell leaves a game: the window less its top padding and the
+ * room it keeps clear of the absolute tab bar.
+ */
+export function contentHeight(windowHeight: number): number {
+  return Math.max(windowHeight - SHELL_PADDING - CONTENT_BOTTOM_PADDING, 1);
+}
+
+/** Side of one tile across the content width, ignoring the height. */
+export function widthTileSideFor(
+  windowWidth: number,
+  gap: number,
+  columns: number,
+): number {
+  const side = (contentWidth(windowWidth) - gap * (columns - 1)) / columns;
+  return Math.max(Math.floor(side), 1);
+}
+
+export type GridFit = {
+  windowWidth: number;
+  windowHeight: number;
+  /** Gap between two tiles, in pixels. */
+  gap: number;
+  columns: number;
+  rows: number;
+  /** Vertical space the screen spends on everything that is not the grid. */
+  chrome: number;
+};
+
+/**
+ * Side of one tile in a `columns` x `rows` grid that fits both the width and the
+ * height left after `chrome`.
+ *
+ * The width alone cannot size a board. `SHELL_MAX_WIDTH` caps the content at
+ * 510 px, so the width budget stops moving at 550 px while the window keeps
+ * getting shorter: a board that fills the content width is 510 px at
+ * 1280 x 720, where the shell leaves 610 px of height and the dame screen
+ * spends 181 of them on its back row, its two lines and its HUD, which runs
+ * the board and the 70 px tab bar 81 px into each other. The height the shell
+ * leaves is `contentHeight`, and `chrome` is everything the screen spends on
+ * the rest of itself: each screen declares it, summed from the tokens here and
+ * from the heights its own controls export. A grid that fits the width but not
+ * the height gets smaller; one that fits neither takes the smaller budget.
+ */
+export function tileSideFor(fit: GridFit): number {
+  const byWidth = widthTileSideFor(fit.windowWidth, fit.gap, fit.columns);
+  const byHeight =
+    (contentHeight(fit.windowHeight) - fit.chrome - fit.gap * (fit.rows - 1)) /
+    fit.rows;
+  return Math.max(Math.floor(Math.min(byWidth, byHeight)), 1);
 }
 
 /**
- * Side of one tile: `count` of them plus their gaps fill the content width, so
- * one scale factor serves a phone and a desktop window alike.
+ * Side of a square board: the content width, or the height left after `chrome`,
+ * whichever is smaller.
+ *
+ * The two height arguments default to `Infinity` and 0, which is the width-only
+ * answer this used to give: the dame board is still sized from the width alone,
+ * a 510 px board on a 720 px window, and until it declares its own chrome the
+ * fallback keeps it at the size it draws today rather than at a guessed one.
  */
-export function tileSideFor(
+export function boardSideFor(
   windowWidth: number,
-  gap: number,
-  count: number,
+  windowHeight: number = Number.POSITIVE_INFINITY,
+  chrome = 0,
 ): number {
-  const side = (contentWidth(windowWidth) - gap * (count - 1)) / count;
-  return Math.max(Math.floor(side), 1);
+  const byWidth = contentWidth(windowWidth);
+  const byHeight = contentHeight(windowHeight) - chrome;
+  return Math.max(Math.floor(Math.min(byWidth, byHeight)), 1);
 }

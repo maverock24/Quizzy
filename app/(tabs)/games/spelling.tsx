@@ -22,15 +22,18 @@ import { useQuiz } from '@/components/Quizprovider';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  BACK_ROW_HEIGHT,
   CONTROL_BORDER,
+  HUD_HEIGHT,
   OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
   SPACING,
   SURFACE,
   TYPE,
+  contentHeight,
   contentWidth,
-  tileSideFor,
+  widthTileSideFor,
   withAlpha,
 } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
@@ -68,6 +71,34 @@ const STUDY_MS = 1200;
 
 /** How long a spelled word stays up before the next one is dealt. */
 const ADVANCE_MS = 900;
+
+/** The Hear button: its 10 px padding twice, its 15 px label and its border. */
+const HEAR_HEIGHT = 40;
+
+/** The study word's line, at the section size. */
+const STUDY_WORD_HEIGHT = 21;
+
+/** The sound note's line, at the body size. */
+const NOTE_HEIGHT = 20;
+
+/**
+ * What the picture and the two grids do not get: the back row, the level picker
+ * and the word HUD, then the margins under the picture, the study band, the
+ * boxes and the rack, then the Hear button itself. The study band is reserved
+ * whether or not it draws, because a play that fails mid-word adds its note and
+ * must not move the Hear button out from under the finger that wants it. Summed
+ * from the tokens the styles use, so it is 264 now and follows them if they
+ * move: 44 + 56 + 29 + 14 + (14 + 21 + 20) + 14 + 12 + 40.
+ */
+const SPELLING_CHROME =
+  BACK_ROW_HEIGHT +
+  LEVEL_PICKER_HEIGHT +
+  HUD_HEIGHT +
+  SPACING.hud +
+  (SPACING.hud + STUDY_WORD_HEIGHT + NOTE_HEIGHT) +
+  SPACING.hud +
+  SPACING.section +
+  HEAR_HEIGHT;
 
 /** The word being spelled, and the round it belongs to. */
 type Dealt = { round: SpellingRound; word: WordState };
@@ -237,7 +268,7 @@ export default function SpellingScreen() {
   const { tap, match, miss } = useFeedback();
   const { playWord } = useWordAudio();
   const { audioEnabled } = useQuiz();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const level = levels.spelling;
   /**
@@ -286,17 +317,49 @@ export default function SpellingScreen() {
     1,
   );
 
-  /** One size for a box and a tile, so a placed letter sits under its box. */
-  const side = tileSideFor(width, TILE_GAP, widestRow);
+  /** What the boxes hold: the whole word while studying, the placed letters after. */
+  const boxLetters = Array.from(
+    { length: word ? word.word.length : 0 },
+    (_unused, index) =>
+      (studying ? word?.word[index] : word?.placed[index]) ?? '',
+  );
+
+  /** The boxes wrap exactly as the tiles do, so each box sits above its tile. */
+  const boxRows = rackRows(
+    boxLetters.map((letter, index) => ({ letter, index })),
+    perRow,
+  );
+
   /**
-   * The picture's band, less the level picker's own height. The picker is 44 px
+   * The size of a box and of a tile: both grids are drawn at `side`, and the
+   * picture takes whatever the chrome and the grids leave. The grids only pay a
+   * gap between wrapped rows, because a row of boxes sits directly on a row of
+   * tiles, and they are never given more than half the room, which is the
+   * balance the screen had while it sized from the width alone: a wide window
+   * grows the picture and not the letters.
+   */
+  const rowCount = boxRows.length + tileRows.length;
+  const gridGaps = TILE_GAP * Math.max(rowCount - 2, 0);
+  const widthSide = widthTileSideFor(width, TILE_GAP, widestRow);
+  const room = contentHeight(height) - SPELLING_CHROME;
+  // The grids never take more than half of what is left, so a wide window grows
+  // the picture rather than the letters, and never more than the width gives them.
+  const gridHeight = Math.min(
+    rowCount * widthSide + gridGaps,
+    Math.floor(room / 2),
+  );
+  const side = Math.max(Math.floor((gridHeight - gridGaps) / rowCount), 1);
+  /**
+   * The picture's band: the rest of the room, once the chrome and the two grids
+   * have taken theirs. It is the one band on this screen that can give room
+   * back, and this screen has had to spend it before: the level picker is 44 px
    * of segments plus a 12 px margin the picture used to occupy, and at 390 x 844
    * a three-letter word with the picker on the page put the Hear control at 761
-   * to 801, under a tab bar that starts at 775. The picture is the only band on
-   * this screen that can give the room back, and it gives exactly what the
-   * picker took: 294 px instead of 350.
+   * to 801, under a tab bar that starts at 775. The picture is sized from the
+   * budget now rather than from the width, so it gives that room back by
+   * shrinking instead of by pushing the control off the screen.
    */
-  const photoSide = contentWidth(width) - LEVEL_PICKER_HEIGHT;
+  const photoSide = Math.max(room - gridHeight, 1);
 
   const clearStudyTimer = useCallback(() => {
     if (studyTimer.current !== null) {
@@ -462,19 +525,6 @@ export default function SpellingScreen() {
   const newGame = () => {
     beginRound(level);
   };
-
-  /** What the boxes hold: the whole word while studying, the placed letters after. */
-  const boxLetters = Array.from(
-    { length: word ? word.word.length : 0 },
-    (_unused, index) =>
-      (studying ? word?.word[index] : word?.placed[index]) ?? '',
-  );
-
-  /** The boxes wrap exactly as the tiles do, so each box sits above its tile. */
-  const boxRows = rackRows(
-    boxLetters.map((letter, index) => ({ letter, index })),
-    perRow,
-  );
 
   const resultLines: GameResultLine[] = [
     { text: t('kids_game_spelling_line', { hints: round ? round.hints : 0 }) },

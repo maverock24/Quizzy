@@ -13,10 +13,15 @@ import {
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
-import { LevelPicker } from '@/components/games/LevelPicker';
+import {
+  LEVEL_PICKER_HEIGHT,
+  LevelPicker,
+} from '@/components/games/LevelPicker';
 import {
   ACCENTS,
+  BACK_ROW_HEIGHT,
   CONTROL_BORDER,
+  HUD_HEIGHT,
   OVERLAY_PANEL,
   RADIUS,
   SECONDARY_TEXT,
@@ -49,6 +54,16 @@ import type { ListeningItem } from '@/services/games/listeningRules';
 
 /** The gap between two photos in the 2x2 grid. */
 const OPTION_GAP = 8;
+
+/**
+ * What the board does not get: the back row, the level picker and the word HUD
+ * above it, then the 119 px below it, which is the word line (33), the sound
+ * note (34) and the control row (52). All three are reserved whether or not
+ * they draw: a failed play adds its 34 px note mid-round, and a note that
+ * pushed the grid would move every card the child was about to press.
+ */
+const LISTENING_CHROME =
+  BACK_ROW_HEIGHT + LEVEL_PICKER_HEIGHT + HUD_HEIGHT + 119;
 
 /** How much of a photo's edge the frame and its inner margin take up. */
 const PHOTO_INSET = 6;
@@ -101,7 +116,7 @@ export default function ListeningScreen() {
   const { record, progress, levels, setLevel, isLoaded } = useGameProgress();
   const { match, miss } = useFeedback();
   const { playWord } = useWordAudio();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   // Only a word the level's pool carries can be an option, so the pool is the
   // level: easy deals the photographed words a recording plays, hard the glossed
@@ -139,7 +154,14 @@ export default function ListeningScreen() {
   /** A round with no words yet is not a finished one: it has not started. */
   const finished = words.length > 0 && index >= words.length;
   const bestTries = progress.listening.bestTries;
-  const side = tileSideFor(width, OPTION_GAP, 2);
+  const side = tileSideFor({
+    windowWidth: width,
+    windowHeight: height,
+    gap: OPTION_GAP,
+    columns: 2,
+    rows: 2,
+    chrome: LISTENING_CHROME,
+  });
   const photoSide = Math.max(side - PHOTO_INSET, 1);
   const wordVisible = showWord || !audioEnabled;
 
