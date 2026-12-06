@@ -1,7 +1,7 @@
 /**
  * The grammar game's rules: the fourteen points of the first release, the
  * closed test each point's answer key has to survive, and the deal that builds
- * a round of six.
+ * a round of ten.
  *
  * The risk this module exists to remove is a **wrong answer key**, taught with
  * confidence. So every point carries a *declared test*: a closed, string level
@@ -39,8 +39,8 @@ export const GAP = '__';
 /** Options per question. Three, so a guess is 1 in 3 and a tap is one thumb. */
 export const CHOICES = 3;
 
-/** Questions in one round, the same six on both levels. */
-export const ROUND_QUESTIONS = 6;
+/** Questions in one round, the same ten on both levels. */
+export const ROUND_QUESTIONS = 10;
 
 export type GrammarLevel = 'a2' | 'b1';
 

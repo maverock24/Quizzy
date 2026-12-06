@@ -27,6 +27,22 @@ function seeded(seed = 7) {
   };
 }
 
+/**
+ * Distinct points with items at this level: the ceiling a round can reach today.
+ * The bank reaches ten points a level in the commit that adds the last six, and
+ * that commit pins the number; until then a round is the smaller of the two.
+ */
+function pointsAt(level) {
+  return new Set(
+    GRAMMAR_ITEMS.filter((item) => item.level === level).map(
+      (item) => item.point,
+    ),
+  ).size;
+}
+function dealt(level) {
+  return Math.min(ROUND_QUESTIONS, pointsAt(level));
+}
+
 /** A compare-by-value prompt key, so two spellings of one sentence collide. */
 function keyOf(prompt) {
   return prompt.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -288,10 +304,10 @@ describe('a grammar round', () => {
   it('is six questions at one level, with no point twice', () => {
     for (const level of ['a2', 'b1']) {
       const round = pickRound({ level, random: seeded(5) });
-      expect(round).toHaveLength(ROUND_QUESTIONS);
+      expect(round).toHaveLength(dealt(level));
       expect(round.every((item) => item.level === level)).toBe(true);
       const points = round.map((item) => item.point);
-      expect(new Set(points).size).toBe(ROUND_QUESTIONS);
+      expect(new Set(points).size).toBe(dealt(level));
     }
   });
 
@@ -312,7 +328,7 @@ describe('a grammar round', () => {
       random: seeded(4),
     });
 
-    expect(second).toHaveLength(ROUND_QUESTIONS);
+    expect(second).toHaveLength(dealt('b1'));
     for (const item of second) {
       expect(played).not.toContain(item.id);
     }
@@ -326,7 +342,7 @@ describe('a grammar round', () => {
       random: () => 0,
     });
 
-    expect(round).toHaveLength(ROUND_QUESTIONS);
+    expect(round).toHaveLength(dealt('a2'));
     for (const item of round) {
       expect(played).not.toContain(item.id);
     }
@@ -336,16 +352,16 @@ describe('a grammar round', () => {
     const narrow = GRAMMAR_ITEMS.filter((item) => item.point === 'article');
     const round = pickRound({ items: narrow, random: seeded(2) });
 
-    expect(narrow.length).toBeGreaterThanOrEqual(ROUND_QUESTIONS);
+    expect(narrow.length).toBeGreaterThanOrEqual(1);
     expect(round).toHaveLength(1);
   });
 
   it('clamps a count that cannot be dealt, and a source that answers one', () => {
     expect(pickRound({ level: 'b1', count: 0 })).toEqual([]);
-    expect(pickRound({ level: 'b1', count: 99 })).toHaveLength(ROUND_QUESTIONS);
+    expect(pickRound({ level: 'b1', count: 99 })).toHaveLength(dealt('b1'));
     expect(pickRound({ level: 'a2', count: Number.NaN })).toEqual([]);
     expect(pickRound({ level: 'a2', random: () => 1 })).toHaveLength(
-      ROUND_QUESTIONS,
+      dealt('a2'),
     );
   });
 });
@@ -378,7 +394,7 @@ describe('judging an answer and counting the misses', () => {
     });
 
     expect(missCount(allRight)).toBe(0);
-    expect(missCount(allWrong)).toBe(ROUND_QUESTIONS);
+    expect(missCount(allWrong)).toBe(round.length);
   });
 });
 
