@@ -198,8 +198,8 @@ export type GridFit = {
  * 510 px, so the width budget stops moving at 550 px while the window keeps
  * getting shorter: a board that fills the content width is 510 px at
  * 1280 x 720, where the shell leaves 610 px of height and the dame screen
- * spends 181 of them on its back row, its two lines and its HUD, which runs
- * the board and the 70 px tab bar 81 px into each other. The height the shell
+ * spends 181 of them on its back row, its two lines and its HUD, which ran the
+ * board 42 px under the bottom of the window before this. The height the shell
  * leaves is `contentHeight`, and `chrome` is everything the screen spends on
  * the rest of itself: each screen declares it, summed from the tokens here and
  * from the heights its own controls export. A grid that fits the width but not

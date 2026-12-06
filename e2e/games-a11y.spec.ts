@@ -1085,17 +1085,21 @@ const VIEWPORTS = [
 ];
 
 /**
- * The four shapes the fit test holds the games to, which are the two above
- * plus the two that were over the fold before the boards started reading the
- * window's height. 390x844 is the reference phone, 375x667 a small one where
- * two control buttons wrap, 1280x720 the laptop shape that was 127 px over and
- * 1024x768 the tablet shape that was 79 px over.
+ * The five shapes the fit test holds the games to: the two above, then the three
+ * that were over the fold before the boards started reading the window's
+ * height. 390x844 is the reference phone, 375x667 a small one where two control
+ * buttons wrap, 1280x720 the laptop shape that was 127 px over, 1024x768 the
+ * tablet shape that was 79 px over, and 1280x600 the shortest window in the set:
+ * at 490 px of room a 510 px board cannot fit however wide the window is, which
+ * is the case the memory board's percentage widths kept passing because no entry
+ * here was short enough to catch it.
  */
 const FIT_VIEWPORTS = [
   { width: 390, height: 844 }, // the reference phone
   { width: 375, height: 667 }, // a small phone, where two control buttons wrap
   { width: 1280, height: 720 }, // the laptop shape, 127 px over before the fix
   { width: 1024, height: 768 }, // the tablet shape, 79 px over
+  { width: 1280, height: 600 }, // a short laptop window, 490 px of room
 ];
 
 /**
@@ -1297,8 +1301,9 @@ test.describe('games accessibility', () => {
     });
 
     // The hub is ten cards in a list and is meant to scroll, so it is the one
-    // entry here the fit test says nothing about. `dame-capture` shares the
-    // `dame` route and was skipped above by `layout: false`.
+    // entry here the fit test says nothing about. `dame-capture` never reaches
+    // this point: the `layout: false` guard above continued the loop, because it
+    // drives the `dame` route and has no layout of its own.
     if (screen.name === 'hub') continue;
 
     test(`${screen.name}: fits the window without a scroll`, async ({

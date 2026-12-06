@@ -210,8 +210,9 @@ const styles = StyleSheet.create({
   },
   word: {
     // The size at which the longest word on the list (`window`, 66 px wide at
-    // this size in the app's own font) still fits the 80.25 px inner face of
-    // an 82 px card. `balloon` is the longest by letters but narrower, at 64.
+    // this size in the app's own font) still fits the inner face of the smallest
+    // card the supported windows give: 77 px at 375 x 667, so a 75 px face.
+    // `balloon` is the longest by letters but narrower, at 64.
     // No `adjustsFontSizeToFit`: a longer word overflows its box where someone
     // can see it rather than shrinking out of legibility.
     fontSize: 18,
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
     // asset's own size into the style chain ahead of this one
     // (`react-native-web/dist/exports/Image/index.js:273-276`), and an explicit
     // width beats `left` plus `right` on an absolutely positioned box. Without
-    // these two lines the 512 px source renders inside the 82 px face and the
+    // these two lines the 512 px source renders inside the card's face and the
     // child sees the top-left 16 percent of each photo. `resizeMode="cover"`
     // then crops it square and centred.
     width: '100%',

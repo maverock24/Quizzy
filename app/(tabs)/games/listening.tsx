@@ -55,10 +55,10 @@ import type { ListeningItem } from '@/services/games/listeningRules';
 /** The gap between two photos in the 2x2 grid. */
 const OPTION_GAP = 8;
 
-/** The word the child asked to see: one 18 px line and the 12 px over it. */
+/** The word the child asked to see: one 21 px line and the 12 px over it. */
 const WORD_LINE_HEIGHT = 33;
 
-/** Why the word is written out rather than heard: one 14 px line and its 14 px. */
+/** Why the word is written out rather than heard: one 20 px line and its 14 px. */
 const SOUND_NOTE_HEIGHT = 34;
 
 /** A control's height: its 10 px padding, its 18 px line and its 2 px edge. */
@@ -462,9 +462,9 @@ export default function ListeningScreen() {
                     ]}
                   />
                 ) : (
-                  // A gloss card: the same 171 px square, the same tap and the
-                  // same cross, with the carrier's one sentence where the
-                  // photograph used to be.
+                  // A gloss card: the same square the photograph gets, the
+                  // same tap and the same cross, with the carrier's one
+                  // sentence where the photograph used to be.
                   <Text
                     style={[styles.gloss, crossed && styles.photoCrossed]}
                     testID={`listening-gloss-${optionIndex}`}

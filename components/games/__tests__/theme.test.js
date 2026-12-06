@@ -13,6 +13,13 @@ import {
  * window the width-only boards ran off the bottom of, and 1280 x 720 is where
  * `SHELL_MAX_WIDTH` stops the width budget moving while the height budget keeps
  * shrinking.
+ *
+ * The `chrome` values are the ones the screens declare, copied here so a change
+ * to one of them is visible as a failing case rather than passing quietly: 102
+ * is the puzzle (back row, HUD and scoreboard), 300 the listening screen (its
+ * back row, level picker, HUD, word line, sound note and two control rows) and
+ * 181 Dame (back row, rules, HUD and hint). The Playwright fit test is what
+ * holds the screens to those numbers; this file only holds the arithmetic.
  */
 
 describe('contentHeight', () => {
@@ -68,10 +75,23 @@ describe('tileSideFor', () => {
       gap: 8,
       columns: 2,
       rows: 2,
-      chrome: 248,
+      chrome: 300,
     });
 
-    expect(side).toBe(177);
+    expect(side).toBe(151);
+  });
+
+  it('keeps the listening photos whole on the phone, where the width is the smaller budget', () => {
+    const side = tileSideFor({
+      windowWidth: 390,
+      windowHeight: 844,
+      gap: 8,
+      columns: 2,
+      rows: 2,
+      chrome: 300,
+    });
+
+    expect(side).toBe(171);
   });
 
   it('never returns less than 1, however little room a viewport leaves', () => {

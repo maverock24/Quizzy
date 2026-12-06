@@ -45,7 +45,12 @@ const BOT: PlayerId = 1;
 /** One turn of the child's, kept so Undo can put the position back. */
 type Snapshot = { state: DameState; moves: number };
 
-/** The rules line at its worst: two 18 px lines and the 16 px under them. */
+/**
+ * The rules line at its worst in a supported window: two 18 px lines and the
+ * 16 px under them. Measured at 375 px wide, the narrowest this section is
+ * asked to fit; a narrower window wraps it to a third line the budget has not
+ * counted.
+ */
 const RULES_HEIGHT = 18 * 2 + 16;
 /** The HUD row: the 39 px Undo button and the 14 px under it. */
 const HUD_ROW_HEIGHT = 39 + SPACING.hud;

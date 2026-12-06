@@ -63,8 +63,20 @@ const TILE_GAP = 8;
  * already used, and the number the row width is derived from rather than a
  * hard two rows. At 390 px it gives six tiles a row, so twelve letters are two
  * rows of six at 51 px rather than one row of twelve at 21 px.
+ *
+ * It bounds the height as well, not only the row width. A seven-letter word on a
+ * 375 px phone wraps the boxes and the rack into four rows, and half of the room
+ * is 32 px a row: the tiles keep their 44 and the picture gives up the
+ * difference, down to `PHOTO_FLOOR`.
  */
 const MIN_TILE_SIDE = 44;
+
+/**
+ * The smallest the picture's band may become before the tiles give way instead.
+ * A band under a 100 px square stops carrying the meaning the game is built on:
+ * the picture is what says which word was spoken.
+ */
+const PHOTO_FLOOR = 100;
 
 /** How long the word shows itself before the boxes empty. */
 const STUDY_MS = 1200;
@@ -333,22 +345,31 @@ export default function SpellingScreen() {
   /**
    * The size of a box and of a tile: both grids are drawn at `side`, and the
    * picture takes whatever the chrome and the grids leave. The grids only pay a
-   * gap between wrapped rows, because a row of boxes sits directly on a row of
-   * tiles, and they are never given more than half the room, which is the
+   * gap between wrapped rows, because the row of boxes sits directly on the row
+   * of tiles, and they are never given more than half the room, which is the
    * balance the screen had while it sized from the width alone: a wide window
    * grows the picture and not the letters.
+   *
+   * Two floors, in this order. The tiles keep `MIN_TILE_SIDE` while the picture
+   * can still afford `PHOTO_FLOOR`, which is what a seven-letter word on a phone
+   * needs: four rows at 44 px rather than four rows at the 32 the half-room
+   * share would leave them. The picture itself gives way only when the window is
+   * too short for both, and then the screen shrinks to fit rather than scrolling.
    */
-  const rowCount = boxRows.length + tileRows.length;
+  const rowCount = Math.max(boxRows.length + tileRows.length, 1);
   const gridGaps = TILE_GAP * Math.max(rowCount - 2, 0);
   const widthSide = widthTileSideFor(width, TILE_GAP, widestRow);
   const room = contentHeight(height) - SPELLING_CHROME;
-  // The grids never take more than half of what is left, so a wide window grows
-  // the picture rather than the letters, and never more than the width gives them.
-  const gridHeight = Math.min(
-    rowCount * widthSide + gridGaps,
-    Math.floor(room / 2),
+  const halfRoomSide = Math.floor((room / 2 - gridGaps) / rowCount);
+  const photoFloorSide = Math.floor((room - PHOTO_FLOOR - gridGaps) / rowCount);
+  const side = Math.max(
+    Math.min(
+      widthSide,
+      Math.max(halfRoomSide, Math.min(MIN_TILE_SIDE, photoFloorSide)),
+    ),
+    1,
   );
-  const side = Math.max(Math.floor((gridHeight - gridGaps) / rowCount), 1);
+  const gridHeight = rowCount * side + gridGaps;
   /**
    * The picture's band: the rest of the room, once the chrome and the two grids
    * have taken theirs. It is the one band on this screen that can give room
