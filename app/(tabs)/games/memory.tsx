@@ -1,14 +1,37 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import { MemoryTile } from '@/components/games/MemoryTile';
-import { ACCENTS, OVERLAY_PANEL } from '@/components/games/theme';
+import {
+  ACCENTS,
+  BACK_ROW_HEIGHT,
+  HUD_HEIGHT,
+  OVERLAY_PANEL,
+  tileSideFor,
+} from '@/components/games/theme';
 import { useMemoryBoard } from '@/hooks/useMemoryBoard';
 import { buildDeck } from '@/services/games/memoryDeck';
+
+/** The board is sixteen cards, four to a row. */
+const COLUMNS = 4;
+const ROWS = 4;
+
+/** The gap between two cards, in pixels. */
+const CARD_GAP = 8;
+
+/**
+ * What the board does not get: the shell's back row and the moves HUD above it.
+ *
+ * The cards were a percentage of the board's width, which no height could cap:
+ * at 1280 x 720 the board was 479 px tall and cleared the tab bar by luck, and
+ * any shorter window put the last row under it. The screen declares this and
+ * the cards are fitted to what is left.
+ */
+const MEMORY_CHROME = BACK_ROW_HEIGHT + HUD_HEIGHT;
 
 /**
  * The memory pairs game: find the two cards showing the same animal. The board
@@ -17,8 +40,18 @@ import { buildDeck } from '@/services/games/memoryDeck';
  */
 export default function MemoryScreen() {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
   const { cards, flipped, matched, moves, finished, press, newGame, result } =
     useMemoryBoard({ gameId: 'memory', deal: () => buildDeck() });
+
+  const side = tileSideFor({
+    windowWidth: width,
+    windowHeight: height,
+    gap: CARD_GAP,
+    columns: COLUMNS,
+    rows: ROWS,
+    chrome: MEMORY_CHROME,
+  });
 
   const bestMoves = result.bestMoves;
 
@@ -75,6 +108,7 @@ export default function MemoryScreen() {
               image={card.image}
               face="photo"
               accent={ACCENTS.memory}
+              side={side}
               accessibilityLabel={spoken}
               faceUp={faceUp}
               matched={isMatched}
@@ -103,6 +137,8 @@ const styles = StyleSheet.create({
   board: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    // An explicit gap, not `space-between`: the cards' side and these gaps are
+    // exactly the budget the screen fitted, so a row ends where it was measured.
+    gap: CARD_GAP,
   },
 });

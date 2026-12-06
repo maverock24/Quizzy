@@ -27,6 +27,11 @@ type MemoryTileProps = {
   face: 'photo' | 'word';
   /** The game's accent, which colours the turned face's border and body. */
   accent: string;
+  /**
+   * The side of the square, in pixels, from the screen: the board is fitted to
+   * the height as well as the width, so a short window shrinks the cards.
+   */
+  side: number;
   /** Already translated: what a reader hears for this card right now. */
   accessibilityLabel: string;
   faceUp: boolean;
@@ -53,6 +58,12 @@ type MemoryTileProps = {
  * The state travels as `aria-selected` for face up and as the `disabled` prop
  * for a matched card. React Native aliases both onto `accessibilityState`, and
  * react-native-web 0.19 renders `accessibilityState` as nothing.
+ *
+ * Its side comes from the screen, not from the board's own width. A percentage
+ * width with `aspectRatio: 1` follows the board's width only, so on a wide but
+ * short window the cards kept their full size and the fourth row went under
+ * the tab bar; the screen fits a side to both dimensions and the card is that
+ * square.
  */
 export function MemoryTile({
   index,
@@ -60,6 +71,7 @@ export function MemoryTile({
   word,
   face,
   accent,
+  side,
   accessibilityLabel,
   faceUp,
   matched,
@@ -121,7 +133,7 @@ export function MemoryTile({
       // that has to look it. A `matched` card carried its 0.7 on the face,
       // which left the button itself at full strength, and 0.7 is not under the
       // 0.7 a browser check can call dimmed either.
-      style={[styles.tile, matched && styles.matched]}
+      style={[{ width: side, height: side }, matched && styles.matched]}
       disabled={matched}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -164,11 +176,6 @@ export function MemoryTile({
 }
 
 const styles = StyleSheet.create({
-  tile: {
-    // Four tiles to a row inside the board's wrap, square and evenly spaced.
-    width: '23.5%',
-    aspectRatio: 1,
-  },
   face: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
