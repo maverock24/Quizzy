@@ -1,7 +1,6 @@
 /**
- * The grammar game's rules: the fourteen points of the first release, the
- * closed test each point's answer key has to survive, and the deal that builds
- * a round of ten.
+ * The grammar game's rules: the twenty points, the closed test each point's
+ * answer key has to survive, and the deal that builds a round of ten.
  *
  * The risk this module exists to remove is a **wrong answer key**, taught with
  * confidence. So every point carries a *declared test*: a closed, string level
@@ -45,9 +44,9 @@ export const ROUND_QUESTIONS = 10;
 export type GrammarLevel = 'a2' | 'b1';
 
 /**
- * The points of the first release, named in the order a child works through
- * them: one noun's form, then the words beside it, then the phrase, then the
- * tense, then the clause that needs two clauses to exist.
+ * The points, named in the order a child works through them: one noun's form,
+ * then the words beside it, then the phrase, then the tense, then the clause
+ * that needs two clauses to exist.
  */
 export type GrammarPoint =
   | 'plural'
@@ -56,16 +55,22 @@ export type GrammarPoint =
   | 'prepTime'
   | 'prepPlace'
   | 'pastSimple'
+  | 'pastContinuous'
   | 'compare'
   | 'perfectMarkers'
+  | 'verbPatterns'
   | 'passive'
   | 'perfectVsPast'
   | 'pastPerfect'
   | 'cond2'
   | 'reported'
+  | 'questionTags'
+  | 'pastWhQuestion'
+  | 'perfectContinuous'
+  | 'modalPerfect'
   | 'connector';
 
-/** The fourteen points, in working order. `adjacentPoints` reads this order. */
+/** The twenty points, in working order. `adjacentPoints` reads this order. */
 export const GRAMMAR_POINTS: readonly GrammarPoint[] = [
   'plural',
   'article',
@@ -73,13 +78,19 @@ export const GRAMMAR_POINTS: readonly GrammarPoint[] = [
   'prepTime',
   'prepPlace',
   'pastSimple',
+  'pastContinuous',
   'compare',
   'perfectMarkers',
+  'verbPatterns',
   'passive',
   'perfectVsPast',
   'pastPerfect',
   'cond2',
   'reported',
+  'questionTags',
+  'pastWhQuestion',
+  'perfectContinuous',
+  'modalPerfect',
   'connector',
 ];
 
@@ -190,6 +201,20 @@ export const GRAMMAR_RULES: readonly GrammarRule[] = [
     test: 'the sentence must carry a finished time adverbial or another past form; the slot must not sit behind `has`, `have` or `had`; the option must be the past form of a verb in the table.',
   },
   {
+    point: 'pastContinuous',
+    level: 'a2',
+    statement:
+      'When something was going on at a time in the past, we use `was` or `were` and the -ing word.',
+    references: [
+      cambridge(
+        'past-continuous-i-was-working',
+        'Past continuous (I was working)',
+      ),
+      inventory('A2: Past continuous'),
+    ],
+    test: 'the option must be exactly two words, `was` or `were` and then an -ing form from the table; the subject before the gap decides which of the two, never both; and the sentence must carry a finished time or another past form, so an unanchored `are` or `is` has no survivor.',
+  },
+  {
     point: 'compare',
     level: 'a2',
     statement:
@@ -218,6 +243,20 @@ export const GRAMMAR_RULES: readonly GrammarRule[] = [
       inventory('A2: Present perfect'),
     ],
     test: "read the auxiliary immediately before the gap, which must be `has`, `have` or `had`; read polarity from `not`, `n't` and a question mark; `yet` is legal only negative or interrogative, `already`, `just` and `never` only affirmative, `ever` only interrogative, and `ago`, `since` and `for` never legal in this slot.",
+  },
+  {
+    point: 'verbPatterns',
+    level: 'a2',
+    statement:
+      'Some words take `to` and the plain word after them, and some take the -ing word, and the word before the gap tells you which.',
+    references: [
+      cambridge(
+        'verb-patterns-verb-infinitive-or-verb-ing',
+        'Verb patterns: verb + infinitive or verb + -ing',
+      ),
+      inventory('A2: Verb + ing/infinitive: like/ want-would like'),
+    ],
+    test: 'read the verb immediately before the gap: `want`, `hope`, `need`, `decide`, `plan`, `promise`, `agree` and `refuse` take exactly `to` and a plain word from the table, `enjoy`, `finish`, `avoid`, `mind`, `practise`, `suggest` and `keep` take exactly one -ing form from the table, and any other cue verb, a bare plain word or the wrong pattern has no survivor.',
   },
   {
     point: 'passive',
@@ -279,6 +318,53 @@ export const GRAMMAR_RULES: readonly GrammarRule[] = [
       inventory('B1: Reported speech (range of tenses)'),
     ],
     test: 'after `asked` only `if` or `whether` survives; behind `the day before`, `the week before` or `two hours earlier` only `had` plus a participle survives; with a `when` clause that is itself past, only a backshifted past modal survives; no frame at all has no survivor.',
+  },
+  {
+    point: 'questionTags',
+    level: 'b1',
+    statement:
+      'A short question at the end repeats the little word from the first part and turns it around: a positive sentence takes a negative tag.',
+    references: [
+      cambridge('question-tags', 'Question tags'),
+      inventory('B1: Complex question tags'),
+    ],
+    test: "the prompt must end with a question mark and the words before the gap with a comma; read the main clause for its first `be` form, `has`, `have`, `had` or modal, else `did` for a clause that holds a past form or a finished time, `does` for a third-person singular present subject and `do` otherwise; the option must be exactly that verb, turned negative with `n't` when the main clause holds no `not`, `n't` or `never`, and then the pronoun of the main clause subject; an unknown subject or a same-polarity tag has no survivor.",
+  },
+  {
+    point: 'pastWhQuestion',
+    level: 'b1',
+    statement:
+      'In a question about the past we say `did` and then the plain word: `Where did she go?`',
+    references: [
+      cambridge('questions-yes-no-questions', 'Questions: yes-no questions'),
+      inventory('B1: Wh- questions in the past'),
+    ],
+    test: 'the prompt must open with `what`, `where`, `when`, `who`, `why`, `how` or `which` and end with a question mark; the word after the gap must be a subject pronoun and the word after that a plain form from the table; the sentence must carry a finished time or another past form, and the option must be exactly `did`, so `do`, `does` and a two-word option have no survivor.',
+  },
+  {
+    point: 'perfectContinuous',
+    level: 'b1',
+    statement:
+      'To say something started before now and is still going on, use `has` or `have` and `been` and the -ing word.',
+    references: [
+      cambridge(
+        'present-perfect-continuous-i-have-been-working',
+        'Present perfect continuous (I have been working)',
+      ),
+      inventory('B1: Present perfect continuous'),
+    ],
+    test: 'the option must be exactly three words, `has` or `have`, then `been`, then an -ing form from the table; the subject before the gap decides the auxiliary, never both; and the sentence must hold `for` with a length of time, `since` with a point in time, or open with `How long`, so a sentence without the duration cue has no survivor.',
+  },
+  {
+    point: 'modalPerfect',
+    level: 'b1',
+    statement:
+      'After `should`, `might` or `must`, talk about the past with `have` and the third form of the word: `should have told`.',
+    references: [
+      cambridge('should', 'Should'),
+      inventory('B1: Modals should have/might have/etc'),
+    ],
+    test: 'the option must be exactly three words: `should`, `might`, `must` or `could`, then `have`, then a participle from the table; the sentence must carry a finished time or another past form, `has` or `had` in the second slot and a base or past form in the third never survive, and `if` anywhere in the prompt has no survivor.',
   },
   {
     point: 'connector',
@@ -379,6 +465,21 @@ export function explanationRuns(text: string): ExplanationRun[] {
     runs.push({ text: part, quoted: index % 2 === 1 });
   }
   return runs;
+}
+
+/**
+ * The locale key of an item's sentence: `grammar_explanation_<id, dashes as
+ * underscores>`. Dashes become underscores because the i18n sweep's raw-key
+ * detector has no dash in its class, so a dashed key that went missing would
+ * render raw and be reported as nothing.
+ */
+export function grammarExplanationKey(item: Pick<GrammarItem, 'id'>): string {
+  return `grammar_explanation_${item.id.replace(/-/g, '_')}`;
+}
+
+/** The locale key of a point's rule paragraph: `grammar_rule_<point verbatim>`. */
+export function grammarRuleKey(point: GrammarPoint): string {
+  return `grammar_rule_${point}`;
 }
 
 /**
@@ -791,11 +892,53 @@ const VERB_FORMS: readonly VerbForms[] = [
   { base: 'tell', past: 'told', participle: 'told' },
   { base: 'visit', past: 'visited', participle: 'visited' },
   { base: 'wash', past: 'washed', participle: 'washed' },
+  { base: 'work', past: 'worked', participle: 'worked' },
 ];
 
 const BASE_FORMS = new Set(VERB_FORMS.map((entry) => entry.base));
 const PAST_FORMS = new Set(VERB_FORMS.map((entry) => entry.past));
 const PARTICIPLES = new Set(VERB_FORMS.map((entry) => entry.participle));
+
+/**
+ * The -ing forms the points that need one are built from, spelled out. The
+ * alternative is a spelling rule (`come`/`coming`, `get`/`getting`, `live`/
+ * `living`), which would have to be implemented and could itself be wrong; a
+ * literal table simply declines for a form it does not hold.
+ */
+const ING_FORMS = new Set([
+  'arriving',
+  'being',
+  'breaking',
+  'building',
+  'buying',
+  'coming',
+  'doing',
+  'eating',
+  'falling',
+  'finishing',
+  'getting',
+  'going',
+  'having',
+  'knowing',
+  'leaving',
+  'living',
+  'losing',
+  'making',
+  'passing',
+  'playing',
+  'reaching',
+  'reading',
+  'ringing',
+  'seeing',
+  'singing',
+  'speaking',
+  'starting',
+  'staying',
+  'telling',
+  'visiting',
+  'washing',
+  'working',
+]);
 
 /** A finished time, which the past simple takes and the perfect cannot. */
 const FINISHED_TIME =
@@ -1101,6 +1244,313 @@ function connectorTest({ after }: GapContext, option: string): boolean {
   return false;
 }
 
+/* ------------------------------------------------- the six new points -- */
+
+/** The subjects that take the plural form of an auxiliary, beside the nouns. */
+const PLURAL_AGREEMENT = new Set(['i', 'you', 'we', 'they']);
+
+/**
+ * True when the subject before the gap takes the plural form of the auxiliary.
+ * `i` counts as plural here, which is what `have` needs and also what `were`
+ * needs, so a `was`/`were` slot must never sit after `I`: only one of the two
+ * survives there and it would not be the one a child says.
+ */
+function pluralSubject(subject: string | undefined): boolean {
+  if (subject === undefined) return false;
+  return PLURAL_AGREEMENT.has(subject) || PLURAL_SUBJECTS.has(subject);
+}
+
+/**
+ * True when the sentence carries a past anchor: a finished time somewhere, or
+ * the past form of some other verb. The points that place an auxiliary in the
+ * gap all require one, so none of them speaks about a present-day sentence.
+ */
+function pastAnchor(before: string, after: string): boolean {
+  const prompt = `${before}${GAP}${after}`;
+  return FINISHED_TIME.test(prompt) || hasPastForm(prompt);
+}
+
+/* --------------------------------------------------------- past continuous -- */
+
+function pastContinuousTest(
+  { before, after }: GapContext,
+  option: string,
+): boolean {
+  const words = option.trim().toLowerCase().split(/\s+/);
+  if (words.length !== 2) return false;
+  if (words[0] !== 'was' && words[0] !== 'were') return false;
+  if (!ING_FORMS.has(words[1])) return false;
+  const subject = previousToken(before);
+  if (subject === undefined) return false;
+  const plural = pluralSubject(subject);
+  if (words[0] === 'were' && !plural) return false;
+  if (words[0] === 'was' && plural) return false;
+  return pastAnchor(before, after);
+}
+
+/* ---------------------------------------------------------- verb patterns -- */
+
+/** The verbs after which only `to` and a plain form survive. */
+const TO_VERBS = new Set([
+  'want',
+  'hope',
+  'need',
+  'decide',
+  'plan',
+  'promise',
+  'agree',
+  'refuse',
+]);
+
+/**
+ * The verbs after which only the -ing form survives. `like`, `love`, `hate` and
+ * `prefer` are deliberately absent: they take both patterns and decide nothing.
+ */
+const ING_VERBS = new Set([
+  'enjoy',
+  'finish',
+  'avoid',
+  'mind',
+  'practise',
+  'suggest',
+  'keep',
+]);
+
+function verbPatternsTest({ before }: GapContext, option: string): boolean {
+  const cue = previousToken(before);
+  if (cue === undefined) return false;
+  const words = option.trim().toLowerCase().split(/\s+/);
+  if (TO_VERBS.has(cue)) {
+    return words.length === 2 && words[0] === 'to' && BASE_FORMS.has(words[1]);
+  }
+  if (ING_VERBS.has(cue)) return words.length === 1 && ING_FORMS.has(words[0]);
+  return false;
+}
+
+/* ---------------------------------------------------------- question tags -- */
+
+/** The subject pronouns, used as printed. */
+const SUBJECT_PRONOUNS = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they']);
+
+/** The noun a tag's main subject is, mapped to the pronoun that stands for it. */
+const TAG_PRONOUNS: Record<string, string> = {
+  aunt: 'she',
+  baby: 'it',
+  bike: 'it',
+  book: 'it',
+  boy: 'he',
+  brother: 'he',
+  brothers: 'they',
+  cake: 'it',
+  car: 'it',
+  cat: 'it',
+  children: 'they',
+  dad: 'he',
+  dog: 'it',
+  father: 'he',
+  friend: 'he',
+  friends: 'they',
+  garden: 'it',
+  girl: 'she',
+  grandfather: 'he',
+  grandmother: 'she',
+  house: 'it',
+  man: 'he',
+  men: 'they',
+  mother: 'she',
+  mum: 'she',
+  parents: 'they',
+  people: 'they',
+  rain: 'it',
+  sister: 'she',
+  sisters: 'they',
+  snow: 'it',
+  sun: 'it',
+  tree: 'it',
+  uncle: 'he',
+  woman: 'she',
+  women: 'they',
+};
+
+/** The modals a tag repeats when the main clause has one. */
+const TAG_MODALS = new Set([
+  'can',
+  'could',
+  'will',
+  'would',
+  'should',
+  'must',
+  'might',
+  'shall',
+]);
+
+/** The negative of each tag verb, spelled out: `amn't` is in no branch. */
+const NEGATED: Record<string, string> = {
+  am: "aren't",
+  is: "isn't",
+  are: "aren't",
+  was: "wasn't",
+  were: "weren't",
+  do: "don't",
+  does: "doesn't",
+  did: "didn't",
+  has: "hasn't",
+  have: "haven't",
+  had: "hadn't",
+  can: "can't",
+  could: "couldn't",
+  will: "won't",
+  would: "wouldn't",
+  should: "shouldn't",
+  must: "mustn't",
+  might: "mightn't",
+  shall: "shan't",
+};
+
+/** The first token of the main clause that is a finite auxiliary, if any. */
+function mainAuxiliary(words: readonly string[]): string | undefined {
+  return words.find(
+    (word) =>
+      BE_FORMS[word] !== undefined ||
+      AUX_BEFORE.has(word) ||
+      TAG_MODALS.has(word),
+  );
+}
+
+/** The pronoun that stands for the main clause's subject, if it is known. */
+function subjectPronoun(words: readonly string[]): string | undefined {
+  for (const word of words) {
+    if (SUBJECT_PRONOUNS.has(word)) return word;
+    const mapped = TAG_PRONOUNS[word];
+    if (mapped !== undefined) return mapped;
+    if (PLURAL_SUBJECTS.has(word)) return 'they';
+  }
+  return undefined;
+}
+
+/** The tag verb `do`, `does` or `did` of a main clause that has no auxiliary. */
+function lexicalTagVerb(
+  clause: string,
+  words: readonly string[],
+  pronoun: string,
+): string {
+  const past =
+    words.some((word) => PAST_FORMS.has(word)) || FINISHED_TIME.test(clause);
+  if (past) return 'did';
+  return pronoun === 'he' || pronoun === 'she' || pronoun === 'it'
+    ? 'does'
+    : 'do';
+}
+
+function questionTagsTest(
+  { before, after }: GapContext,
+  option: string,
+): boolean {
+  const prompt = `${before}${GAP}${after}`;
+  if (!prompt.trimEnd().endsWith('?')) return false;
+  const main = before.trimEnd();
+  if (!main.endsWith(',')) return false;
+  const clause = main.slice(0, -1);
+  const words = tokens(clause);
+  const pronoun = subjectPronoun(words);
+  if (pronoun === undefined) return false;
+  const verb = mainAuxiliary(words) ?? lexicalTagVerb(clause, words, pronoun);
+  const negative = /\bnot\b|n't\b|\bnever\b/i.test(clause);
+  const wanted = negative ? verb : NEGATED[verb];
+  const parts = option.trim().toLowerCase().split(/\s+/);
+  if (parts.length !== 2) return false;
+  return parts[0] === wanted && parts[1] === pronoun;
+}
+
+/* ------------------------------------------------------ past wh-questions -- */
+
+/** The words a wh-question opens with. */
+const WH_WORDS = new Set([
+  'what',
+  'where',
+  'when',
+  'who',
+  'why',
+  'how',
+  'which',
+]);
+
+function pastWhQuestionTest(
+  { before, after }: GapContext,
+  option: string,
+): boolean {
+  if (option.trim().toLowerCase() !== 'did') return false;
+  const prompt = `${before}${GAP}${after}`;
+  if (!prompt.trimEnd().endsWith('?')) return false;
+  const opening = tokens(prompt)[0] ?? '';
+  if (!WH_WORDS.has(opening)) return false;
+  const words = tokens(after);
+  if (!SUBJECT_PRONOUNS.has(words[0] ?? '')) return false;
+  if (!BASE_FORMS.has(words[1] ?? '')) return false;
+  return pastAnchor(before, after);
+}
+
+/* --------------------------------------------------- perfect continuous -- */
+
+/** A length of time after `for`, which measures a lasting action. */
+const FOR_DURATION =
+  /\bfor\s+(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty|many|several|a few)\s+(second|minute|hour|day|week|month|year)s?\b/i;
+
+/** A point in time after `since`, which anchors the start of the action. */
+const SINCE_POINT =
+  /\bsince\s+(today|yesterday|then|noon|midnight|breakfast|lunch|christmas|this\s+\w+|last\s+\w+|\d{1,4}(:\d{2})?(\s+o.clock)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+
+/** A question that asks how long something has gone on. */
+const HOW_LONG = /^how long\b/i;
+
+/**
+ * True when the sentence says how long the action has lasted: `for` and a
+ * length of time, `since` and a point in time, or a question opening with
+ * `How long`. Without one the sentence is not about a lasting action at all.
+ */
+function durationCue(prompt: string): boolean {
+  return (
+    HOW_LONG.test(prompt) ||
+    FOR_DURATION.test(prompt) ||
+    SINCE_POINT.test(prompt)
+  );
+}
+
+function perfectContinuousTest(
+  { before, after }: GapContext,
+  option: string,
+): boolean {
+  const words = option.trim().toLowerCase().split(/\s+/);
+  if (words.length !== 3) return false;
+  if (words[0] !== 'has' && words[0] !== 'have') return false;
+  if (words[1] !== 'been') return false;
+  if (!ING_FORMS.has(words[2])) return false;
+  const subject = previousToken(before);
+  if (subject === undefined) return false;
+  const plural = pluralSubject(subject);
+  if (words[0] === 'have' && !plural) return false;
+  if (words[0] === 'has' && plural) return false;
+  return durationCue(`${before}${GAP}${after}`);
+}
+
+/* ------------------------------------------------------- modal + perfect -- */
+
+/** The modals a past deduction or regret is built from. */
+const PERFECT_MODALS = new Set(['should', 'might', 'must', 'could']);
+
+function modalPerfectTest(
+  { before, after }: GapContext,
+  option: string,
+): boolean {
+  if (/\bif\b/i.test(`${before}${GAP}${after}`)) return false;
+  const words = option.trim().toLowerCase().split(/\s+/);
+  if (words.length !== 3) return false;
+  if (!PERFECT_MODALS.has(words[0])) return false;
+  if (words[1] !== 'have') return false;
+  if (!PARTICIPLES.has(words[2])) return false;
+  return pastAnchor(before, after);
+}
+
 /**
  * The declared test of every point, keyed by point. Each one reads the words
  * either side of the gap and one candidate option, and answers whether the
@@ -1114,13 +1564,19 @@ export const DECLARED_TESTS: Readonly<Record<GrammarPoint, DeclaredTest>> = {
   prepTime: prepTimeTest,
   prepPlace: prepPlaceTest,
   pastSimple: pastSimpleTest,
+  pastContinuous: pastContinuousTest,
   compare: compareTest,
   perfectMarkers: perfectMarkersTest,
+  verbPatterns: verbPatternsTest,
   passive: passiveTest,
   perfectVsPast: perfectOrPastTest,
   pastPerfect: pastPerfectTest,
   cond2: cond2Test,
   reported: reportedTest,
+  questionTags: questionTagsTest,
+  pastWhQuestion: pastWhQuestionTest,
+  perfectContinuous: perfectContinuousTest,
+  modalPerfect: modalPerfectTest,
   connector: connectorTest,
 };
 

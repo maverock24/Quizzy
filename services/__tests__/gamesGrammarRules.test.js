@@ -9,6 +9,8 @@ import {
   adjacentPoints,
   explanationRuns,
   fillGap,
+  grammarExplanationKey,
+  grammarRuleKey,
   judge,
   missCount,
   pickRound,
@@ -53,6 +55,11 @@ function ruleFor(point) {
   return GRAMMAR_RULES.find((entry) => entry.point === point);
 }
 
+/** Points whose items have landed. The last six arrive in the next commit. */
+const POINTS_WITH_ITEMS = GRAMMAR_POINTS.filter((point) =>
+  GRAMMAR_ITEMS.some((item) => item.point === point),
+);
+
 /** Non-finite words are not sentences; the read-aloud limits are words. */
 function wordCount(text) {
   return text.trim().split(/\s+/).length;
@@ -88,10 +95,10 @@ function adjacentDisagreements(item) {
 }
 
 describe('the grammar bank, structurally', () => {
-  it('is eighty-four items, six for each of the fourteen points', () => {
+  it('is eighty-four items and twenty points, six for each point that has items', () => {
     expect(GRAMMAR_ITEMS).toHaveLength(84);
-    expect(GRAMMAR_POINTS).toHaveLength(14);
-    for (const point of GRAMMAR_POINTS) {
+    expect(GRAMMAR_POINTS).toHaveLength(20);
+    for (const point of POINTS_WITH_ITEMS) {
       const ofPoint = GRAMMAR_ITEMS.filter((item) => item.point === point);
       expect(ofPoint).toHaveLength(6);
     }
@@ -229,7 +236,7 @@ describe('the grammar bank, structurally', () => {
   });
 
   it('holds two of each answer index per point, and each index near a third', () => {
-    for (const point of GRAMMAR_POINTS) {
+    for (const point of POINTS_WITH_ITEMS) {
       const ofPoint = GRAMMAR_ITEMS.filter((item) => item.point === point);
       for (let index = 0; index < CHOICES; index += 1) {
         expect(ofPoint.filter((item) => item.answer === index)).toHaveLength(2);
@@ -440,5 +447,56 @@ describe('the explanation runs', () => {
       { text: 'People speak English.', quoted: false },
     ]);
     expect(explanationRuns('')).toEqual([]);
+  });
+});
+
+describe('the locale keys the screen reads', () => {
+  it('builds the item key from the id, with the dash as an underscore', () => {
+    expect(grammarExplanationKey({ id: 'prepPlace-06' })).toBe(
+      'grammar_explanation_prepPlace_06',
+    );
+    expect(grammarExplanationKey({ id: 'plural01' })).toBe(
+      'grammar_explanation_plural01',
+    );
+    expect(grammarExplanationKey({ id: '' })).toBe('grammar_explanation_');
+  });
+
+  it('builds the point key from the point, unchanged', () => {
+    expect(grammarRuleKey('prepTime')).toBe('grammar_rule_prepTime');
+    expect(grammarRuleKey('pastContinuous')).toBe(
+      'grammar_rule_pastContinuous',
+    );
+    const keys = GRAMMAR_POINTS.map((point) => grammarRuleKey(point));
+    expect(keys.filter((key) => key.includes('-'))).toEqual([]);
+  });
+
+  it('declines rather than throwing on any input', () => {
+    // Each new point's test is total: no input reaches a word it cannot read,
+    // so the survivor proof over an item can never raise instead of declining.
+    const newPoints = [
+      'pastContinuous',
+      'verbPatterns',
+      'questionTags',
+      'pastWhQuestion',
+      'perfectContinuous',
+      'modalPerfect',
+    ];
+    const otherOptions = GRAMMAR_ITEMS[0].options;
+    const options = ['', ' ', 'x'.repeat(200), ...otherOptions];
+    const contexts = [
+      { before: '', after: '' },
+      { before: ' ', after: ' ?' },
+      { before: 'She ', after: '' },
+    ];
+
+    for (const point of newPoints) {
+      const declared = DECLARED_TESTS[point];
+      expect(declared).toBeDefined();
+      for (const context of contexts) {
+        for (const option of options) {
+          expect(typeof declared(context, option)).toBe('boolean');
+        }
+      }
+    }
   });
 });
