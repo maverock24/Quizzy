@@ -8,6 +8,12 @@ const {
   DEFAULT_ACHIEVEMENTS,
   LEVEL_CONFIGS,
 } = require('../../gamification/types');
+const { GRAMMAR_ITEMS } = require('../../../services/games/grammarItems');
+const {
+  GRAMMAR_POINTS,
+  grammarExplanationKey,
+  grammarRuleKey,
+} = require('../../../services/games/grammarRules');
 
 const LOCALES = { en, de, fi };
 const TRANSLATED_LOCALES = ['de', 'fi'];
@@ -164,6 +170,28 @@ describe('locale parity', () => {
     }
 
     expect(derived.length).toBe(53 * 2 + 25);
+
+    for (const language of Object.keys(LOCALES)) {
+      const missing = derived.filter(
+        (name) => !hasKey(LOCALES[language], name),
+      );
+      expect({ language, missing }).toEqual({ language, missing: [] });
+    }
+  });
+
+  // The grammar screen builds its keys with `grammarExplanationKey` and
+  // `grammarRuleKey`, so the literal-call scan above cannot see them. Walk the
+  // bank and the point list instead and check every derived key.
+  it('has a value for every key derived from the grammar bank and the point list', () => {
+    const derived = [];
+    for (const item of GRAMMAR_ITEMS) {
+      derived.push(grammarExplanationKey(item));
+    }
+    for (const point of GRAMMAR_POINTS) {
+      derived.push(grammarRuleKey(point));
+    }
+
+    expect(derived.length).toBe(120 + 20);
 
     for (const language of Object.keys(LOCALES)) {
       const missing = derived.filter(
