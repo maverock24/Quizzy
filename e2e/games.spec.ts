@@ -1224,7 +1224,7 @@ test.describe('games', () => {
       'true',
     );
 
-    for (let index = 1; index <= 6; index += 1) {
+    for (let index = 1; index <= 10; index += 1) {
       if (index > 1) {
         await expect
           .poll(() => counterOf(page, 'grammar-progress'))
@@ -1240,8 +1240,9 @@ test.describe('games', () => {
         item.options[item.answer],
       );
       await expectRenderedExplanation(page, item.explanation);
-      // The round moves on the child's own tap, the sixth included: index six
-      // is what draws the panel, and nothing advances on a timer.
+      // The round moves on the child's own tap, the tenth included: ten
+      // sentences are a round, so index ten is what draws the panel, and
+      // nothing advances on a timer.
       await page.getByTestId('grammar-next').click({ force: true });
     }
 

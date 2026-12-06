@@ -30,9 +30,9 @@ function seeded(seed = 7) {
 }
 
 /**
- * Distinct points with items at this level: the ceiling a round can reach today.
- * The bank reaches ten points a level in the commit that adds the last six, and
- * that commit pins the number; until then a round is the smaller of the two.
+ * Distinct points with items at this level: ten on each, so a round of ten
+ * spends every point of its level. The round cases pin this number beside the
+ * deal, because a round can only be as long as the level has points.
  */
 function pointsAt(level) {
   return new Set(
@@ -40,9 +40,6 @@ function pointsAt(level) {
       (item) => item.point,
     ),
   ).size;
-}
-function dealt(level) {
-  return Math.min(ROUND_QUESTIONS, pointsAt(level));
 }
 
 /** A compare-by-value prompt key, so two spellings of one sentence collide. */
@@ -55,7 +52,7 @@ function ruleFor(point) {
   return GRAMMAR_RULES.find((entry) => entry.point === point);
 }
 
-/** Points whose items have landed. The last six arrive in the next commit. */
+/** Points whose items have landed, which is every point in the bank. */
 const POINTS_WITH_ITEMS = GRAMMAR_POINTS.filter((point) =>
   GRAMMAR_ITEMS.some((item) => item.point === point),
 );
@@ -95,21 +92,22 @@ function adjacentDisagreements(item) {
 }
 
 describe('the grammar bank, structurally', () => {
-  it('is eighty-four items and twenty points, six for each point that has items', () => {
-    expect(GRAMMAR_ITEMS).toHaveLength(84);
+  it('is one hundred and twenty items and twenty points, six for each point that has items', () => {
+    expect(GRAMMAR_ITEMS).toHaveLength(120);
     expect(GRAMMAR_POINTS).toHaveLength(20);
+    expect(POINTS_WITH_ITEMS).toHaveLength(GRAMMAR_POINTS.length);
     for (const point of POINTS_WITH_ITEMS) {
       const ofPoint = GRAMMAR_ITEMS.filter((item) => item.point === point);
       expect(ofPoint).toHaveLength(6);
     }
   });
 
-  it('is forty-eight A2 items and thirty-six B1 items', () => {
+  it('is sixty A2 items and sixty B1 items', () => {
     const a2 = GRAMMAR_ITEMS.filter((item) => item.level === 'a2');
     const b1 = GRAMMAR_ITEMS.filter((item) => item.level === 'b1');
 
-    expect(a2).toHaveLength(48);
-    expect(b1).toHaveLength(36);
+    expect(a2).toHaveLength(60);
+    expect(b1).toHaveLength(60);
     expect(a2.every((item) => ruleFor(item.point).level === 'a2')).toBe(true);
     expect(b1.every((item) => ruleFor(item.point).level === 'b1')).toBe(true);
   });
@@ -308,13 +306,16 @@ describe('the grammar bank, proved', () => {
 });
 
 describe('a grammar round', () => {
-  it('is six questions at one level, with no point twice', () => {
+  it('is ten questions at one level, with no point twice', () => {
     for (const level of ['a2', 'b1']) {
+      // Ten points a level and ten questions a round: the deal spends every
+      // point of the level, so the point count is part of the assertion.
+      expect(pointsAt(level)).toBe(10);
       const round = pickRound({ level, random: seeded(5) });
-      expect(round).toHaveLength(dealt(level));
+      expect(round).toHaveLength(ROUND_QUESTIONS);
       expect(round.every((item) => item.level === level)).toBe(true);
       const points = round.map((item) => item.point);
-      expect(new Set(points).size).toBe(dealt(level));
+      expect(new Set(points).size).toBe(ROUND_QUESTIONS);
     }
   });
 
@@ -335,7 +336,7 @@ describe('a grammar round', () => {
       random: seeded(4),
     });
 
-    expect(second).toHaveLength(dealt('b1'));
+    expect(second).toHaveLength(ROUND_QUESTIONS);
     for (const item of second) {
       expect(played).not.toContain(item.id);
     }
@@ -349,7 +350,7 @@ describe('a grammar round', () => {
       random: () => 0,
     });
 
-    expect(round).toHaveLength(dealt('a2'));
+    expect(round).toHaveLength(ROUND_QUESTIONS);
     for (const item of round) {
       expect(played).not.toContain(item.id);
     }
@@ -363,12 +364,43 @@ describe('a grammar round', () => {
     expect(round).toHaveLength(1);
   });
 
+  it('deals ten questions from ten points at either level, with a single-point fixture', () => {
+    // Ten points and one item each per level, so the pool can supply exactly
+    // what `ROUND_QUESTIONS` asks for and not one question more: a deal that
+    // reached for an eleventh would come back short, and the length below
+    // would catch it. Nothing in this fixture reaches the screen, so only the
+    // fields the deal reads are filled in.
+    const synthetic = ['a2', 'b1'].flatMap((level) => {
+      const points =
+        level === 'a2' ? GRAMMAR_POINTS.slice(0, 10) : GRAMMAR_POINTS.slice(10);
+      return points.map((point) => ({
+        id: `${level}-${point}`,
+        point,
+        level,
+        prompt: 'She __ here.',
+        options: ['is', 'are', 'be'],
+        answer: 0,
+        rule: point,
+        explanation: '`is` fits `she`.',
+        whyWrong: ['', '`are` does not agree with `she`.', '`be` has no -s.'],
+      }));
+    });
+
+    for (const level of ['a2', 'b1']) {
+      const round = pickRound({ items: synthetic, level, random: seeded(1) });
+      expect(round).toHaveLength(ROUND_QUESTIONS);
+      expect(new Set(round.map((item) => item.point)).size).toBe(
+        ROUND_QUESTIONS,
+      );
+    }
+  });
+
   it('clamps a count that cannot be dealt, and a source that answers one', () => {
     expect(pickRound({ level: 'b1', count: 0 })).toEqual([]);
-    expect(pickRound({ level: 'b1', count: 99 })).toHaveLength(dealt('b1'));
+    expect(pickRound({ level: 'b1', count: 99 })).toHaveLength(ROUND_QUESTIONS);
     expect(pickRound({ level: 'a2', count: Number.NaN })).toEqual([]);
     expect(pickRound({ level: 'a2', random: () => 1 })).toHaveLength(
-      dealt('a2'),
+      ROUND_QUESTIONS,
     );
   });
 });
@@ -392,7 +424,7 @@ describe('judging an answer and counting the misses', () => {
     expect(missCount(['wrong', 'right', 'wrong', 'ignored'])).toBe(2);
   });
 
-  it('counts a whole round: six keys is no miss, six others is six', () => {
+  it('counts a whole round: ten keys is no miss, ten others is ten', () => {
     const round = pickRound({ level: 'a2', random: seeded(9) });
     const allRight = round.map((item) => judge(item, item.answer));
     const allWrong = round.map((item) => {

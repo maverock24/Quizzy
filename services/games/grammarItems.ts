@@ -1,6 +1,6 @@
 /**
- * The grammar item bank: eighty-four items, six for each of the fourteen
- * points, forty-eight at A2 and thirty-six at B1.
+ * The grammar item bank: one hundred and twenty items, six for each of the
+ * twenty points, sixty at A2 and sixty at B1.
  *
  * Every item was written by filling in its point's declared test, never by
  * writing a sentence and then deciding which option was right. Three rules did
@@ -18,7 +18,7 @@
  *   `would`, an auxiliary, a noun instead of a clause.
  *
  * The `answer` index is spread deliberately: each of the three positions holds
- * twenty-eight of the eighty-four keys, and every point holds two of each, so
+ * forty of the hundred and twenty keys, and every point holds two of each, so
  * position can never be the thing a child learns. `whyWrong` is the audit
  * trail: every non-key option carries the clause of the rule it breaks, and the
  * key's own slot is empty because the key is not wrong.
@@ -51,11 +51,11 @@
 import type { GrammarItem } from './grammarRules';
 
 /**
- * Eighty-four items in working order: the eight A2 points first, one point at a
- * time, then the six B1 points. `rule` is the point's key in `GRAMMAR_RULES`,
- * which is where the rule sentence, the two references and the declared test
- * live; `point` is the same value, kept on the record so a screen never has to
- * look anything up to know what it is showing.
+ * One hundred and twenty items in working order: the ten A2 points first, one
+ * point at a time, then the ten B1 points. `rule` is the point's key in
+ * `GRAMMAR_RULES`, which is where the rule sentence, the two references and the
+ * declared test live; `point` is the same value, kept on the record so a screen
+ * never has to look anything up to know what it is showing.
  */
 export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
   // Plural nouns, regular and irregular. Each prompt names one thing after
@@ -1359,6 +1359,570 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     whyWrong: [
       '`although` needs a clause with a verb.',
       '`because` needs a clause with a verb.',
+      '',
+    ],
+  },
+
+  // When something was going on at a past moment: `was` or `were` plus the -ing
+  // word, agreeing with the subject right before the gap, in a sentence that
+  // carries a finished time.
+  {
+    id: 'pastContinuous-01',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: "At eight o'clock last night the children __ their homework.",
+    options: ['were doing', 'was doing', 'are doing'],
+    answer: 0,
+    rule: 'pastContinuous',
+    explanation:
+      '`were` agrees with `the children`, and `last night` sets the past.',
+    whyWrong: [
+      '',
+      '`was` does not agree with `the children`; more than one takes `were`.',
+      '`are doing` is about now, but `last night` is finished.',
+    ],
+  },
+  {
+    id: 'pastContinuous-02',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: 'Last Saturday my aunt __ a cake in the kitchen.',
+    options: ['is making', 'was making', 'were making'],
+    answer: 1,
+    rule: 'pastContinuous',
+    explanation: '`my aunt` is one person, so `was making` is the form here.',
+    whyWrong: [
+      '`is making` is about now, but `last Saturday` is finished.',
+      '',
+      '`my aunt` is one person, so `were` does not agree.',
+    ],
+  },
+  {
+    id: 'pastContinuous-03',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: "At ten o'clock last night we __ ready for the school trip.",
+    options: ['was getting', 'is getting', 'were getting'],
+    answer: 2,
+    rule: 'pastContinuous',
+    explanation: '`we` takes `were`, and `last night` says it happened then.',
+    whyWrong: [
+      '`we` is not one person, so `was` does not agree.',
+      '`is getting` is about now, and `last night` is finished.',
+      '',
+    ],
+  },
+  {
+    id: 'pastContinuous-04',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: 'This morning two men __ the windows of our school.',
+    options: ['were washing', 'was washing', 'are washing'],
+    answer: 0,
+    rule: 'pastContinuous',
+    explanation: '`two men` is more than one, so `were` is the word here.',
+    whyWrong: [
+      '',
+      '`two men` is more than one, so `was` does not agree.',
+      '`are washing` is about now, but `this morning` is finished.',
+    ],
+  },
+  {
+    id: 'pastContinuous-05',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: 'Yesterday afternoon the children __ their books in the garden.',
+    options: ['was reading', 'were reading', 'is reading'],
+    answer: 1,
+    rule: 'pastContinuous',
+    explanation: '`the children` needs `were`, and the time is in the past.',
+    whyWrong: [
+      '`the children` is more than one, so `was` does not agree.',
+      '',
+      '`is reading` happens now, not `yesterday afternoon`.',
+    ],
+  },
+  {
+    id: 'pastContinuous-06',
+    point: 'pastContinuous',
+    level: 'a2',
+    prompt: "At nine o'clock last night my father __ the dishes after dinner.",
+    options: ['were washing', 'are washing', 'was washing'],
+    answer: 2,
+    rule: 'pastContinuous',
+    explanation: '`my father` is one person, so `was` fits the gap.',
+    whyWrong: [
+      '`my father` is one person, so `were` does not agree.',
+      '`are washing` happens now, but `last night` is finished.',
+      '',
+    ],
+  },
+
+  // The word before the gap decides the pattern: `want` and its table take `to`
+  // and the plain word, `enjoy` and its table take the -ing word, and neither
+  // pattern survives after the other's cue.
+  {
+    id: 'verbPatterns-01',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'They want __ a new bike for the summer.',
+    options: ['to buy', 'buying', 'buy'],
+    answer: 0,
+    rule: 'verbPatterns',
+    explanation: '`want` takes `to` and the plain word: `to buy`.',
+    whyWrong: [
+      '',
+      '`buying` follows `enjoy`, not `want`.',
+      '`buy` cannot stand after `want` without `to`.',
+    ],
+  },
+  {
+    id: 'verbPatterns-02',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'My friends enjoy __ football in the park.',
+    options: ['to play', 'playing', 'play'],
+    answer: 1,
+    rule: 'verbPatterns',
+    explanation: '`enjoy` takes the -ing word, so `playing` fits.',
+    whyWrong: [
+      '`enjoy` never takes `to` and a plain word.',
+      '',
+      '`play` alone cannot follow `enjoy`.',
+    ],
+  },
+  {
+    id: 'verbPatterns-03',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'We hope __ my grandma next weekend.',
+    options: ['visiting', 'visit', 'to visit'],
+    answer: 2,
+    rule: 'verbPatterns',
+    explanation: '`hope` takes `to` before the plain word: `to visit`.',
+    whyWrong: [
+      '`hope` takes `to` and the plain word, not the -ing word.',
+      '`visit` needs `to` before it after `hope`.',
+      '',
+    ],
+  },
+  {
+    id: 'verbPatterns-04',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'The children need __ their homework before dinner.',
+    options: ['to finish', 'finishing', 'finish'],
+    answer: 0,
+    rule: 'verbPatterns',
+    explanation: '`need` takes `to` and the plain word: `to finish`.',
+    whyWrong: [
+      '',
+      '`finishing` follows `enjoy`, not `need`.',
+      '`finish` cannot stand after `need` without `to`.',
+    ],
+  },
+  {
+    id: 'verbPatterns-05',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'I avoid __ sweets before bedtime.',
+    options: ['to eat', 'eating', 'eat'],
+    answer: 1,
+    rule: 'verbPatterns',
+    explanation: '`avoid` takes the -ing word: `eating`, not `eat`.',
+    whyWrong: [
+      '`avoid` never takes `to` and a plain word.',
+      '',
+      '`eat` alone cannot follow `avoid`.',
+    ],
+  },
+  {
+    id: 'verbPatterns-06',
+    point: 'verbPatterns',
+    level: 'a2',
+    prompt: 'You should practise __ the piano every day.',
+    options: ['to play', 'play', 'playing'],
+    answer: 2,
+    rule: 'verbPatterns',
+    explanation: '`practise` takes the -ing word, so `playing` fits here.',
+    whyWrong: [
+      '`practise` takes the -ing word, not `to` and a plain word.',
+      '`play` alone cannot follow `practise`.',
+      '',
+    ],
+  },
+
+  // A short question at the end: the helper comes back, turns around, and a
+  // positive first part takes a negative tag.
+  {
+    id: 'questionTags-01',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'She plays the piano, __?',
+    options: ["doesn't she", "isn't she", 'does she'],
+    answer: 0,
+    rule: 'questionTags',
+    explanation: "A positive sentence with no helper word takes `doesn't she`.",
+    whyWrong: [
+      '',
+      "`isn't she` needs an `is` in the first part, and there is none.",
+      '`does she` repeats the positive, and a positive needs a negative tag.',
+    ],
+  },
+  {
+    id: 'questionTags-02',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'The children like ice cream, __?',
+    options: ['do they', "don't they", "aren't they"],
+    answer: 1,
+    rule: 'questionTags',
+    explanation: '`the children` takes `they`, and the sentence is positive.',
+    whyWrong: [
+      '`do they` repeats the positive; the tag must be negative.',
+      '',
+      "`aren't they` needs an `are` in the first part.",
+    ],
+  },
+  {
+    id: 'questionTags-03',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'She never eats breakfast, __?',
+    options: ["doesn't she", "isn't she", 'does she'],
+    answer: 2,
+    rule: 'questionTags',
+    explanation: 'The first part says `never`, so the tag stays positive.',
+    whyWrong: [
+      "The first part is already negative, so `doesn't she` cannot follow.",
+      "`isn't she` needs an `is` in the first part.",
+      '',
+    ],
+  },
+  {
+    id: 'questionTags-04',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'The baby is sleeping, __?',
+    options: ["isn't it", 'is it', "doesn't it"],
+    answer: 0,
+    rule: 'questionTags',
+    explanation: '`the baby` is `it`, and the helper is `is`.',
+    whyWrong: [
+      '',
+      '`is it` repeats the positive; the tag must be negative.',
+      "`doesn't it` needs a plain word in the first part, and `is` is there.",
+    ],
+  },
+  {
+    id: 'questionTags-05',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'Your brother went to the zoo, __?',
+    options: ['did he', "didn't he", "wasn't he"],
+    answer: 1,
+    rule: 'questionTags',
+    explanation: '`went` is the past, so the short question uses `did`.',
+    whyWrong: [
+      '`did he` repeats the positive, and the first part is positive.',
+      '',
+      "`wasn't he` needs a `was` in the first part.",
+    ],
+  },
+  {
+    id: 'questionTags-06',
+    point: 'questionTags',
+    level: 'b1',
+    prompt: 'Your sister can swim, __?',
+    options: ['can she', "isn't she", "can't she"],
+    answer: 2,
+    rule: 'questionTags',
+    explanation: "`can` comes back in the tag: `can't she`.",
+    whyWrong: [
+      '`can she` repeats the positive, and the first part is positive.',
+      "`isn't she` needs an `is` in the first part.",
+      '',
+    ],
+  },
+
+  // A question about the past: the question word, then `did`, then the person
+  // and the plain word, with a finished time in the sentence.
+  {
+    id: 'pastWhQuestion-01',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'Where __ she go last summer?',
+    options: ['did', 'does', 'do'],
+    answer: 0,
+    rule: 'pastWhQuestion',
+    explanation: '`last summer` is the past, so the question takes `did`.',
+    whyWrong: [
+      '',
+      '`does` is for the present, and `last summer` is past.',
+      '`do` is for the present, and `last summer` is past.',
+    ],
+  },
+  {
+    id: 'pastWhQuestion-02',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'Why __ he leave the party so early yesterday?',
+    options: ['does', 'did', 'do'],
+    answer: 1,
+    rule: 'pastWhQuestion',
+    explanation:
+      'A past question puts `did` before the person and the plain word.',
+    whyWrong: [
+      '`does` asks about now, and `yesterday` is past.',
+      '',
+      '`do` asks about now, and `yesterday` is past.',
+    ],
+  },
+  {
+    id: 'pastWhQuestion-03',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'When __ they arrive at the station this morning?',
+    options: ['does', 'do', 'did'],
+    answer: 2,
+    rule: 'pastWhQuestion',
+    explanation: '`this morning` is finished, so the question uses `did`.',
+    whyWrong: [
+      '`does` is present; `this morning` is finished.',
+      '`do` is present; `this morning` is finished.',
+      '',
+    ],
+  },
+  {
+    id: 'pastWhQuestion-04',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'What __ you eat for breakfast this morning?',
+    options: ['did', 'do', 'does'],
+    answer: 0,
+    rule: 'pastWhQuestion',
+    explanation: '`did` carries the past, so `eat` stays plain after it.',
+    whyWrong: [
+      '',
+      '`do` asks about the present, but breakfast is finished.',
+      '`does` cannot stand before `you` here.',
+    ],
+  },
+  {
+    id: 'pastWhQuestion-05',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'How __ they get home after the concert last night?',
+    options: ['do', 'did', 'does'],
+    answer: 1,
+    rule: 'pastWhQuestion',
+    explanation: '`last night` puts the question in the past: `did`.',
+    whyWrong: [
+      '`do` is present, and `last night` is past.',
+      '',
+      '`does` is present, and `last night` is past.',
+    ],
+  },
+  {
+    id: 'pastWhQuestion-06',
+    point: 'pastWhQuestion',
+    level: 'b1',
+    prompt: 'Which film __ you see at the cinema yesterday?',
+    options: ['do', 'does', 'did'],
+    answer: 2,
+    rule: 'pastWhQuestion',
+    explanation: 'The film was `yesterday`, so the question needs `did`.',
+    whyWrong: [
+      '`do` asks about the present, and the film was yesterday.',
+      '`does` cannot stand before `you` here.',
+      '',
+    ],
+  },
+
+  // Still going on: `has` or `have`, `been`, the -ing word, agreeing with the
+  // subject, in a sentence that says for how long.
+  {
+    id: 'perfectContinuous-01',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'She __ in the garden for two hours.',
+    options: ['has been working', 'have been working', 'has being working'],
+    answer: 0,
+    rule: 'perfectContinuous',
+    explanation:
+      '`she` takes `has`, and `for two hours` shows it is still going.',
+    whyWrong: [
+      '',
+      '`she` is one person, so `have` does not agree.',
+      '`being` never follows `has`; the form is `been`.',
+    ],
+  },
+  {
+    id: 'perfectContinuous-02',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'They __ football since breakfast.',
+    options: ['has been playing', 'have been playing', 'have been play'],
+    answer: 1,
+    rule: 'perfectContinuous',
+    explanation:
+      '`they` takes `have`, and `since breakfast` says when it started.',
+    whyWrong: [
+      '`they` takes `have`, not `has`.',
+      '',
+      '`play` needs the -ing ending after `been`.',
+    ],
+  },
+  {
+    id: 'perfectContinuous-03',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'I __ this book for three days.',
+    options: ['has been reading', 'have being reading', 'have been reading'],
+    answer: 2,
+    rule: 'perfectContinuous',
+    explanation: '`I` takes `have`, and `for three days` shows how long.',
+    whyWrong: [
+      '`I` takes `have`, not `has`.',
+      '`being` never follows `have`; the form is `been`.',
+      '',
+    ],
+  },
+  {
+    id: 'perfectContinuous-04',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'The baby __ with the bricks for an hour.',
+    options: ['has been playing', 'have been playing', 'has been played'],
+    answer: 0,
+    rule: 'perfectContinuous',
+    explanation: '`the baby` is one person, so `has been` fits.',
+    whyWrong: [
+      '',
+      '`the baby` is one person, so `have` does not agree.',
+      '`played` is not the -ing word `playing`.',
+    ],
+  },
+  {
+    id: 'perfectContinuous-05',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'We __ in this house since 2015.',
+    options: ['has been living', 'have been living', 'have been lived'],
+    answer: 1,
+    rule: 'perfectContinuous',
+    explanation: '`we` takes `have`, and `since 2015` says when it started.',
+    whyWrong: [
+      '`we` takes `have`, not `has`.',
+      '',
+      '`lived` is not the -ing word `living`.',
+    ],
+  },
+  {
+    id: 'perfectContinuous-06',
+    point: 'perfectContinuous',
+    level: 'b1',
+    prompt: 'You __ that song since Monday.',
+    options: ['has been singing', 'have been sing', 'have been singing'],
+    answer: 2,
+    rule: 'perfectContinuous',
+    explanation: '`you` takes `have`, and `since Monday` says when it started.',
+    whyWrong: [
+      '`you` takes `have`, not `has`.',
+      '`sing` needs the -ing ending after `been`.',
+      '',
+    ],
+  },
+
+  // After a modal, the past is `have` and the third form. `should call` is
+  // grammatical in other frames, so it is never one of the options here.
+  {
+    id: 'modalPerfect-01',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'I __ you, but my phone was dead.',
+    options: ['should have told', 'should has told', 'should have tell'],
+    answer: 0,
+    rule: 'modalPerfect',
+    explanation: '`should have` and `told` look back at what did not happen.',
+    whyWrong: [
+      '',
+      '`have` never becomes `has` after `should`.',
+      '`tell` is the plain word; the third form is `told`.',
+    ],
+  },
+  {
+    id: 'modalPerfect-02',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'You __ me about the test yesterday.',
+    options: ['should have tell', 'should have told', 'should has told'],
+    answer: 1,
+    rule: 'modalPerfect',
+    explanation: '`should have` comes before the third form `told`.',
+    whyWrong: [
+      '`tell` is the plain word; the third form is `told`.',
+      '',
+      '`have` never becomes `has` after `should`.',
+    ],
+  },
+  {
+    id: 'modalPerfect-03',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'She __ her keys, because the door was open.',
+    options: ['could has lost', 'could have lose', 'could have lost'],
+    answer: 2,
+    rule: 'modalPerfect',
+    explanation: '`could have` comes before the third form `lost`.',
+    whyWrong: [
+      '`have` never becomes `has` after `could`.',
+      '`lose` is the plain word; the third form is `lost`.',
+      '',
+    ],
+  },
+  {
+    id: 'modalPerfect-04',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'I __ my breakfast, but I was late for school.',
+    options: ['should have eaten', 'should has eaten', 'should have eat'],
+    answer: 0,
+    rule: 'modalPerfect',
+    explanation: '`should have` plus `eaten` looks back at a missed meal.',
+    whyWrong: [
+      '',
+      '`have` never becomes `has` after `should`.',
+      '`eat` is the plain word; the third form is `eaten`.',
+    ],
+  },
+  {
+    id: 'modalPerfect-05',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'She __ the answer, but nobody told her.',
+    options: ['might has known', 'might have known', 'might have know'],
+    answer: 1,
+    rule: 'modalPerfect',
+    explanation: '`might have` plus `known` looks back at what was possible.',
+    whyWrong: [
+      '`have` never becomes `has` after `might`.',
+      '',
+      '`know` is the plain word; the third form is `known`.',
+    ],
+  },
+  {
+    id: 'modalPerfect-06',
+    point: 'modalPerfect',
+    level: 'b1',
+    prompt: 'They __ the window with a ball yesterday.',
+    options: ['must has broken', 'must have broke', 'must have broken'],
+    answer: 2,
+    rule: 'modalPerfect',
+    explanation: '`must have` plus `broken` says what we are sure happened.',
+    whyWrong: [
+      '`have` never becomes `has` after `must`.',
+      '`broke` is the past; the third form is `broken`.',
       '',
     ],
   },
