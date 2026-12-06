@@ -217,15 +217,16 @@ export function tileSideFor(fit: GridFit): number {
  * Side of a square board: the content width, or the height left after `chrome`,
  * whichever is smaller.
  *
- * The two height arguments default to `Infinity` and 0, which is the width-only
- * answer this used to give: the dame board is still sized from the width alone,
- * a 510 px board on a 720 px window, and until it declares its own chrome the
- * fallback keeps it at the size it draws today rather than at a guessed one.
+ * `windowHeight` and `chrome` are required, not defaulted: a board sized from
+ * the width alone is a 510 px board on a 720 px window, where the dame screen
+ * spends 181 px on its back row, its rules, its HUD and its hint, and the board
+ * and the 70 px tab bar ran 42 px into each other. Every screen that draws a
+ * board declares what it spends.
  */
 export function boardSideFor(
   windowWidth: number,
-  windowHeight: number = Number.POSITIVE_INFINITY,
-  chrome = 0,
+  windowHeight: number,
+  chrome: number,
 ): number {
   const byWidth = contentWidth(windowWidth);
   const byHeight = contentHeight(windowHeight) - chrome;

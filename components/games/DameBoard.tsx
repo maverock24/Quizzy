@@ -108,6 +108,11 @@ type DameBoardProps = {
   /** The legal moves of that piece, which are the marks to draw. */
   destinations: readonly Move[];
   labels: DameBoardLabels;
+  /**
+   * The vertical space the screen around this board spends on everything that
+   * is not the board.
+   */
+  chrome: number;
   onPiecePress: (pieceId: number) => void;
   onDestinationPress: (move: Move) => void;
 };
@@ -171,11 +176,12 @@ export function DameBoard({
   selected,
   destinations,
   labels,
+  chrome,
   onPiecePress,
   onDestinationPress,
 }: DameBoardProps) {
-  const { width } = useWindowDimensions();
-  const side = boardSideFor(width);
+  const { width, height } = useWindowDimensions();
+  const side = boardSideFor(width, height, chrome);
   const cell = side / BOARD_SIZE;
   const inset = (cell * (1 - SQUARE_FILL)) / 2;
   const inner = cell * SQUARE_FILL;

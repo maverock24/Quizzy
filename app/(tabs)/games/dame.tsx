@@ -10,6 +10,7 @@ import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
+  BACK_ROW_HEIGHT,
   BEST_TEXT,
   CONTROL_BORDER,
   OVERLAY_PANEL,
@@ -43,6 +44,25 @@ const BOT: PlayerId = 1;
 
 /** One turn of the child's, kept so Undo can put the position back. */
 type Snapshot = { state: DameState; moves: number };
+
+/** The rules line at its worst: two 18 px lines and the 16 px under them. */
+const RULES_HEIGHT = 18 * 2 + 16;
+/** The HUD row: the 39 px Undo button and the 14 px under it. */
+const HUD_ROW_HEIGHT = 39 + SPACING.hud;
+/** The hint line: its 20 px, held whether or not it says anything, and the gap. */
+const HINT_HEIGHT = 20 + SPACING.section;
+
+/**
+ * What the board does not get: the shell's back row, then this screen's own
+ * three lines above it.
+ *
+ * Sized from the width alone the board was 510 px at 1280 x 720, where the
+ * screen was 42 px over with a 510 px board: the board and the tab bar ran into
+ * each other. The screen declares this and `DameBoard` fits the board to what
+ * is left.
+ */
+const DAME_CHROME =
+  BACK_ROW_HEIGHT + RULES_HEIGHT + HUD_ROW_HEIGHT + HINT_HEIGHT;
 
 /**
  * Deutsche Dame against the bot: pick a piece up, see where it can go, take
@@ -280,6 +300,7 @@ export default function DameScreen() {
           selected={picked === undefined ? null : picked.id}
           destinations={destinations}
           labels={labels}
+          chrome={DAME_CHROME}
           onPiecePress={handlePiece}
           onDestinationPress={handleDestination}
         />
