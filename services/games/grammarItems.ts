@@ -33,12 +33,15 @@
  *
  * Where the bank's own proof stops is the answer key: the declared tests are
  * string level, and no test in this file can judge whether a sentence is natural
- * or whether a second option is defensible. That pass has now run and its record
- * is in `.scratch/english-harder/review.md`, as an appendix: all eighty-four
- * items on a sheet with neutral ids, no `answer` field and rotated options, and
- * 84 of 84 keys named the same way the bank has them. It was run by an agent
- * that had already read this file, so it is a re-derivation rather than the
- * blind second reader the research asks for, and the appendix says so.
+ * or whether a second option is defensible. That pass has now run over the whole
+ * bank, in two halves with two records: the first eighty-four items are in
+ * `.scratch/english-harder/review.md`, as an appendix, a sheet with neutral ids,
+ * no `answer` field and rotated options, and 84 of 84 keys named the same way the
+ * bank has them; the thirty-six items added since are in
+ * `.scratch/grammar-grow-localize/review.md` section 2, the same sheet shape, and
+ * 36 of 36 keys named the same way. Both were run by an agent that had already
+ * read this file, so each is a re-derivation rather than the blind second reader
+ * the research asks for, and both records say so.
  *
  * Child-facing text does not name a grammar term. An explanation says what the
  * sentence shows ("more than one `woman` is `women`") rather than what the rule
@@ -1453,13 +1456,13 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     point: 'questionTags',
     level: 'b1',
     prompt: 'She plays the piano, __?',
-    options: ["doesn't she", "isn't she", 'does she'],
+    options: ["doesn't she", "isn't she", "doesn't he"],
     answer: 0,
     rule: 'questionTags',
     whyWrong: [
       '',
       "`isn't she` needs an `is` in the first part, and there is none.",
-      '`does she` repeats the positive, and a positive needs a negative tag.',
+      "`doesn't he` is about a man, and the first part is about `she`.",
     ],
   },
   {
@@ -1467,11 +1470,11 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     point: 'questionTags',
     level: 'b1',
     prompt: 'The children like ice cream, __?',
-    options: ['do they', "don't they", "aren't they"],
+    options: ["don't she", "don't they", "aren't they"],
     answer: 1,
     rule: 'questionTags',
     whyWrong: [
-      '`do they` repeats the positive; the tag must be negative.',
+      "`don't she` is about one female person; the first part is about `children`.",
       '',
       "`aren't they` needs an `are` in the first part.",
     ],
@@ -1495,12 +1498,12 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     point: 'questionTags',
     level: 'b1',
     prompt: 'The baby is sleeping, __?',
-    options: ["isn't it", 'is it', "doesn't it"],
+    options: ["isn't it", "isn't they", "doesn't it"],
     answer: 0,
     rule: 'questionTags',
     whyWrong: [
       '',
-      '`is it` repeats the positive; the tag must be negative.',
+      "`isn't they` is for more than one, and `the baby` is one `it`.",
       "`doesn't it` needs a plain word in the first part, and `is` is there.",
     ],
   },
@@ -1509,11 +1512,11 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     point: 'questionTags',
     level: 'b1',
     prompt: 'Your brother went to the zoo, __?',
-    options: ['did he', "didn't he", "wasn't he"],
+    options: ["didn't she", "didn't he", "wasn't he"],
     answer: 1,
     rule: 'questionTags',
     whyWrong: [
-      '`did he` repeats the positive, and the first part is positive.',
+      "`didn't she` is about a female, and `your brother` is a `he`.",
       '',
       "`wasn't he` needs a `was` in the first part.",
     ],
@@ -1523,11 +1526,11 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     point: 'questionTags',
     level: 'b1',
     prompt: 'Your sister can swim, __?',
-    options: ['can she', "isn't she", "can't she"],
+    options: ["can't he", "isn't she", "can't she"],
     answer: 2,
     rule: 'questionTags',
     whyWrong: [
-      '`can she` repeats the positive, and the first part is positive.',
+      "`can't he` is about a man, and `your sister` is a `she`.",
       "`isn't she` needs an `is` in the first part.",
       '',
     ],
@@ -1567,13 +1570,13 @@ export const GRAMMAR_ITEMS: readonly GrammarItem[] = [
     id: 'pastWhQuestion-03',
     point: 'pastWhQuestion',
     level: 'b1',
-    prompt: 'When __ they arrive at the station this morning?',
+    prompt: 'When __ they arrive at the station last Monday?',
     options: ['does', 'do', 'did'],
     answer: 2,
     rule: 'pastWhQuestion',
     whyWrong: [
-      '`does` is present; `this morning` is finished.',
-      '`do` is present; `this morning` is finished.',
+      '`does` is present; `last Monday` is over.',
+      '`do` is present; `last Monday` is over.',
       '',
     ],
   },
