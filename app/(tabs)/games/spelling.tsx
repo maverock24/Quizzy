@@ -358,8 +358,16 @@ export default function SpellingScreen() {
    * to 801, under a tab bar that starts at 775. The picture is sized from the
    * budget now rather than from the width, so it gives that room back by
    * shrinking instead of by pushing the control off the screen.
+   *
+   * It keeps the width as a ceiling as well. A tall window, 1024 x 1366 say,
+   * leaves 992 px of room and would hand the picture 664 of them inside a 510 px
+   * column: a picture wider than the page scrolls the page sideways, which is
+   * the one thing the guardrail will not forgive.
    */
-  const photoSide = Math.max(room - gridHeight, 1);
+  const photoSide = Math.max(
+    Math.min(room - gridHeight, contentWidth(width)),
+    1,
+  );
 
   const clearStudyTimer = useCallback(() => {
     if (studyTimer.current !== null) {
