@@ -40148,7 +40148,7 @@
           }
         ],
         "answer": "It applied from 26 May 2022, when Directive 98/79/EC was repealed with exceptions and a transition regime.",
-        "explanation": "Article 113(2) sets the date of application at 26 May 2022, while Article 113(1) puts entry into force at 20 days after publication, which is why 2017 appears in the calendar but is not the application date. Article 112 repeals Directive 98/79/EC with effect from 26 May 2022, yet keeps listed articles of it alive and, in its second paragraph, continues to apply it to the devices in Article 110(3) and (4) until 27 May 2025. Those exceptions are the transition regime, so the repeal on that date was never unconditional. The 27 May 2025 date is the end of the Directive's run-out for certain legacy devices, not the start of the Regulation."
+        "explanation": "Article 113(2) sets the date of application at 26 May 2022, while Article 113(1) puts entry into force at 20 days after publication, which is why 2017 appears in the calendar but is not the application date. Article 112 repeals Directive 98/79/EC with effect from 26 May 2022, yet keeps listed articles of it alive for vigilance, performance studies and registration, so the repeal on that date was never unconditional. The Directive also continues to apply to the legacy devices in Article 110(3) to (4) to the extent necessary for those paragraphs, with no end date of its own, because the run-out now sits in Article 110 as amended by Regulation (EU) 2024/1860 and runs to 31 December 2027, 2028 and 2029 by risk class."
       },
       {
         "question": "For a class C device, when may the manufacturer draw up the EU declaration of conformity and affix the CE marking?",
@@ -40474,7 +40474,7 @@
         "explanation": "Annex VIII 2.3(a) makes class C of devices for detecting the presence of, or exposure to, a sexually transmitted agent, and 2.3(l) and (m) do the same for screening for congenital disorders in the embryo or foetus and in newborn babies where failure to detect and treat could lead to life-threatening situations or severe disabilities. Donation screening and infectious load monitoring are the Rule 1 purposes and are class D, and ABO grouping is class D under the Rule 2 exception while HLA typing stays in class C. The cholesterol self-test and the urine bacteria test are the Rule 4(a) exceptions, which drop to class B."
       },
       {
-        "question": "Rules 3(c), 3(e), 3(g), 3(j) and 3(k) all reach class C only once a further condition is satisfied. What is that condition?",
+        "question": "Rules 3(e), 3(g) and 3(j) each reach class C only once the same further condition is satisfied. What is that condition?",
         "answers": [
           {
             "answer": "An erroneous result could lead to a life-threatening patient management decision for the patient or the offspring"
@@ -40490,7 +40490,7 @@
           }
         ],
         "answer": "An erroneous result could lead to a life-threatening patient management decision for the patient or the offspring",
-        "explanation": "Annex VIII 2.3(c), (e), (g), (j) and (k) each add the same qualifier: there must be a risk that an erroneous result would lead to a patient management decision resulting in a life-threatening situation for the patient or the patient's offspring, with 3(c) putting it as death or severe disability to the individual, foetus or embryo being tested or to the individual's offspring. Where that risk is absent the indent does not bite and the device drops back to Rule 6, class B. The MDCG 2020-16 guidance works the point through a blood gas analyser, class C under Rule 3(j) where an erroneous measured parameter would drive a life-threatening decision and class B under Rule 6 where it would not. Companion diagnostics need no such qualifier because 3(f) states none, and implementing rule 1.10 applies every classification rule to first-line, confirmatory and supplemental assays alike."
+        "explanation": "Annex VIII 2.3(e), (g) and (j) each add the same qualifier: there must be a risk that an erroneous result would lead to a patient management decision resulting in a life-threatening situation for the patient or the patient's offspring. Where that risk is absent the indent does not bite and the device drops back to Rule 6, class B. Two neighbouring indents are easy to lump in and should not be: 3(c) turns on a risk that an erroneous result would cause death or severe disability to the individual, foetus or embryo being tested, and 3(k) covers management of patients suffering from a life-threatening disease with no qualifier at all. The MDCG 2020-16 guidance works the point through a blood gas analyser, class C under Rule 3(j) where an erroneous measured parameter would drive a life-threatening decision and class B under Rule 6 where it would not. Companion diagnostics need no such qualifier because 3(f) states none, and implementing rule 1.10 applies every classification rule to first-line, confirmatory and supplemental assays alike."
       },
       {
         "question": "Annex VIII Rule 3 covers cancer screening, diagnosis and staging, and human genetic testing. What class do those two indents give?",
@@ -40509,7 +40509,7 @@
           }
         ],
         "answer": "Class C, with no further condition attached to the indent",
-        "explanation": "Annex VIII 2.3(h) covers devices to be used in screening, diagnosis or staging of cancer, and 2.3(i) covers human genetic testing, and neither indent carries a qualifier, so class C follows from the intended purpose alone. The severity of the cancer and the pathogenicity of the variant are not triggers the text uses. That is the contrast with 3(c), (e), (g), (j) and (k), which reach class C only once the risk of a life-threatening management decision is present. Class D remains with Rule 1 and Rule 2, whose subjects are donation screening, high propagation risk, infectious load and the five named blood group systems."
+        "explanation": "Annex VIII 2.3(h) covers devices to be used in screening, diagnosis or staging of cancer, and 2.3(i) covers human genetic testing, and neither indent carries a qualifier, so class C follows from the intended purpose alone. The severity of the cancer and the pathogenicity of the variant are not triggers the text uses. That is the contrast with 3(e), (g) and (j), which reach class C only once the risk of a life-threatening management decision is present, and with 3(c), which asks for a risk of death or severe disability. Class D remains with Rule 1 and Rule 2, whose subjects are donation screening, high propagation risk, infectious load and the five named blood group systems."
       },
       {
         "question": "How does Annex VIII class a companion diagnostic, the software that controls the analyser it drives, and the calibrators supplied for that analyser?",
@@ -40547,7 +40547,7 @@
           }
         ],
         "answer": "Scientific validity, analytical performance and, where applicable, clinical performance",
-        "explanation": "Article 56(3) lists the elements as scientific validity, analytical performance and clinical performance, and says the data and conclusions drawn from them constitute the clinical evidence for the device. Article 2(44) defines performance evaluation in those same three terms, while Article 2(38), 2(40) and 2(41) define the elements themselves, and Article 56(1) treats clinical performance as applicable only where the intended purpose calls for it. The tempting wrong answer is the analytical, stability and software trio, which is the structure of Annex II section 6 rather than the content of the performance evaluation."
+        "explanation": "Article 56(3) lists the elements as scientific validity, analytical performance and clinical performance, and says the data and conclusions drawn from them constitute the clinical evidence for the device. Article 2(44) defines performance evaluation in those same three terms, while Article 2(38), 2(40) and 2(41) define the elements themselves, and Articles 2(39) and 2(44) both put clinical performance in as applicable only where the intended purpose calls for it, which is why the third element carries that qualifier. The tempting wrong answer is the analytical, stability and software trio, which is the structure of Annex II section 6 rather than the content of the performance evaluation."
       },
       {
         "question": "A performance evaluation plan describes its statistical methods but names neither the analyte nor the target patient groups. What does Annex XIII Part A 1.1 say about that?",
@@ -41193,7 +41193,7 @@
           }
         ],
         "answer": "15 days, 10 days for death or unanticipated serious deterioration, 2 days for a serious public health threat.",
-        "explanation": "Article 82(3) requires a report immediately after the manufacturer has established a causal relationship or that one is reasonably possible, and not later than 15 days after it becomes aware of the incident. Article 82(4) overrides that timeline for a serious public health threat, where the report is due immediately and not later than 2 days after the manufacturer becomes aware of the threat, and Article 82(5) overrides it for death or an unanticipated serious deterioration in a person's state of health, where the cap is 10 days after the date on which the manufacturer becomes aware of the incident. Paragraphs 4 and 5 open with notwithstanding paragraph 3, so they shorten the general deadline rather than extend it. A 30-day deadline comes from the directive that this regulation replaced, and it no longer applies."
+        "explanation": "Article 82(3) requires a report immediately after the manufacturer has established a causal relationship or that one is reasonably possible, and not later than 15 days after it becomes aware of the incident. Article 82(4) overrides that timeline for a serious public health threat, where the report is due immediately and not later than 2 days after the manufacturer becomes aware of the threat, and Article 82(5) overrides it for death or an unanticipated serious deterioration in a person's state of health, where the cap is 10 days after the date on which the manufacturer becomes aware of the incident. Paragraphs 4 and 5 open with notwithstanding paragraph 3, so they shorten the general deadline rather than extend it. No 30-day deadline exists in Article 82 at all, so the 30-day option is built by stretching the 15-day cap rather than by borrowing any rule."
       },
       {
         "question": "A quantitative assay reports a false negative at very low analyte concentrations. The instructions for use and the technical documentation state that failure mode and quantify its rate; a laboratory now reports exactly such a result. How is it handled?",
@@ -41364,7 +41364,7 @@
           }
         ],
         "answer": "Four modules became mandatory on 28 May 2026, while the vigilance and performance-study systems are not yet functional",
-        "explanation": "Article 113(3)(f) postponed the Eudamed obligations to six months after publication of the Article 34(3) notice, and Commission Decision (EU) 2025/2371, published on 27 November 2025, confirmed functionality for actor registration, UDI and device registration, notified bodies and certificates, and market surveillance. Those four became mandatory on 28 May 2026. The vigilance system and the performance-study system listed in Article 30(2), points (f) and (e), were not covered by the notice and are not yet functional, so serious incidents and field safety corrective actions still go to the competent authorities under Article 82(1). No mandatory date has been set for those two modules, so do not assume one."
+        "explanation": "Article 113(3)(f) postponed the Eudamed obligations to six months after publication of the Article 34(3) notice, and Commission Decision (EU) 2025/2371, published on 27 November 2025, confirmed functionality for actor registration, UDI and device registration, notified bodies and certificates, and market surveillance. Those four became mandatory on 28 May 2026. The vigilance system and the performance-study system listed in Article 30(2), points (f) and (e), were not covered by the notice and are not yet functional, and Articles 82 and 83 are themselves among the provisions whose application waits for that system, so until the notice the vigilance rules of the repealed Directive remain in force. No mandatory date has been set for those two modules, so do not assume one."
       },
       {
         "question": "A notified body suspends a class C certificate. What must it do with that information, and who can see it?",
@@ -41500,7 +41500,7 @@
         "explanation": "Article 41(1) places the review on the authority responsible for notified bodies, which as part of its ongoing monitoring must review an appropriate number of notified body assessments of technical documentation, in particular the performance evaluation documentation, and must do so both off-site and on-site. Article 41(2) requires the sample to be planned and representative of the types and risk of the devices certified, and Article 41(3) requires the review to check the procedures, documentation and conclusions using common specifications. The joint assessment team belongs to the designation procedure of Article 35, so it is not the ongoing reviewer, and the Article 50 notification of class D certificates alerts a competent authority but does not replace this sampling."
       },
       {
-        "question": "A notified body certificate issued under Directive 98/79/EC was still valid on 26 May 2022. How long does it remain valid?",
+        "question": "A notified body certificate issued under Directive 98/79/EC from 25 May 2017 was still valid on 26 May 2022. How long does it remain valid?",
         "answers": [
           {
             "answer": "Until 27 May 2024, the date the original transitional rules set"
@@ -41509,14 +41509,14 @@
             "answer": "Until 26 May 2025, the end of the class D transitional period"
           },
           {
-            "answer": "Until 31 December 2027, provided the conditions in Article 110(2) are met"
+            "answer": "Until 31 December 2027, even beyond the date printed on the certificate"
           },
           {
             "answer": "Until 31 December 2028, matching the deadline for class C devices"
           }
         ],
-        "answer": "Until 31 December 2027, provided the conditions in Article 110(2) are met",
-        "explanation": "Regulation (EU) 2024/1860 replaced the second subparagraph of Article 110(2), so a certificate issued under Directive 98/79/EC from 25 May 2017 that was still valid on 26 May 2022 and has not been withdrawn stays valid beyond the date printed on it until 31 December 2027. Where such a certificate expired before 9 July 2024, it is treated as valid until that date only if the manufacturer and a notified body signed a written agreement under Annex VII 4.3, or a competent authority granted a derogation under Article 54(1) or required the procedure under Article 92(1). The 27 May 2024 and 26 May 2025 dates were in the pre-amendment Article 110 and are superseded, and 31 December 2028 is a deadline for devices that hold no certificate at all, under Article 110(3b)."
+        "answer": "Until 31 December 2027, even beyond the date printed on the certificate",
+        "explanation": "Regulation (EU) 2024/1860 replaced the second subparagraph of Article 110(2), so a certificate issued under Directive 98/79/EC from 25 May 2017 that was still valid on 26 May 2022 and has not been withdrawn stays valid beyond the date printed on it until 31 December 2027. Where such a certificate expired before 9 July 2024, it is treated as valid until that date only if the manufacturer and a notified body signed a written agreement under Annex VII 4.3, or a competent authority granted a derogation under Article 54(1) or required the procedure under Article 92(1). An earlier version of Article 110 read 27 May 2024 and 26 May 2025, and Regulation (EU) 2022/112 then moved the run-out to 26 May 2028 before Regulation (EU) 2024/1860 replaced it with the 2027 to 2029 dates. The first subparagraph of Article 110(2) was left alone, so a certificate issued before 25 May 2017 keeps its own regime, and an Annex VI certificate among those becomes void at the latest on 27 May 2024. 31 December 2028 is the separate deadline for class C devices that hold no certificate at all, under Article 110(3b)."
       },
       {
         "question": "Article 110(3b) sets deadlines for a device that needed no notified body under Directive 98/79/EC but needs one under this Regulation. Which set is right?",
