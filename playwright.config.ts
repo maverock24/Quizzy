@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// The specs patch `Math.random` in the page (`e2e/games.spec.ts`,
+// `e2e/games-a11y.spec.ts`) because the games screens pass no seed to their
+// shufflers, so the page's `Math.random` is the only lever a spec has over the
+// deal. Seeding needs an app-side random source, which is a behaviour change
+// deferred to the session refactor; until that exists the patches stay.
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -25,7 +31,10 @@ export default defineConfig({
   webServer: {
     command: 'npx expo start --web',
     url: 'http://localhost:8081',
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a server. A developer's own `expo start` may be serving
+    // another checkout, and a spec that passes against it says nothing about
+    // this tree. Stop your own server first; `ss -ltnp | grep 8081` names it.
+    reuseExistingServer: false,
     timeout: 120 * 1000,
   },
 });

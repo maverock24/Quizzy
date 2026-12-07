@@ -1,7 +1,7 @@
 # Quizzy Development Roadmap
 
 ## Current State
-Quizzy is a feature-rich quiz platform with 67 quizzes, 350-term glossary, gamification, multiplayer, 5 learning modes, and cross-platform support. The roadmap below prioritizes impact vs. effort.
+Quizzy is a quiz platform with three quiz banks (73 English in `assets/quizzes_en.json`, 58 German in `assets/quizzes_de.json`, 15 Finnish in `assets/quizzes_fi.json`), a 350-term glossary (`assets/glossary.json`), gamification, multiplayer, 5 learning modes, and cross-platform support. The roadmap below prioritizes impact vs. effort.
 
 ---
 
@@ -28,7 +28,7 @@ Quizzy is a feature-rich quiz platform with 67 quizzes, 350-term glossary, gamif
 - [ ] Add `InteractionManager.runAfterInteractions` for heavy mount operations
 
 ### 1.4 UX Polish
-- [ ] Add haptic feedback on Android (currently iOS only via expo-haptics)
+- [x] Haptics on Android and iOS are shipped: `components/Question.tsx:481` returns early only on web, so Android already vibrated before this item was written; the games share the same wrapper at `hooks/useFeedback.ts:28`.
 - [ ] Add skeleton loading states for async operations (quiz load, multiplayer join)
 - [ ] Improve empty states (no quizzes found, no players online)
 - [ ] Add pull-to-refresh on quiz list
@@ -46,7 +46,7 @@ Quizzy is a feature-rich quiz platform with 67 quizzes, 350-term glossary, gamif
 - [ ] Quiz completion certificates (PDF export)
 
 ### 2.2 Spaced Repetition Overhaul
-- [ ] Replace current simple SRS with SM-2 algorithm (proven effectiveness)
+- [x] SM-2 spaced repetition is shipped: the file states the algorithm at `components/learning/SRSManager.ts:2` and `calculateNextReview` computes the interval at `:101`; the review screen is `components/learning/SRSDailyWarmup.tsx`, imported at `app/(tabs)/learn.tsx:20` and rendered at `:140`.
 - [ ] Add push notification reminders: "You have 5 cards due for review today"
 - [ ] SRS review streaks and statistics
 - [ ] Visual forgetting curve display per question
@@ -83,8 +83,8 @@ Quizzy is a feature-rich quiz platform with 67 quizzes, 350-term glossary, gamif
 
 ### 3.3 Live Features
 - [ ] Live trivia events (scheduled, host-led quiz sessions)
-- [ ] Real-time audience participation (join via code, like Kahoot)
-- [ ] Live scoreboard during events
+- [x] Join a live session by six-character room code: `services/roomCode.ts:9` generates the code, `app/multiplayer/[code].tsx` joins by it, and `app/multiplayer/index.tsx:412` joins in one tap from the room code a peer advertises over presence. A host-led scheduled event around that code is still unbuilt; see the bullet above.
+- [x] Live scoreboard during a session is shipped: `components/MultiplayerScoreboard.tsx`, rendered at `app/multiplayer/[code].tsx:588`. The host-led scheduled event it would sit inside is still unbuilt, as the bullet above says.
 
 ---
 
@@ -177,7 +177,7 @@ Quizzy is a feature-rich quiz platform with 67 quizzes, 350-term glossary, gamif
 
 1. Fix remaining bugs (TURN servers, scroll issues, dark mode)
 2. Lazy-load glossary.json
-3. SM-2 spaced repetition implementation
+3. Empty: SM-2 is already shipped (`components/learning/SRSManager.ts:101`). Take the next unbuilt item from the lists above when this sprint is replanned, and do not rebuild the scheduler.
 4. Pull-to-refresh on quiz list
 5. "Abandon quiz?" confirmation dialog
 6. AI quiz generation MVP (single endpoint, simple prompt)

@@ -9,6 +9,7 @@
     "web": "DARK_MODE=media expo start --web",
     "test": "jest --watchAll",
     "test:ci": "jest --ci",
+    "coverage": "jest --ci --coverage --collectCoverageFrom='services/**/*.{ts,tsx}' --collectCoverageFrom='components/learning/**/*.{ts,tsx}' --coverageDirectory=/tmp/quizzy-coverage --coverageReporters=text-summary",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm run test:ci",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
