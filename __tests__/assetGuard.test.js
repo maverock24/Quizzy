@@ -22,6 +22,10 @@
  * Not covered, on purpose: `constants/SoundAssets.ts`, which no module imports
  * (it is what keeps four mp3s referenced), and `public/sw.js`, which ships to
  * the browser and never loads under jest.
+ *
+ * `components/Music.tsx:14` resolves its track inside the effect that plays it,
+ * so requiring that module never reads the file. Its case requires the mp3 as
+ * well, which is what makes an unreadable track fail there.
  */
 
 /**
@@ -70,5 +74,16 @@ describe('asset-bearing modules', () => {
     const { useFeedback } = require('../hooks/useFeedback');
 
     expect(typeof useFeedback).toBe('function');
+  });
+
+  it('components/Music loads its loop track', () => {
+    const { Music } = require('../components/Music');
+
+    // `components/Music.tsx:14` resolves the mp3 inside the effect that plays
+    // it, so requiring the module never reads the file and an unreadable track
+    // would leave this case green. Requiring the asset here is what reads it.
+    require('../assets/sounds/elevator_music.mp3');
+
+    expect(typeof Music).toBe('function');
   });
 });

@@ -1188,6 +1188,8 @@ test.describe('games', () => {
     // shortest is `butterfly`. The easy pool's is `cat`. A first deal at the
     // wrong level shows up here as `['cat', 'butterfly']`, which is exactly
     // what the review measured on the broken build.
+    // The page's `Math.random` is the only lever over the deal until the app
+    // exposes a seedable random source (`playwright.config.ts`).
     await hardContext.addInitScript(() => {
       Math.random = () => 0.0000001;
     });
@@ -1383,6 +1385,7 @@ test.describe('games', () => {
     // The shortest easy word at the exact viewport the picker broke: the rack is
     // at its widest there, so this is the tallest the screen gets.
     const layoutContext = await seedContext(browser);
+    // Same pinned deal as the hard-pool context above; see the note there.
     await layoutContext.addInitScript(() => {
       Math.random = () => 0.0000001;
     });

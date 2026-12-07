@@ -296,6 +296,8 @@ async function seedContext(browser: Browser): Promise<BrowserContext> {
     window.localStorage.setItem('onboardingCompleted', 'true');
     window.localStorage.setItem('userName', 'A11yUser');
     window.localStorage.setItem('language', 'en');
+    // The page's `Math.random` is the only lever over the deal until the app
+    // exposes a seedable random source (`playwright.config.ts`).
     Math.random = () => 0.0000001;
     // Stubbed, not deleted: the voice loader re-renders the tree about once a
     // second in headless Chromium and hides screens behind the churn, and

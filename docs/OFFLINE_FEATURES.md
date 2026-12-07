@@ -32,7 +32,7 @@ that proves it, so a reader can check it in one read of the file.
 - **Hook**: `/hooks/useOfflineDetection.ts`, reads `navigator.onLine` at `:15` and subscribes to the
   `online` and `offline` window events at `:27-28`.
 - **Component**: `/components/OfflineIndicator.tsx`, an absolute-positioned bar that is orange while
-  offline and green for three seconds after reconnecting (`:64` for the colours, `:34-40` for the timeout).
+  offline and green for three seconds after reconnecting (`:64` for the colours, `:35-43` for the timeout).
 - **It is imported nowhere, so no banner mounts today.**
   `grep -rn "OfflineIndicator" --include=*.ts --include=*.tsx --include=*.js . --exclude-dir=node_modules`
   returns one hit, `components/OfflineIndicator.tsx:5`, which is the definition itself. `app/_layout.tsx`,
@@ -111,7 +111,7 @@ that proves it, so a reader can check it in one read of the file.
 
 Navigation is network-first, static assets are cache-first, and everything else is network-first. The three
 branches and their anchors are listed under "Features Added" above: `public/sw.js:85-117`, `:120-145`,
-`:148-162`. Consequences worth knowing:
+`:148-162`.
 
 - A reload while online always serves the deployed HTML, because navigation never prefers the cache
   (`public/sw.js:87`).
@@ -141,9 +141,8 @@ fetches nothing. Change one of three places instead:
 - the navigation test at `public/sw.js:62-68` decides what counts as a page;
 - the final network-first branch at `public/sw.js:148-162` covers every other same-origin GET.
 
-To precache, you would add a `caches.open(CACHE_NAME).then(cache => cache.addAll([...]))` inside the install
-handler at `public/sw.js:5-8`. Nothing does that today, so a first visit while offline gets the inline page
-at `:109` and nothing else.
+The worker does no precaching, so a first visit while offline gets the inline page at
+`public/sw.js:109` and nothing else.
 
 ## User Experience
 
@@ -151,7 +150,7 @@ at `:109` and nothing else.
 
 What `components/OfflineIndicator.tsx` draws: a bar pinned to the top of the screen (`:76-84`), orange with
 `Offline - Using cached data` while offline, green with `✓ Back online` for three seconds after reconnecting
-(`:34-40`, `:64`), sliding in from above (`:18-23`). The strings are at `:69`.
+(`:64` for the colours, `:35-43` for the timeout), sliding in from above (`:18-23`), strings at `:69`.
 
 None of this is visible in the app today, because nothing imports the component (see "Offline Detection").
 It is the design of a banner that does not mount. Making it live means importing it in the app shell and
