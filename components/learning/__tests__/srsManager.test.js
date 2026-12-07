@@ -17,6 +17,8 @@
  * being "tidied up" into the new one.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import fs from 'fs';
+import path from 'path';
 import {
   GRADE_CORRECT,
   GRADE_INCORRECT,
@@ -475,5 +477,100 @@ describe('write ordering', () => {
 
     expect(Object.keys(rows)).toHaveLength(1);
     expect(Object.values(rows)[0].repetitions).toBe(2);
+  });
+});
+
+describe('a stamped row is repaired on every load', () => {
+  // `JSON.stringify` writes a NaN as `null`, so the load after a save sees
+  // `interval: null`. A row that already carried `v: 2` skipped the repair
+  // entirely, so that number stayed unusable for good and the card could never
+  // leave the one-day step.
+  const stamped = (overrides = {}) => ({
+    questionId: 'q_a',
+    quizName: QUIZ,
+    nextReviewDate: Date.now() + 864e5,
+    interval: 15,
+    easeFactor: 2.5,
+    repetitions: 3,
+    v: 2,
+    grade: 4,
+    ...overrides,
+  });
+
+  it('normalises a NaN interval, repetitions and ease factor', () => {
+    const repaired = migrateSRSRecord(
+      'q_a',
+      stamped({ interval: NaN, repetitions: NaN, easeFactor: NaN }),
+    );
+
+    expect(repaired).toMatchObject({
+      interval: 0,
+      repetitions: 0,
+      easeFactor: 2.5,
+      v: 2,
+      grade: 4,
+    });
+  });
+
+  it('repairs a stamped row that a save already turned into null', () => {
+    const onDisk = JSON.parse(
+      JSON.stringify(
+        stamped({ interval: NaN, repetitions: NaN, easeFactor: NaN }),
+      ),
+    );
+
+    expect(onDisk.interval).toBeNull();
+    expect(onDisk.repetitions).toBeNull();
+    expect(onDisk.easeFactor).toBeNull();
+
+    const once = migrateSRSRecord('q_a', onDisk);
+
+    expect(once).toMatchObject({
+      interval: 0,
+      repetitions: 0,
+      easeFactor: 2.5,
+    });
+    expect(migrateSRSRecord('q_a', once)).toEqual(once);
+  });
+
+  it('loads a v2 row twice with identical output, date usable or not', () => {
+    const rows = [
+      stamped({ interval: NaN }),
+      stamped({ interval: NaN, easeFactor: NaN }),
+      stamped({ nextReviewDate: NaN, interval: NaN }),
+      stamped({ nextReviewDate: null, interval: NaN }),
+    ];
+
+    for (const row of rows) {
+      const once = migrateSRSRecord('q_a', row);
+      // A drop is an output too, so it has to be the same drop on both loads.
+      expect(migrateSRSRecord('q_a', once)).toEqual(once);
+      if (typeof row.nextReviewDate === 'number' && row.nextReviewDate > 0) {
+        expect(once.interval).toBe(0);
+      } else {
+        expect(once).toBeNull();
+      }
+    }
+  });
+});
+
+describe('the warmup title', () => {
+  // The screen cannot be rendered here (no `@testing-library/react-native`, and
+  // it mounts timers and the quiz context), so it is read as text, the way
+  // `services/__tests__/quizFlowAnswer.test.js` pins the quiz screen. The title
+  // compared the two strings as written while the score went through
+  // `judgeAnswer`, so `007` for `7` scored right under a "wrong" heading.
+  it('is decided by judgeAnswer, not by comparing the answer to the stored one', () => {
+    const screen = fs.readFileSync(
+      path.join(__dirname, '..', 'SRSDailyWarmup.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain(
+      "judgeAnswer(currentQuestion.correctAnswer, selectedAnswer ?? '')",
+    );
+    expect(screen).not.toContain(
+      'selectedAnswer === currentQuestion.correctAnswer',
+    );
   });
 });

@@ -259,6 +259,7 @@
   "learning_try_again": "Yritä uudelleen",
   "learning_see_results": "Katso tulokset",
   "learning_score_line": "{{correct}} / {{total}} oikein ({{percent}} %)",
+  "learning_category_fallback": "Tässä kategoriassa ei ole vielä harjoituksia, joten kaikki harjoitukset näytetään.",
   "learning_finish": "Valmis",
   "debug_concept_comment": "// Käsite: {{concept}}",
   "debug_wrong_comment": "// ❌ Väärin: {{answer}}",

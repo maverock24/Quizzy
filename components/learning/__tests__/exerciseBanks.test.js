@@ -4,7 +4,12 @@ import parsonsBank from '../../../assets/parsons_data.json';
 import tracingBank from '../../../assets/code_tracing.json';
 import debuggingBank from '../../../assets/debugging_exercises.json';
 import englishQuizzes from '../../../assets/quizzes_en.json';
-import { isParsonsOrderCorrect } from '../ParsonsProblems';
+import {
+  isParsonsOrderCorrect,
+  selectParsonsProblems,
+} from '../ParsonsProblems';
+import { selectTracingQuestions } from '../CodeTracing';
+import { selectDebuggingExercises } from '../DebuggingExercise';
 
 /**
  * Guardrail for the exercise banks that three learning screens load instead of
@@ -33,6 +38,19 @@ const allowedCategories = [
 ];
 
 const reverse = (lines) => [...lines].reverse();
+
+/**
+ * A category the bank has no item for. Computed from the data rather than
+ * written out, so a bank edit that fills the chosen category cannot turn the
+ * fallback cases into tautologies.
+ */
+const categoryMissingFrom = (bank) => {
+  const present = new Set(bank.map((item) => item.category));
+  const missing = allowedCategories.find((category) => !present.has(category));
+
+  expect(missing).toBeDefined();
+  return missing;
+};
 
 describe('the parsons bank', () => {
   it('loads five problems', () => {
@@ -197,6 +215,136 @@ describe('the debugging bank', () => {
   it('gives every exercise a fixedCode that differs from its code', () => {
     debuggingBank.forEach((exercise) => {
       expect(exercise.fixedCode).not.toBe(exercise.code);
+    });
+  });
+});
+
+describe('the category filter on the three learning screens', () => {
+  it('shows the whole parsons bank and flags it when the category has nothing', () => {
+    const missing = categoryMissingFrom(parsonsBank);
+    const { problems, usedFallback } = selectParsonsProblems(
+      parsonsBank,
+      missing,
+    );
+
+    expect(usedFallback).toBe(true);
+    expect(problems).toEqual(parsonsBank);
+    expect(problems.length).toBeGreaterThan(0);
+  });
+
+  it('narrows the parsons bank to the chosen category and does not flag it', () => {
+    const category = parsonsBank[0].category;
+    const expected = parsonsBank.filter((p) => p.category === category);
+    const { problems, usedFallback } = selectParsonsProblems(
+      parsonsBank,
+      category,
+    );
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(usedFallback).toBe(false);
+    expect(problems).toEqual(expected);
+
+    // The real banks carry one or two categories, so a selector that ignored
+    // the filter could still match the real bank. A synthetic two-category bank
+    // is the case where returning everything is distinguishable.
+    const synthetic = [
+      { id: 'a', category: 'X' },
+      { id: 'b', category: 'Y' },
+      { id: 'c', category: 'X' },
+    ];
+
+    expect(selectParsonsProblems(synthetic, 'X').problems).toEqual([
+      synthetic[0],
+      synthetic[2],
+    ]);
+  });
+
+  it('shows the whole tracing bank and flags it when the category has nothing', () => {
+    const missing = categoryMissingFrom(tracingBank);
+    const { questions, usedFallback } = selectTracingQuestions(
+      tracingBank,
+      missing,
+    );
+
+    expect(usedFallback).toBe(true);
+    expect(questions).toEqual(tracingBank);
+    expect(questions.length).toBeGreaterThan(0);
+  });
+
+  it('narrows the tracing bank to the chosen category and does not flag it', () => {
+    const category = tracingBank[0].category;
+    const expected = tracingBank.filter((q) => q.category === category);
+    const { questions, usedFallback } = selectTracingQuestions(
+      tracingBank,
+      category,
+    );
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(usedFallback).toBe(false);
+    expect(questions).toEqual(expected);
+
+    const synthetic = [
+      { id: 'a', category: 'X' },
+      { id: 'b', category: 'Y' },
+      { id: 'c', category: 'X' },
+    ];
+
+    expect(selectTracingQuestions(synthetic, 'X').questions).toEqual([
+      synthetic[0],
+      synthetic[2],
+    ]);
+  });
+
+  it('shows the whole debugging bank and flags it when the category has nothing', () => {
+    const missing = categoryMissingFrom(debuggingBank);
+    const { exercises, usedFallback } = selectDebuggingExercises(
+      debuggingBank,
+      missing,
+    );
+
+    expect(usedFallback).toBe(true);
+    expect(exercises).toEqual(debuggingBank);
+    expect(exercises.length).toBeGreaterThan(0);
+  });
+
+  it('narrows the debugging bank to the chosen category and does not flag it', () => {
+    const category = debuggingBank[0].category;
+    const expected = debuggingBank.filter((e) => e.category === category);
+    const { exercises, usedFallback } = selectDebuggingExercises(
+      debuggingBank,
+      category,
+    );
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(usedFallback).toBe(false);
+    expect(exercises).toEqual(expected);
+
+    const synthetic = [
+      { id: 'a', category: 'X' },
+      { id: 'b', category: 'Y' },
+      { id: 'c', category: 'X' },
+    ];
+
+    expect(selectDebuggingExercises(synthetic, 'X').exercises).toEqual([
+      synthetic[0],
+      synthetic[2],
+    ]);
+  });
+
+  it('treats `all` and no category as no narrowing on every screen', () => {
+    [undefined, 'all', ''].forEach((category) => {
+      expect(selectParsonsProblems(parsonsBank, category)).toEqual({
+        problems: parsonsBank,
+        usedFallback: false,
+      });
+      expect(selectTracingQuestions(tracingBank, category)).toEqual({
+        questions: tracingBank,
+        usedFallback: false,
+      });
+      expect(selectDebuggingExercises(debuggingBank, category)).toEqual({
+        exercises: debuggingBank,
+        usedFallback: false,
+      });
     });
   });
 });

@@ -283,7 +283,10 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
         {showResult && (
           <View style={styles.explanationCard}>
             <Text style={styles.explanationTitle}>
-              {selectedAnswer === currentQuestion.correctAnswer
+              {/* The same verdict that moved the score above, so a differently
+                  cased answer or `007` for `7` cannot be scored right and
+                  titled wrong. */}
+              {judgeAnswer(currentQuestion.correctAnswer, selectedAnswer ?? '')
                 ? `✅ ${t('warmup_correct')}`
                 : `❌ ${t('warmup_wrong')}`}
             </Text>

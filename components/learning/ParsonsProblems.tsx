@@ -24,6 +24,25 @@ import {
 type ParsonsProblem = BankParsonsProblem & { category?: string };
 
 /**
+ * A chip the bank has no item for used to leave the screen with nothing on it,
+ * which a player reads as a broken screen rather than as a thin bank. So a
+ * category miss returns the whole bank and reports it; a hit narrows as before.
+ */
+export const selectParsonsProblems = (
+  bank: ParsonsProblem[],
+  category?: string,
+): { problems: ParsonsProblem[]; usedFallback: boolean } => {
+  if (!category || category === 'all') {
+    return { problems: bank, usedFallback: false };
+  }
+  const inCategory = bank.filter((problem) => problem.category === category);
+  if (inCategory.length > 0) {
+    return { problems: inCategory, usedFallback: false };
+  }
+  return { problems: bank, usedFallback: true };
+};
+
+/**
  * Grading reads `correctOrder` rather than assuming a line's position in
  * `scrambledLines` is its correct place: the two coincide in the generated
  * fallback but not in the bank. Exported so the bank test can prove that on a
@@ -115,18 +134,15 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
   };
 
   // The bank is the real exercise set. `all` means no narrowing, and a category
-  // the bank has no item for falls through to the generated set rather than
-  // showing problems from another category, which would leave the chip dead.
-  // `quizzes` already arrives narrowed by the same category.
-  const problems = useMemo(() => {
+  // the bank has no item for shows the whole bank behind a notice, so the chip
+  // is never a dead end. `quizzes` already arrives narrowed by the same
+  // category, and only a bank file with no items at all reaches the generator.
+  const { problems, usedFallback } = useMemo(() => {
     const bank: ParsonsProblem[] = require('../../assets/parsons_data.json');
-    const inCategory =
-      !category || category === 'all'
-        ? bank
-        : bank.filter((problem) => problem.category === category);
+    const selection = selectParsonsProblems(bank, category);
 
-    if (inCategory.length > 0) return inCategory;
-    return buildFromQuizzes(quizzes);
+    if (selection.problems.length > 0) return selection;
+    return { problems: buildFromQuizzes(quizzes), usedFallback: false };
   }, [quizzes, category]);
 
   useEffect(() => {
@@ -274,6 +290,12 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
           ]}
         />
       </View>
+
+      {usedFallback && (
+        <Text style={styles.fallbackNotice}>
+          {t('learning_category_fallback')}
+        </Text>
+      )}
 
       <ScrollView
         style={styles.scrollContainer}
@@ -438,6 +460,13 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#FF9800',
     borderRadius: 2,
+  },
+  fallbackNotice: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.85)',
   },
   scrollContainer: {
     flex: 1,

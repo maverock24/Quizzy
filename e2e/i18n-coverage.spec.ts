@@ -122,12 +122,21 @@ const INTENTIONAL_IDENTIFIERS = [
  * Only the values are collected, never the property names: the banks' keys
  * (`code`, `title`, `question`) are English interface words in their own right,
  * and stripping those as bare strings would blind the sweep everywhere.
+ *
+ * Nor is a bare identifier collected. `null`, `undefined`, `Alice`, `greet` and
+ * the item ids (`pp_fetch_1`) are all bank values, and stripping them also
+ * deletes the same word from the interface chrome: a screen that drew
+ * `undefined` where a translation was missing would read as clean. A value with
+ * whitespace or a character outside an identifier reads as a sentence, a title
+ * or a code line and is content; a token shaped like an identifier is not, so
+ * that is where the cut sits.
  */
 function bankStrings(): string[] {
   const parts: string[] = [];
   const walk = (value: unknown) => {
-    if (typeof value === 'string') parts.push(value);
-    else if (Array.isArray(value)) value.forEach(walk);
+    if (typeof value === 'string') {
+      if (/\s/.test(value) || /[^\w$]/.test(value)) parts.push(value);
+    } else if (Array.isArray(value)) value.forEach(walk);
     else if (value && typeof value === 'object') {
       Object.values(value as Record<string, unknown>).forEach(walk);
     }

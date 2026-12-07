@@ -259,6 +259,7 @@
   "learning_try_again": "Nochmal",
   "learning_see_results": "Ergebnisse ansehen",
   "learning_score_line": "{{correct}} / {{total}} richtig ({{percent}} %)",
+  "learning_category_fallback": "Für diese Kategorie gibt es noch keine Übungen, deshalb werden alle Übungen gezeigt.",
   "learning_finish": "Fertig",
   "debug_concept_comment": "// Konzept: {{concept}}",
   "debug_wrong_comment": "// ❌ Falsch: {{answer}}",

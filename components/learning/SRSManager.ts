@@ -118,6 +118,38 @@ export const findSRSRecord = (
 };
 
 /**
+ * The three numeric fields in the shape the scheduler can use. Shared by both
+ * branches of `migrateSRSRecord` because a stored NaN is written to disk as
+ * `null`, which leaves a stamped row as unreadable as a legacy one.
+ */
+const repairSchedule = (row: Record<string, unknown>) => {
+  const storedEase = row.easeFactor;
+  return {
+    interval:
+      typeof row.interval === 'number' &&
+      Number.isFinite(row.interval) &&
+      row.interval >= 0
+        ? row.interval
+        : 0,
+    repetitions:
+      typeof row.repetitions === 'number' &&
+      Number.isInteger(row.repetitions) &&
+      row.repetitions >= 0
+        ? row.repetitions
+        : 0,
+    easeFactor: Math.min(
+      MAX_EASE_FACTOR,
+      Math.max(
+        MIN_EASE_FACTOR,
+        typeof storedEase === 'number' && Number.isFinite(storedEase)
+          ? storedEase
+          : DEFAULT_EASE_FACTOR,
+      ),
+    ),
+  };
+};
+
+/**
  * Convert one stored row to the versioned shape.
  *
  * A row with no usable due date is the only thing dropped, because there is no
@@ -141,37 +173,19 @@ export const migrateSRSRecord = (
     return null;
   }
 
+  const { interval, repetitions, easeFactor } = repairSchedule(row);
+
   if (
     typeof row.v === 'number' &&
     (row.v >= 2 || row.gradeSource === LEGACY_GRADE_SOURCE)
   ) {
-    // Written by the graded scheduler or already stamped here, so its fields
-    // are the writer's and this must not rewrite them: a second run is a no-op.
-    return row as SRSQuestionData;
+    // The numbers are repaired here too, not only while converting a legacy
+    // row: `JSON.stringify` writes a NaN as `null`, so a row the graded
+    // scheduler stamped can arrive with an interval no arithmetic can use, and
+    // `v: 2` then kept it out of the repair for good. Every repaired value is
+    // already in its repaired form, so a second run returns the same row.
+    return { ...(row as SRSQuestionData), interval, repetitions, easeFactor };
   }
-
-  const interval =
-    typeof row.interval === 'number' &&
-    Number.isFinite(row.interval) &&
-    row.interval >= 0
-      ? row.interval
-      : 0;
-  const repetitions =
-    typeof row.repetitions === 'number' &&
-    Number.isInteger(row.repetitions) &&
-    row.repetitions >= 0
-      ? row.repetitions
-      : 0;
-  const storedEase = row.easeFactor;
-  const easeFactor = Math.min(
-    MAX_EASE_FACTOR,
-    Math.max(
-      MIN_EASE_FACTOR,
-      typeof storedEase === 'number' && Number.isFinite(storedEase)
-        ? storedEase
-        : DEFAULT_EASE_FACTOR,
-    ),
-  );
 
   // The old writer only knew right from wrong, so the exact grade is not
   // recoverable: a surviving interval is the only evidence of recall, and

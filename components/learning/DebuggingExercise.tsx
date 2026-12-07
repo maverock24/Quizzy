@@ -18,6 +18,25 @@ import { Quiz, DebuggingExercise as BankDebuggingExercise } from '../types';
  */
 type DebuggingExerciseType = BankDebuggingExercise & { category?: string };
 
+/**
+ * A chip the bank has no item for used to leave the screen with nothing on it,
+ * which a player reads as a broken screen rather than as a thin bank. So a
+ * category miss returns the whole bank and reports it; a hit narrows as before.
+ */
+export const selectDebuggingExercises = (
+  bank: DebuggingExerciseType[],
+  category?: string,
+): { exercises: DebuggingExerciseType[]; usedFallback: boolean } => {
+  if (!category || category === 'all') {
+    return { exercises: bank, usedFallback: false };
+  }
+  const inCategory = bank.filter((exercise) => exercise.category === category);
+  if (inCategory.length > 0) {
+    return { exercises: inCategory, usedFallback: false };
+  }
+  return { exercises: bank, usedFallback: true };
+};
+
 interface DebuggingExerciseProps {
   onBack: () => void;
   category?: string;
@@ -42,15 +61,12 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
   // The bank is the whole exercise set, and there is no generated fallback
   // (D8): the old generator picked the "buggy" line as
   // `Math.min(1, explanationLines.length - 1)` over sentences split out of a
-  // quiz explanation, so its answer was always line 2. A bank that yields
-  // nothing shows the empty state below rather than an exercise that cannot be
-  // answered wrong. `all` means no narrowing, and a category the bank has no
-  // item for also yields nothing, because showing another category's bugs would
-  // leave the chip selected with the wrong content behind it.
-  const exercises = useMemo(() => {
+  // quiz explanation, so its answer was always line 2. `all` means no
+  // narrowing, and a category the bank has no item for shows the whole bank
+  // behind a notice rather than an empty screen that looks broken.
+  const { exercises, usedFallback } = useMemo(() => {
     const bank: DebuggingExerciseType[] = require('../../assets/debugging_exercises.json');
-    if (!category || category === 'all') return bank;
-    return bank.filter((exercise) => exercise.category === category);
+    return selectDebuggingExercises(bank, category);
   }, [category]);
 
   useEffect(() => {
@@ -92,36 +108,6 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
     setCorrectCount(0);
     setCompleted(false);
   };
-
-  // Nothing in the bank for this filter, so the screen says so. It keeps its
-  // header and a way back, and it states the honest count rather than an
-  // apology the locales do not carry.
-  if (exercises.length === 0) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.headerBack}>
-            <Ionicons name="arrow-back" size={24} color="white" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>
-            {`🐛 `}
-            {t('learn_mode_bughunter_title')}
-          </Text>
-          <View style={styles.headerBack} />
-        </View>
-        <View style={styles.emptyState}>
-          <Ionicons name="search" size={80} color="#f44336" />
-          <Text style={styles.scoreText}>
-            {t('debug_score_line', { correct: 0, total: 0, percent: 0 })}
-          </Text>
-          <TouchableOpacity style={styles.secondaryButton} onPress={onBack}>
-            <Ionicons name="arrow-back" size={20} color="white" />
-            <Text style={styles.buttonText}>{t('learning_back')}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
 
   if (completed) {
     const percentage = Math.round((correctCount / exercises.length) * 100);
@@ -197,6 +183,12 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
           ]}
         />
       </View>
+
+      {usedFallback && (
+        <Text style={styles.fallbackNotice}>
+          {t('learning_category_fallback')}
+        </Text>
+      )}
 
       <ScrollView
         style={styles.scrollContainer}
@@ -373,6 +365,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#f44336',
     borderRadius: 2,
   },
+  fallbackNotice: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.85)',
+  },
   scrollContainer: {
     flex: 1,
   },
@@ -522,13 +521,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 8,
     fontSize: 14,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-    gap: 8,
   },
   nextButton: {
     backgroundColor: '#f44336',

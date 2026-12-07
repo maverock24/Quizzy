@@ -15,6 +15,7 @@ import {
   Answer,
   CodeTracingQuestion as BankCodeTracingQuestion,
 } from '../types';
+import { judgeAnswer } from '../../services/answerMode';
 
 /**
  * The bank items carry a `category` (D7) so the menu's chips keep narrowing
@@ -22,6 +23,25 @@ import {
  * belongs to another slice, so the extra field is declared here.
  */
 type CodeTracingQuestion = BankCodeTracingQuestion & { category?: string };
+
+/**
+ * A chip the bank has no item for used to leave the screen with nothing on it,
+ * which a player reads as a broken screen rather than as a thin bank. So a
+ * category miss returns the whole bank and reports it; a hit narrows as before.
+ */
+export const selectTracingQuestions = (
+  bank: CodeTracingQuestion[],
+  category?: string,
+): { questions: CodeTracingQuestion[]; usedFallback: boolean } => {
+  if (!category || category === 'all') {
+    return { questions: bank, usedFallback: false };
+  }
+  const inCategory = bank.filter((question) => question.category === category);
+  if (inCategory.length > 0) {
+    return { questions: inCategory, usedFallback: false };
+  }
+  return { questions: bank, usedFallback: true };
+};
 
 interface CodeTracingProps {
   onBack: () => void;
@@ -84,18 +104,15 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
   };
 
   // The bank is the real exercise set. `all` means no narrowing, and a category
-  // the bank has no item for falls through to the generated set rather than
-  // showing questions from another category, which would leave the chip dead.
-  // `quizzes` already arrives narrowed by the same category.
-  const questions = useMemo(() => {
+  // the bank has no item for shows the whole bank behind a notice, so the chip
+  // is never a dead end. `quizzes` already arrives narrowed by the same
+  // category, and only a bank file with no items at all reaches the generator.
+  const { questions, usedFallback } = useMemo(() => {
     const bank: CodeTracingQuestion[] = require('../../assets/code_tracing.json');
-    const inCategory =
-      !category || category === 'all'
-        ? bank
-        : bank.filter((question) => question.category === category);
+    const selection = selectTracingQuestions(bank, category);
 
-    if (inCategory.length > 0) return inCategory;
-    return buildFromQuizzes(quizzes);
+    if (selection.questions.length > 0) return selection;
+    return { questions: buildFromQuizzes(quizzes), usedFallback: false };
   }, [quizzes, category]);
 
   useEffect(() => {
@@ -114,7 +131,9 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
     setSelectedAnswer(answer);
     setShowResult(true);
 
-    if (answer === questions[currentIndex].correctAnswer) {
+    // The shared rule, so this screen cannot mark an option right that the host
+    // would score wrong. Trim, case and numeric comparison all come from there.
+    if (judgeAnswer(questions[currentIndex].correctAnswer, answer)) {
       setCorrectCount((prev) => prev + 1);
     }
   };
@@ -205,6 +224,12 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
         />
       </View>
 
+      {usedFallback && (
+        <Text style={styles.fallbackNotice}>
+          {t('learning_category_fallback')}
+        </Text>
+      )}
+
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
@@ -244,7 +269,12 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
         <View style={styles.answersContainer}>
           {currentQuestion.options.map((option, index) => {
             const isSelected = selectedAnswer === option;
-            const isCorrect = option === currentQuestion.correctAnswer;
+            // Marking uses the same rule as scoring; two rules would let the
+            // button shown as correct disagree with the counted answer.
+            const isCorrect = judgeAnswer(
+              currentQuestion.correctAnswer,
+              option,
+            );
 
             let buttonStyle = styles.answerButton;
             let textStyle = styles.answerText;
@@ -290,7 +320,8 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
         {showResult && (
           <View style={styles.explanationCard}>
             <Text style={styles.explanationTitle}>
-              {selectedAnswer === currentQuestion.correctAnswer
+              {selectedAnswer !== null &&
+              judgeAnswer(currentQuestion.correctAnswer, selectedAnswer)
                 ? `✅ ${t('tracing_correct')}`
                 : `❌ ${t('tracing_wrong')}`}
             </Text>
@@ -347,6 +378,13 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#9C27B0',
     borderRadius: 2,
+  },
+  fallbackNotice: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.85)',
   },
   scrollContainer: {
     flex: 1,
