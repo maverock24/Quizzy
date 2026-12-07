@@ -40106,5 +40106,1532 @@
         "explanation": "He describes a session with twelve people where only a few were entitled to speak, and calls it the one time in his career he was ready to cancel the workshop and send everybody home. The countermeasures are structural: a marker for everyone, split and merge the groups, poisonous seats, and being the worst in your own group. Naming the pattern is how a facilitator spots it early enough to act."
       }
     ]
+  },
+  {
+    "name": "IVDR Class C Certification: From Classification to Certificate",
+    "category": "🏥 Medical Devices & IVDR",
+    "noShuffle": true,
+    "questions": [
+      {
+        "question": "Which statement captures how the IVDR decides whether a product is an in vitro diagnostic medical device?",
+        "answers": [
+          {
+            "answer": "It appears on the list of devices that the repealed Directive 98/79/EC covered."
+          },
+          {
+            "answer": "Its purpose is in vitro examination of human specimens, and a specimen receptacle is deemed one too."
+          },
+          {
+            "answer": "It is sold to a laboratory accredited to EN ISO 15189 for its own routine work."
+          },
+          {
+            "answer": "A notified body places it in class B, C or D before it may be marketed."
+          }
+        ],
+        "answer": "Its purpose is in vitro examination of human specimens, and a specimen receptacle is deemed one too.",
+        "explanation": "Article 2(2) defines an IVD by purpose: a reagent, calibrator, control material, kit, instrument, apparatus, software or system intended by the manufacturer to be used in vitro for the examination of specimens derived from the human body, solely or principally to provide information on one or more of six listed matters. Article 2(3) then deems a specimen receptacle, which only contains and preserves the specimen and examines nothing, to be an IVD in its own right. The list in the repealed Directive 98/79/EC is where the habit of answering by list comes from, and accreditation to EN ISO 15189 appears in the in-house exemption in Article 5(5)(c); neither defines a device. Classifying a product under Article 47 is something that happens to a device, not what makes it one."
+      },
+      {
+        "question": "When did Regulation (EU) 2017/746 begin to apply, and what became of Directive 98/79/EC?",
+        "answers": [
+          {
+            "answer": "It applied from 26 May 2022, when Directive 98/79/EC was repealed with exceptions and a transition regime."
+          },
+          {
+            "answer": "It applied from 26 May 2017, when Directive 98/79/EC was repealed outright."
+          },
+          {
+            "answer": "It applied from 26 May 2020, three years after the Commission adopted it."
+          },
+          {
+            "answer": "It applied from 27 May 2025, at the end of the Directive's transitional period."
+          }
+        ],
+        "answer": "It applied from 26 May 2022, when Directive 98/79/EC was repealed with exceptions and a transition regime.",
+        "explanation": "Article 113(2) sets the date of application at 26 May 2022, while Article 113(1) puts entry into force at 20 days after publication, which is why 2017 appears in the calendar but is not the application date. Article 112 repeals Directive 98/79/EC with effect from 26 May 2022, yet keeps listed articles of it alive and, in its second paragraph, continues to apply it to the devices in Article 110(3) and (4) until 27 May 2025. Those exceptions are the transition regime, so the repeal on that date was never unconditional. The 27 May 2025 date is the end of the Directive's run-out for certain legacy devices, not the start of the Regulation."
+      },
+      {
+        "question": "For a class C device, when may the manufacturer draw up the EU declaration of conformity and affix the CE marking?",
+        "answers": [
+          {
+            "answer": "As soon as the technical documentation has been completed in house."
+          },
+          {
+            "answer": "Once the device has been registered in EUDAMED and its UDI has been assigned."
+          },
+          {
+            "answer": "When the authorised representative has accepted the written mandate."
+          },
+          {
+            "answer": "Only after the applicable conformity assessment procedure has been carried out."
+          }
+        ],
+        "answer": "Only after the applicable conformity assessment procedure has been carried out.",
+        "explanation": "Article 10(5) makes both acts conditional on the assessment: the manufacturer draws up the declaration and affixes the marking where compliance has been demonstrated following the applicable conformity assessment procedure. Article 48(1) puts that assessment before placing on the market, and for class C it is the notified-body route of Article 48(7), which assesses the technical documentation of at least one representative device per generic device group. Registration in EUDAMED under Article 26 and the mandate under Article 11 are separate duties and neither authorises self-declaration. Declaring conformity on the technical documentation alone is the class A route in Article 48(10), not the class C one."
+      },
+      {
+        "question": "Which factor decides the class an IVD falls into?",
+        "answers": [
+          {
+            "answer": "The class that the notified body assigns after reviewing the technical documentation."
+          },
+          {
+            "answer": "The intended purpose the manufacturer states on the label and in the instructions for use."
+          },
+          {
+            "answer": "The novelty of the biomarker the device detects compared with tests already on the market."
+          },
+          {
+            "answer": "The specimen type it examines, since blood and donation testing always outranks urine."
+          }
+        ],
+        "answer": "The intended purpose the manufacturer states on the label and in the instructions for use.",
+        "explanation": "Annex VIII, point 1.1 says that application of the classification rules is governed by the intended purpose of the devices, and Article 2(12) defines that purpose as the use supplied by the manufacturer on the label, in the instructions for use, in promotional or sales materials, or as specified in the performance evaluation. The rules then attach a class to each purpose, so the same reagent can sit in class A or class D depending on the claim made for it. Novelty and specimen volume are nowhere in Annex VIII, and the notified body does not choose the class: Article 47(1) sends classification to Annex VIII, and Article 47(2) only resolves a dispute about applying it."
+      },
+      {
+        "question": "How many classes does Article 47 create, and on what basis are devices placed in them?",
+        "answers": [
+          {
+            "answer": "Three classes, A to C, set by the duration of use."
+          },
+          {
+            "answer": "Four classes, I to IV, set by the analyte and the specimen type."
+          },
+          {
+            "answer": "Four classes, A to D, set by intended purpose and inherent risk."
+          },
+          {
+            "answer": "Five classes, A to D plus a transitional class, set by the date it was first marketed."
+          }
+        ],
+        "answer": "Four classes, A to D, set by intended purpose and inherent risk.",
+        "explanation": "Article 47(1) divides devices into classes A, B, C and D, taking into account the intended purpose of the devices and their inherent risks, and sends the detail to Annex VIII. The other Union device regulation runs I to III with a lowest class of I, which is where the roman numerals come from, and the repealed Directive 98/79/EC worked from lists in its annexes rather than from a class system, which is where the three-class answer comes from. Duration of use moves nothing in the IVD classification rules, and the staged dates in Articles 110 and 113 are a timetable for placing devices on the market, not a class."
+      },
+      {
+        "question": "When does a distributor or importer take on the manufacturer's obligations?",
+        "answers": [
+          {
+            "answer": "Whenever it stores the device in its own warehouse before onward sale."
+          },
+          {
+            "answer": "When it markets the device under its own name or changes its intended purpose."
+          },
+          {
+            "answer": "Whenever it translates the instructions for use into the language of its market."
+          },
+          {
+            "answer": "Only when a competent authority formally designates it as the manufacturer."
+          }
+        ],
+        "answer": "When it markets the device under its own name or changes its intended purpose.",
+        "explanation": "Article 16(1) lists the triggers: making a device available under its own name, registered trade name or registered trade mark, changing the intended purpose of a device already placed on the market, or modifying it so that compliance with the applicable requirements may be affected. The obligations attach by force of the Article itself, so no authority has to designate anyone, and a distributor that only stores, transports or sells under the manufacturer's name keeps the distributor duties of Article 14. Article 16(2) expressly carves translation of the supplied information, and repackaging on stated conditions, out of the third trigger, so translating the instructions for use does not convert a distributor into a manufacturer. The own-name route has one exception in Article 16(1)(a), an agreement that identifies the real manufacturer on the label and keeps it responsible for the manufacturer's requirements."
+      },
+      {
+        "question": "What must a manufacturer established outside the Union do before placing an IVD on the Union market?",
+        "answers": [
+          {
+            "answer": "Appoint a distributor in each Member State where it sells the device."
+          },
+          {
+            "answer": "Open a registered place of business inside the Union to hold its documentation."
+          },
+          {
+            "answer": "Designate a sole authorised representative whose written mandate requires it to verify the declaration of conformity."
+          },
+          {
+            "answer": "Notify the Commission directly and let the importer hold its technical documentation."
+          }
+        ],
+        "answer": "Designate a sole authorised representative whose written mandate requires it to verify the declaration of conformity.",
+        "explanation": "Article 11(1) makes designating a sole authorised representative a condition of placing the device on the Union market for a manufacturer not established in a Member State. Article 11(2) says the designation is the mandate, valid only when accepted in writing and effective at least for all devices of the same generic device group, and Article 11(3) fixes the tasks the mandate must at least require, first among them verifying that the EU declaration of conformity and the technical documentation have been drawn up and that the applicable conformity assessment procedure has been carried out. Article 11(4) adds that the mandate may not delegate the manufacturer's obligations under Article 10, so the representative opens the market without absorbing the manufacturer's role. Distributors and importers carry their own duties and a Union place of business is not what the Article asks for."
+      },
+      {
+        "question": "A micro enterprise manufactures IVDs. How does Article 15 apply to its person responsible for regulatory compliance?",
+        "answers": [
+          {
+            "answer": "It need not employ that person but must have one permanently and continuously at its disposal."
+          },
+          {
+            "answer": "It must employ a university graduate with one year of experience, and nothing else will do."
+          },
+          {
+            "answer": "It is exempt from the requirement until it places a class C device on the market."
+          },
+          {
+            "answer": "It may use the notified body's person responsible for regulatory compliance for this role."
+          }
+        ],
+        "answer": "It need not employ that person but must have one permanently and continuously at its disposal.",
+        "explanation": "Article 15(1) requires at least one person responsible for regulatory compliance, with expertise shown by either route: a relevant diploma or equivalent qualification plus at least one year of professional experience in regulatory affairs or in quality management systems relating to IVDs, or four years of such experience without a degree. Article 15(2) relieves micro and small enterprises only of the within-the-organisation requirement, so such a person must be permanently and continuously at their disposal. The two qualification routes are alternatives, which is why the graduate route cannot be made compulsory, and there is no class threshold in Article 15. The person belongs to the manufacturer's organisation or is contracted to it, while Article 15(6) separately obliges an authorised representative to have one of its own."
+      },
+      {
+        "question": "What does Article 10(8) require of a manufacturer's quality management system?",
+        "answers": [
+          {
+            "answer": "It must be limited to design and production, leaving post-market surveillance outside it."
+          },
+          {
+            "answer": "It must cover the whole group of companies, including distributors and importers."
+          },
+          {
+            "answer": "It must be proportionate to the number of employees and to the manufacturer's turnover."
+          },
+          {
+            "answer": "It must be proportionate to the risk class and device type, and address at least the listed areas."
+          }
+        ],
+        "answer": "It must be proportionate to the risk class and device type, and address at least the listed areas.",
+        "explanation": "Article 10(8) requires manufacturers of devices other than devices for performance study to establish, document, implement, maintain, keep up to date and continually improve a quality management system that is proportionate to the risk class and the type of device. It then lists the aspects the system must address at least, from a strategy for regulatory compliance, risk management and performance evaluation through to the post-market surveillance system in point (i), vigilance reporting in point (k) and corrective and preventive actions in point (l), so surveillance cannot be left outside. Proportionality is to risk class and device type, not to headcount: enterprise size decides the relief in Article 15(2) for the person responsible for regulatory compliance. The system belongs to the manufacturer whose device it is, and distributors and importers answer for their own activities under Articles 13 and 14."
+      },
+      {
+        "question": "How do the EU declaration of conformity and the CE marking relate to each other?",
+        "answers": [
+          {
+            "answer": "The EU declaration comes first, then the CE marking of the form set out in Annex V."
+          },
+          {
+            "answer": "The CE marking is affixed first, and the EU declaration follows within 28 days."
+          },
+          {
+            "answer": "The notified body's certificate declares conformity, and the CE marking is optional for class C."
+          },
+          {
+            "answer": "The EU declaration is optional where a notified body has issued a certificate."
+          }
+        ],
+        "answer": "The EU declaration comes first, then the CE marking of the form set out in Annex V.",
+        "explanation": "Article 17(1) requires the manufacturer to draw up the EU declaration of conformity stating that the Regulation's requirements have been fulfilled, containing at least the information in Annex IV and kept continuously up to date, and Article 17(3) makes drawing it up the act by which the manufacturer assumes responsibility for compliance. Article 18(1) then ties the CE marking, as presented in Annex V, to devices considered to be in conformity, and Article 18(4) requires it to be affixed before the device is placed on the market. Article 10(5) pairs the two after the conformity assessment, so the marking never runs ahead of the declaration. A notified body certificate is evidence from the assessment under Article 48 and does not replace the declaration, and Article 18(5) only adds the body's identification number alongside the marking."
+      },
+      {
+        "question": "A manufacturer cannot fit its device under any of the specific classification rules in Annex VIII. What class results?",
+        "answers": [
+          {
+            "answer": "Class A, because a device outside every rule carries the lowest risk"
+          },
+          {
+            "answer": "Class C, because a device outside every rule is presumed to be mid-risk"
+          },
+          {
+            "answer": "Class B, because Rule 6 covers every device the other rules do not name"
+          },
+          {
+            "answer": "Class D, because the Regulation defaults to the highest class where the rules are silent"
+          }
+        ],
+        "answer": "Class B, because Rule 6 covers every device the other rules do not name",
+        "explanation": "Annex VIII 2.6, Rule 6, says that devices not covered by the above-mentioned classification rules are classified as class B. It is a residual rule, reached only after Rules 1 to 5 and 7 have been excluded. Class A is the closed list in Rule 5, and classes C and D arrive only through a named rule, so a device with no rule over it does not drift towards the middle or the top of the scale."
+      },
+      {
+        "question": "Which group of products does Annex VIII Rule 5 place in class A?",
+        "answers": [
+          {
+            "answer": "Reagents for detecting a sexually transmitted agent in an individual"
+          },
+          {
+            "answer": "Buffer solutions, washing solutions, general culture media and specimen receptacles"
+          },
+          {
+            "answer": "Controls without an assigned value, used alongside a class C assay"
+          },
+          {
+            "answer": "Self-testing devices for detecting glucose in urine"
+          }
+        ],
+        "answer": "Buffer solutions, washing solutions, general culture media and specimen receptacles",
+        "explanation": "Annex VIII 2.5, Rule 5, makes class A of general laboratory products, buffer solutions, washing solutions, general culture media and histological stains, instruments intended for in vitro diagnostic procedures, and specimen receptacles. What they share is that they carry no measurement claim of their own, which is why they sit at the bottom of the scale. Controls with no assigned value are Rule 7 class B, a self-test for glucose in urine is a Rule 4(a) exception in class B, and an assay for a sexually transmitted agent is Rule 3(a) class C."
+      },
+      {
+        "question": "A device is intended for self-testing and its purpose is not on any exception list. Under Annex VIII Rule 4(a), what class does it take?",
+        "answers": [
+          {
+            "answer": "Class B, because the user performs the test away from a laboratory"
+          },
+          {
+            "answer": "Class A, because a lay user cannot be expected to run a class C test"
+          },
+          {
+            "answer": "Class B, because self-testing is treated as low risk when the result is not urgent"
+          },
+          {
+            "answer": "Class C, unless it detects pregnancy, fertility, cholesterol, or glucose, erythrocytes, leucocytes or bacteria in urine"
+          }
+        ],
+        "answer": "Class C, unless it detects pregnancy, fertility, cholesterol, or glucose, erythrocytes, leucocytes or bacteria in urine",
+        "explanation": "Annex VIII 2.4(a), Rule 4(a), puts devices intended for self-testing in class C, then carves out four cases that drop to class B: pregnancy, fertility testing and cholesterol determination, together with detection of glucose, erythrocytes, leucocytes and bacteria in urine. The carve-out is a closed list, so a self-test outside it stays in class C even though a lay person uses it and even though a laboratory supervisor is nowhere in the loop. Reaching for Rule 6 because the user is untrained misses that Rule 4(a) has already answered the question."
+      },
+      {
+        "question": "How does Annex VIII Rule 4(b) treat a device intended for near-patient testing?",
+        "answers": [
+          {
+            "answer": "It is classified in its own right, so its class follows from its intended purpose"
+          },
+          {
+            "answer": "It is class C, because a health professional rather than a laboratory performs the test"
+          },
+          {
+            "answer": "It is class B, because near-patient testing sits below laboratory testing in risk"
+          },
+          {
+            "answer": "It is class C unless the result is later confirmed by a laboratory method"
+          }
+        ],
+        "answer": "It is classified in its own right, so its class follows from its intended purpose",
+        "explanation": "Annex VIII 2.4(b), Rule 4(b), says only that devices intended for near-patient testing are classified in their own right, and Article 2(6) defines that as testing outside a laboratory by a health professional on a device not intended for self-testing. Rule 4(b) is therefore a pointer rather than a class: the device then falls under whichever rule its intended purpose engages. The MDCG 2020-16 guidance, which is guidance and not the rule itself, shows the spread at the point of care, with a blood glucose strip for monitoring in class C under Rule 3, an ABO bedside card in class D under Rule 2, and a urine dipstick for urinary tract infection in class B under Rule 6."
+      },
+      {
+        "question": "Blood grouping reagents for transfusion are class C under Annex VIII Rule 2, except when they determine markers of which systems?",
+        "answers": [
+          {
+            "answer": "The HLA-A, HLA-B and HLA-DRB1 systems used for tissue typing"
+          },
+          {
+            "answer": "The Lewis and P red cell antigen systems"
+          },
+          {
+            "answer": "Any red cell antigen system, so all blood grouping reagents are class D"
+          },
+          {
+            "answer": "The ABO, Rhesus, Kell, Kidd and Duffy systems"
+          }
+        ],
+        "answer": "The ABO, Rhesus, Kell, Kidd and Duffy systems",
+        "explanation": "Annex VIII 2.2, Rule 2, places blood grouping and tissue typing intended to ensure immunological compatibility in class C, then excepts five marker families, the ABO, Rhesus, Kell, Kidd and Duffy systems, which move to class D because an error in them can kill a transfused patient outright. Markers outside that list, such as the Lewis reagents the MDCG 2020-16 guidance describes, stay in class C. Tissue typing, including HLA-A, HLA-B and HLA-DRB1, is class C, which is why the HLA option is the neighbouring class rather than the exception."
+      },
+      {
+        "question": "A device has two stated intended purposes that fall in different classes, and two classification rules also fit it. What does Annex VIII require?",
+        "answers": [
+          {
+            "answer": "Classify in the higher class, whether the split comes from the purposes or from the rules"
+          },
+          {
+            "answer": "Classify by the purpose the manufacturer lists first in the instructions for use"
+          },
+          {
+            "answer": "Classify in the lower class, because the narrower claim limits the intended purpose"
+          },
+          {
+            "answer": "Leave the choice to the notified body, because the rules conflict on their face"
+          }
+        ],
+        "answer": "Classify in the higher class, whether the split comes from the purposes or from the rules",
+        "explanation": "Annex VIII 1.8 provides that a device for which a manufacturer states multiple intended purposes, so that it falls into more than one class, is classified in the higher class, and 1.9 provides that where several classification rules apply to the same device, the rule resulting in the higher classification applies. The two close the same gap from opposite sides, one through the claimed purposes, one through the rules those purposes trigger. Implementing rule 1.7 adds that the manufacturer must weigh every rule before settling the class, so neither the order of listing in the instructions for use nor a modestly worded claim lowers the result."
+      },
+      {
+        "question": "Which of these intended purposes puts a device in class D under Annex VIII?",
+        "answers": [
+          {
+            "answer": "Detecting a sexually transmitted agent in an individual patient"
+          },
+          {
+            "answer": "Screening newborn babies for a congenital disorder that is treatable if caught early"
+          },
+          {
+            "answer": "Assessing whether donated blood is suitable for transfusion by detecting a transmissible agent"
+          },
+          {
+            "answer": "Staging a cancer so that the appropriate treatment can be chosen"
+          }
+        ],
+        "answer": "Assessing whether donated blood is suitable for transfusion by detecting a transmissible agent",
+        "explanation": "Annex VIII 2.1, Rule 1, reserves class D for three purposes: detection of a transmissible agent in blood, blood components, cells, tissues or organs to assess their suitability for transfusion, transplantation or cell administration; detection of a transmissible agent that causes a life-threatening disease with a high or suspected high risk of propagation; and determination of the infectious load of a life-threatening disease where monitoring is critical to patient management. What unites the three is a consequence that reaches past the individual patient. A sexually transmitted agent and cancer staging are class C under Rule 3, and screening newborn babies is Rule 3(m), also class C."
+      },
+      {
+        "question": "A test detects an infectious agent in cerebrospinal fluid, and the agent carries no high or suspected high risk of propagation. What class does Annex VIII give it?",
+        "answers": [
+          {
+            "answer": "Class D, because Rule 1 names blood among the specimens it covers"
+          },
+          {
+            "answer": "Class C, under Rule 3(b), which names cerebrospinal fluid and blood"
+          },
+          {
+            "answer": "Class B, because without a propagation risk Rule 6 is the only rule left"
+          },
+          {
+            "answer": "Class A, because handling a body fluid is a general laboratory procedure"
+          }
+        ],
+        "answer": "Class C, under Rule 3(b), which names cerebrospinal fluid and blood",
+        "explanation": "Annex VIII 2.3(b), Rule 3(b), covers devices intended for detecting the presence in cerebrospinal fluid or blood of an infectious agent without a high or suspected high risk of propagation, and places them in class C. The qualifier is the whole point of the indent, because an agent that does carry such a risk is caught by Rule 1 and becomes class D. Rule 6 would give class B, but it is reached only where no rule applies, and Rule 1 is about the suitability of blood and tissue for donation rather than about which specimen a test happens to use."
+      },
+      {
+        "question": "Which pair of intended purposes does Annex VIII Rule 3 place in class C?",
+        "answers": [
+          {
+            "answer": "Donation screening for a transmissible agent and infectious load monitoring"
+          },
+          {
+            "answer": "Detecting a sexually transmitted agent and screening for congenital disorders in the embryo, foetus or newborn"
+          },
+          {
+            "answer": "ABO blood grouping and HLA tissue typing before transplantation"
+          },
+          {
+            "answer": "Measuring cholesterol in a self-test and detecting bacteria in urine"
+          }
+        ],
+        "answer": "Detecting a sexually transmitted agent and screening for congenital disorders in the embryo, foetus or newborn",
+        "explanation": "Annex VIII 2.3(a) makes class C of devices for detecting the presence of, or exposure to, a sexually transmitted agent, and 2.3(l) and (m) do the same for screening for congenital disorders in the embryo or foetus and in newborn babies where failure to detect and treat could lead to life-threatening situations or severe disabilities. Donation screening and infectious load monitoring are the Rule 1 purposes and are class D, and ABO grouping is class D under the Rule 2 exception while HLA typing stays in class C. The cholesterol self-test and the urine bacteria test are the Rule 4(a) exceptions, which drop to class B."
+      },
+      {
+        "question": "Rules 3(c), 3(e), 3(g), 3(j) and 3(k) all reach class C only once a further condition is satisfied. What is that condition?",
+        "answers": [
+          {
+            "answer": "An erroneous result could lead to a life-threatening patient management decision for the patient or the offspring"
+          },
+          {
+            "answer": "The device is a companion diagnostic, which Annex VIII puts in class C on its face"
+          },
+          {
+            "answer": "The test is a first-line assay rather than a confirmatory or supplemental assay"
+          },
+          {
+            "answer": "The agent detected carries a high or suspected high risk of propagation"
+          }
+        ],
+        "answer": "An erroneous result could lead to a life-threatening patient management decision for the patient or the offspring",
+        "explanation": "Annex VIII 2.3(c), (e), (g), (j) and (k) each add the same qualifier: there must be a risk that an erroneous result would lead to a patient management decision resulting in a life-threatening situation for the patient or the patient's offspring, with 3(c) putting it as death or severe disability to the individual, foetus or embryo being tested or to the individual's offspring. Where that risk is absent the indent does not bite and the device drops back to Rule 6, class B. The MDCG 2020-16 guidance works the point through a blood gas analyser, class C under Rule 3(j) where an erroneous measured parameter would drive a life-threatening decision and class B under Rule 6 where it would not. Companion diagnostics need no such qualifier because 3(f) states none, and implementing rule 1.10 applies every classification rule to first-line, confirmatory and supplemental assays alike."
+      },
+      {
+        "question": "Annex VIII Rule 3 covers cancer screening, diagnosis and staging, and human genetic testing. What class do those two indents give?",
+        "answers": [
+          {
+            "answer": "Class B, unless the cancer is life-threatening or the variant is known to be pathogenic"
+          },
+          {
+            "answer": "Class D, because cancer and heritable disease can both be fatal"
+          },
+          {
+            "answer": "Class C, with no further condition attached to the indent"
+          },
+          {
+            "answer": "Class C only where an erroneous result would change patient management"
+          }
+        ],
+        "answer": "Class C, with no further condition attached to the indent",
+        "explanation": "Annex VIII 2.3(h) covers devices to be used in screening, diagnosis or staging of cancer, and 2.3(i) covers human genetic testing, and neither indent carries a qualifier, so class C follows from the intended purpose alone. The severity of the cancer and the pathogenicity of the variant are not triggers the text uses. That is the contrast with 3(c), (e), (g), (j) and (k), which reach class C only once the risk of a life-threatening management decision is present. Class D remains with Rule 1 and Rule 2, whose subjects are donation screening, high propagation risk, infectious load and the five named blood group systems."
+      },
+      {
+        "question": "How does Annex VIII class a companion diagnostic, the software that controls the analyser it drives, and the calibrators supplied for that analyser?",
+        "answers": [
+          {
+            "answer": "The companion diagnostic is class D, and the software is classified on its own risk"
+          },
+          {
+            "answer": "The companion diagnostic is class C only once an erroneous result would be life-threatening"
+          },
+          {
+            "answer": "The calibrators are class B, because they carry no assigned values of their own"
+          },
+          {
+            "answer": "The companion diagnostic is class C, and the software and calibrators take its class"
+          }
+        ],
+        "answer": "The companion diagnostic is class C, and the software and calibrators take its class",
+        "explanation": "Annex VIII 2.3(f) puts devices to be used as companion diagnostics in class C, and the implementing rules carry the accessories with them: 1.4 gives software that drives a device or influences its use the same class, with software independent of any other device classified in its own right, 1.5 does the same for calibrators intended for use with a device, and 1.6 for control materials with assigned values. Article 2(7) defines a companion diagnostic as a device essential for the safe and effective use of a corresponding medicinal product, so the link is to the medicinal product and not to the analyser. The class B calibrator distractor borrows Rule 7, which covers only controls without a quantitative or qualitative assigned value."
+      },
+      {
+        "question": "Article 56 requires the performance evaluation to demonstrate three elements. Which are they?",
+        "answers": [
+          {
+            "answer": "Scientific validity, stability and software validation"
+          },
+          {
+            "answer": "Risk analysis, analytical performance and clinical benefit"
+          },
+          {
+            "answer": "Scientific validity, analytical performance and, where applicable, clinical performance"
+          },
+          {
+            "answer": "Analytical performance, diagnostic sensitivity and diagnostic specificity"
+          }
+        ],
+        "answer": "Scientific validity, analytical performance and, where applicable, clinical performance",
+        "explanation": "Article 56(3) lists the elements as scientific validity, analytical performance and clinical performance, and says the data and conclusions drawn from them constitute the clinical evidence for the device. Article 2(44) defines performance evaluation in those same three terms, while Article 2(38), 2(40) and 2(41) define the elements themselves, and Article 56(1) treats clinical performance as applicable only where the intended purpose calls for it. The tempting wrong answer is the analytical, stability and software trio, which is the structure of Annex II section 6 rather than the content of the performance evaluation."
+      },
+      {
+        "question": "A performance evaluation plan describes its statistical methods but names neither the analyte nor the target patient groups. What does Annex XIII Part A 1.1 say about that?",
+        "answers": [
+          {
+            "answer": "Nothing, because the content of the plan is for the manufacturer to decide"
+          },
+          {
+            "answer": "The plan lacks elements the Annex prescribes, so each omission needs a justification in the plan"
+          },
+          {
+            "answer": "The plan must be replaced by a performance study plan approved before the study starts"
+          },
+          {
+            "answer": "The omissions are acceptable if the notified body approves the plan during the assessment"
+          }
+        ],
+        "answer": "The plan lacks elements the Annex prescribes, so each omission needs a justification in the plan",
+        "explanation": "Annex XIII Part A section 1 requires the manufacturer to establish and update a performance evaluation plan, and section 1.1 fixes its minimum content, among it a specification of the analyte or marker, the intended purpose, the target patient groups with their indications, limitations and contra-indications, a description of the state of the art, and the methods and acceptance criteria. The same point closes with the escape hatch: where an element is not appropriate for the device, a justification shall be provided in the plan. So the gap is curable but never silent, and the notified body does not approve the plan in advance, because Article 56(2) makes it the manufacturer's own instrument."
+      },
+      {
+        "question": "A manufacturer has completed the performance evaluation report required by Article 56(5). Where does that report belong, and what does Annex II section 6.2 put in it?",
+        "answers": [
+          {
+            "answer": "It is filed with the post-market surveillance plan, since it is revised annually"
+          },
+          {
+            "answer": "It replaces the analytical performance report as the summary of all performance data"
+          },
+          {
+            "answer": "It forms part of the technical documentation and carries the three reports plus an assessment"
+          },
+          {
+            "answer": "It goes to the notified body only and is not kept in the technical file"
+          }
+        ],
+        "answer": "It forms part of the technical documentation and carries the three reports plus an assessment",
+        "explanation": "Article 56(5) requires the scientific validity, analytical and clinical performance data, their assessment and the resulting clinical evidence to be documented in the performance evaluation report, and states that the report shall be part of the technical documentation referred to in Annex II. Annex II 6.2 then gives it content: the reports on scientific validity, analytical and clinical performance as referred to in Annex XIII, together with an assessment of those reports, and the clinical performance study documents of Annex XIII Part A section 2 included or fully referenced. The tempting wrong answer is that the report absorbs the analytical performance report, but Annex II 6.1.3 keeps that one separate and 6.2 is the assessment layered on top of all three."
+      },
+      {
+        "question": "Under Article 56(4), when must a manufacturer carry out clinical performance studies?",
+        "answers": [
+          {
+            "answer": "Always, because clinical performance cannot be demonstrated by any other means"
+          },
+          {
+            "answer": "Only for class D devices, and only where no common specification has been adopted"
+          },
+          {
+            "answer": "Only when the notified body requests one during the Annex IX assessment"
+          },
+          {
+            "answer": "When needed, unless it is duly justified to rely on other sources of clinical performance data"
+          }
+        ],
+        "answer": "When needed, unless it is duly justified to rely on other sources of clinical performance data",
+        "explanation": "Article 56(4) says clinical performance studies in accordance with Annex XIII Part A section 2 shall be carried out unless it is duly justified to rely on other sources of clinical performance data, so the study is the default and the exception has to be justified and documented. Article 56(1) supports that reading by making the manufacturer specify and justify the level of clinical evidence it considers necessary for the device and its intended purpose. The tempting wrong answer is that studies are always required, and the second trap is the notified-body trigger: Annex IX reviews the evidence the manufacturer brings, it does not create the duty."
+      },
+      {
+        "question": "A manufacturer proposes to skip pre-market clinical performance data and rely on post-market performance follow-up instead. Why does that not work?",
+        "answers": [
+          {
+            "answer": "PMPF is voluntary for class C, so it cannot carry the clinical evidence at all"
+          },
+          {
+            "answer": "PMPF updates the performance evaluation, so it cannot replace the data the evaluation starts from"
+          },
+          {
+            "answer": "PMPF is a vigilance tool and gathers no data about performance"
+          },
+          {
+            "answer": "PMPF starts only after the certificate lapses, so no data can exist yet"
+          }
+        ],
+        "answer": "PMPF updates the performance evaluation, so it cannot replace the data the evaluation starts from",
+        "explanation": "Annex XIII Part B section 4 defines post-market performance follow-up as a continuous process that updates the performance evaluation referred to in Article 56 and Part A, and Article 56(6) has the evaluation and its documentation updated throughout the life cycle with the data obtained from implementing the PMPF plan. Because PMPF updates an evaluation that must already exist, it cannot supply the clinical performance data that the pre-market evaluation begins with. The tempting wrong answer is that PMPF is optional or is purely vigilance: Article 79 requires the post-market surveillance plan to address it and Annex XIII Part B section 5 requires a documented PMPF plan."
+      },
+      {
+        "question": "How often must the performance evaluation report of a class C device be updated?",
+        "answers": [
+          {
+            "answer": "When necessary, and at least annually"
+          },
+          {
+            "answer": "At least every two years, together with the post-market surveillance report"
+          },
+          {
+            "answer": "Every five years, when the EU technical documentation assessment certificate is renewed"
+          },
+          {
+            "answer": "Only when a serious incident shows that the performance has changed"
+          }
+        ],
+        "answer": "When necessary, and at least annually",
+        "explanation": "Article 56(6) makes the performance evaluation and its documentation update throughout the life cycle, and its second subparagraph adds that for class C and class D devices the performance evaluation report shall be updated when necessary, but at least annually, with the PMPF and post-market surveillance data. Classes A and B carry no annual floor, which is why the longer intervals look reasonable. The five-year answer borrows the maximum validity of a certificate under Annex IX, and that provision governs how long a certificate runs rather than how often the report is refreshed, while the summary of safety and performance is updated as soon as possible where necessary."
+      },
+      {
+        "question": "Annex IX sections 4.4 and 4.5 govern the notified body's review of the clinical evidence. What does that review involve?",
+        "answers": [
+          {
+            "answer": "An EU reference laboratory opinion, which Article 48(5) requires for every class C device"
+          },
+          {
+            "answer": "Reviewers with clinical expertise, external experts with current experience, and documented conclusions on equivalence"
+          },
+          {
+            "answer": "One representative device per generic device group, with the remaining devices assessed by sampling"
+          },
+          {
+            "answer": "Review by the competent authority of the Member State where the manufacturer is established"
+          }
+        ],
+        "answer": "Reviewers with clinical expertise, external experts with current experience, and documented conclusions on equivalence",
+        "explanation": "Annex IX 4.4 requires the notified body to review the clinical evidence in the performance evaluation report using employed device reviewers with sufficient clinical expertise and including external clinical experts with direct and current experience of the clinical application of the device in question. Section 4.5 adds that where the clinical evidence rests partly or totally on data from devices claimed to be equivalent, the notified body assesses the suitability of that data and shall clearly document its conclusions on the claimed equivalence. The tempting wrong answer is the EU reference laboratory opinion, which sits at 4.9 and is requested only where a laboratory has been designated in accordance with Article 100."
+      },
+      {
+        "question": "An assay keeps the same diagnostic sensitivity and specificity when it moves from a specialist clinic to a screening programme where the condition is far less common. What follows?",
+        "answers": [
+          {
+            "answer": "The predictive values fall, because they depend on how common the condition is"
+          },
+          {
+            "answer": "The diagnostic specificity falls, because many more healthy people are now tested"
+          },
+          {
+            "answer": "The diagnostic sensitivity falls, because there are fewer cases to detect"
+          },
+          {
+            "answer": "Nothing measurable changes, since sensitivity and specificity fix all four measures"
+          }
+        ],
+        "answer": "The predictive values fall, because they depend on how common the condition is",
+        "explanation": "Article 2(50) defines diagnostic sensitivity and Article 2(49) diagnostic specificity as abilities of the device to identify the presence or absence of the target marker, so both are fixed by the device and its cut-off rather than by the population. Article 2(51) to 2(53) define the predictive values as probabilities tied to a given population, and Article 2(54) defines the likelihood ratio the same way, so a fall in prevalence lowers the positive predictive value while sensitivity and specificity stand. The tempting wrong answer is that everything moves together, because Annex I 9.1(b) lists sensitivity and specificity in one breath with the predictive values and the likelihood ratio."
+      },
+      {
+        "question": "A manufacturer shows that its analyte is strongly associated with a disease and that its assay measures that analyte precisely. Why can the device still fail the performance evaluation?",
+        "answers": [
+          {
+            "answer": "Because analytical precision cannot be shown without a certified reference material"
+          },
+          {
+            "answer": "Because an association between the analyte and the disease is what clinical performance means"
+          },
+          {
+            "answer": "Because scientific validity must be established by a performance study, not by published literature"
+          },
+          {
+            "answer": "Because scientific validity covers the analyte, while clinical performance covers the device's results in the target population"
+          }
+        ],
+        "answer": "Because scientific validity covers the analyte, while clinical performance covers the device's results in the target population",
+        "explanation": "Article 2(38) defines scientific validity of an analyte as the association of that analyte with a clinical condition or a physiological state, which is a claim about the analyte and is settled by physiology and the literature. Article 2(41) defines clinical performance as the ability of the device to yield results correlated with that condition in accordance with the target population and intended user, which is a claim about the device and can fail even where the analyte is the right one. Article 56(3) keeps them as separate elements for exactly that reason, and the tempting wrong answer collapses the two, which is the confusion the Article 2 definitions exist to prevent."
+      },
+      {
+        "question": "Annex I draws some performance characteristics in 9.1(a) and others in 9.1(b). Which pair belongs to the clinical list?",
+        "answers": [
+          {
+            "answer": "Linearity and measuring range"
+          },
+          {
+            "answer": "Trueness (bias) and precision, including repeatability"
+          },
+          {
+            "answer": "Diagnostic sensitivity and positive predictive value"
+          },
+          {
+            "answer": "Limits of detection and quantitation, together with cut-off"
+          }
+        ],
+        "answer": "Diagnostic sensitivity and positive predictive value",
+        "explanation": "Annex I 9.1(a) names the analytical characteristics: analytical sensitivity, analytical specificity, trueness (bias), precision, accuracy, limits of detection and quantitation, measuring range, linearity, cut-off, criteria for specimen collection and handling, and control of interference and cross-reactions. Annex I 9.1(b) separately names the clinical characteristics: diagnostic sensitivity, diagnostic specificity, positive and negative predictive value, likelihood ratio, and expected values in normal and affected populations. The split is what Annex II builds on, with 6.1.2 expanding the analytical items and 6.2 carrying the clinical side in the performance evaluation report, and the tempting error is to hear diagnostic sensitivity as an analytical measure when Annex I places it with the population-dependent ones."
+      },
+      {
+        "question": "Annex II sets out the technical documentation as a numbered list. How many sections does it have, and what does the final one cover?",
+        "answers": [
+          {
+            "answer": "Five sections, ending with the benefit-risk analysis"
+          },
+          {
+            "answer": "Six sections, ending with product verification and validation"
+          },
+          {
+            "answer": "Seven sections, ending with the post-market surveillance plan"
+          },
+          {
+            "answer": "Three sections, ending with the information to be supplied"
+          }
+        ],
+        "answer": "Six sections, ending with product verification and validation",
+        "explanation": "Annex II lists six sections: device description and specification, information to be supplied, design and manufacturing, general safety and performance requirements, benefit-risk analysis, and product verification and validation. The surveillance plan is the one item that is not on that list, because Article 79 places it in Annex III section 1 although it still forms part of the technical documentation. Reading the benefit-risk analysis as the last section is the usual slip, since it reads like a conclusion."
+      },
+      {
+        "question": "In the technical documentation, section 6 of Annex II splits the performance evidence into subsections. Which mapping of those subsections is correct?",
+        "answers": [
+          {
+            "answer": "6.1 scientific validity, 6.2 analytical performance, 6.3 clinical performance"
+          },
+          {
+            "answer": "6.1 clinical performance, 6.2 scientific validity, 6.3 analytical performance"
+          },
+          {
+            "answer": "6.1 analytical performance, 6.2 the performance evaluation report, 6.3 stability"
+          },
+          {
+            "answer": "6.1 stability, 6.2 analytical performance, 6.3 the performance evaluation report"
+          }
+        ],
+        "answer": "6.1 analytical performance, 6.2 the performance evaluation report, 6.3 stability",
+        "explanation": "Annex II 6.1 holds the analytical performance material: the specimen types, the analytical performance characteristics and the analytical performance report of Annex XIII. 6.2 is the performance evaluation report itself, and scientific validity, analytical and clinical performance are the three reports it assembles under Annex XIII, not three subsections in their own right. 6.3 is stability. Mapping 6.1 to 6.3 onto validity, analytical and clinical is the mistake this question exists to catch."
+      },
+      {
+        "question": "A class C manufacturer has drawn up a post-market surveillance plan. Where does that plan sit among the documents it holds?",
+        "answers": [
+          {
+            "answer": "It is Section 2 of Annex III, filed beside the PSUR"
+          },
+          {
+            "answer": "It sits outside the technical documentation, with the vigilance records"
+          },
+          {
+            "answer": "It is Section 1 of Annex III and part of the technical documentation"
+          },
+          {
+            "answer": "It replaces the technical documentation once the device is on the market"
+          }
+        ],
+        "answer": "It is Section 1 of Annex III and part of the technical documentation",
+        "explanation": "Article 79 requires the post-market surveillance system to rest on a plan whose requirements are set out in Annex III section 1, and says in terms that the plan is part of the technical documentation specified in Annex II. Annex III section 2 covers the PSUR and the post-market surveillance report, which are the plan's outputs rather than the plan. Because the plan sits inside the technical documentation, the notified body assesses it with the rest of the file."
+      },
+      {
+        "question": "A manufacturer is deciding how to control a hazard its assay presents. What order of priority does Annex I impose on the available options?",
+        "answers": [
+          {
+            "answer": "Warnings to users, then protective measures, then safe design"
+          },
+          {
+            "answer": "Protective measures, then safe design, then information for safety"
+          },
+          {
+            "answer": "Information for safety, then safe design, then protective measures"
+          },
+          {
+            "answer": "Safe design, then protective measures, then information for safety"
+          }
+        ],
+        "answer": "Safe design, then protective measures, then information for safety",
+        "explanation": "Annex I section 4 requires risk control to follow that order: eliminate or reduce risks through safe design and manufacture, then take adequate protection measures where risks remain, and only then give information for safety. Section 3 makes risk management a continuous iterative process across the whole lifecycle, not a document written at design time, and sections 1 and 8 allow the residual risk only where it is judged acceptable when weighed against the benefit. Warning-first reasoning is the common shortcut, and the Annex I order rules it out."
+      },
+      {
+        "question": "In which language must the label and the instructions for use of a class C IVD be supplied?",
+        "answers": [
+          {
+            "answer": "Any official Union language the manufacturer chooses"
+          },
+          {
+            "answer": "Every official Union language of the Member States where it is sold"
+          },
+          {
+            "answer": "An official Union language determined by the Member State where it reaches the user"
+          },
+          {
+            "answer": "English, the working language of the notified body that certified it"
+          }
+        ],
+        "answer": "An official Union language determined by the Member State where it reaches the user",
+        "explanation": "Annex I chapter III section 20 makes the label and instructions for use content a general safety and performance requirement, itemised from 20.1 down to 20.4.2, and Article 10(10) settles the language: the official Union language or languages determined by the Member State in which the device is made available to the user or patient. The manufacturer therefore does not choose the language, and the duty is not to cover every Member State in advance, since it attaches to where the device reaches the user. English is a practice, not a rule. Article 51 sets a separate language rule for the certificate itself, tied to the Member State where the notified body is established."
+      },
+      {
+        "question": "What must metrological traceability establish for the values assigned to a device's calibrators and control materials?",
+        "answers": [
+          {
+            "answer": "Traceability to the manufacturer's own master lot of calibrator"
+          },
+          {
+            "answer": "Traceability to national guidance on good laboratory practice"
+          },
+          {
+            "answer": "Traceability to the highest calibrator the testing laboratory holds"
+          },
+          {
+            "answer": "Traceability through reference measurement procedures or reference materials of a higher metrological order"
+          }
+        ],
+        "answer": "Traceability through reference measurement procedures or reference materials of a higher metrological order",
+        "explanation": "Annex I 9.3 requires the values assigned to calibrators and control materials to be assured through suitable reference measurement procedures or suitable reference materials of a higher metrological order, and, where available, to certified reference materials or reference measurement procedures. Article 29(2)(f) carries that same traceability into the public summary of safety and performance for class C and D devices. An in-house master lot gives continuity but not metrological traceability, because it is not anchored to anything the manufacturer does not own."
+      },
+      {
+        "question": "What does the technical documentation have to show about software that is itself a device?",
+        "answers": [
+          {
+            "answer": "Evidence of validation as used in the finished device, with the hardware and operating systems the labelling names"
+          },
+          {
+            "answer": "A certificate for the software from its supplier, held with the design file"
+          },
+          {
+            "answer": "A declaration that the software was developed inside the manufacturer"
+          },
+          {
+            "answer": "A summary of the algorithm, in place of any testing evidence"
+          }
+        ],
+        "answer": "Evidence of validation as used in the finished device, with the hardware and operating systems the labelling names",
+        "explanation": "Annex I 16.2 requires software to be developed and manufactured in line with the state of the art, taking account of the principles of a development life cycle, risk management including information security, and verification and validation. Annex II 6.4 then asks for evidence of validation of the software as it is used in the finished device, typically the summary results of all in-house verification, validation and testing applicable in an actual user environment before final release, and covering the different hardware configurations and, where applicable, the operating systems identified in the labelling. IEC 62304 for the software lifecycle and IEC 62366-1 for usability are the standards normally used to show that state of the art, but they are standards, not requirements of the Regulation."
+      },
+      {
+        "question": "How many lots must a claimed shelf life for an IVD be built on under Annex II?",
+        "answers": [
+          {
+            "answer": "One lot, provided it was made under routine conditions"
+          },
+          {
+            "answer": "At least three lots, which need not be consecutive"
+          },
+          {
+            "answer": "At least three consecutive production lots"
+          },
+          {
+            "answer": "Two lots, one from a separate manufacturing site"
+          }
+        ],
+        "answer": "At least three lots, which need not be consecutive",
+        "explanation": "Annex II 6.3.1 requires shelf-life testing on at least three different lots manufactured under conditions essentially equivalent to routine production, and states that the three lots do not need to be consecutive. Accelerated or extrapolated data are accepted for an initial claim but must be followed up with real time stability studies. Section 6.3 also carries in-use stability, on one lot reflecting actual routine use, and shipping stability, on one lot under real or simulated shipping conditions, so the three-lot rule belongs to the shelf-life claim alone."
+      },
+      {
+        "question": "Which identifier does a notified body put on a class C certificate, and which does the manufacturer then give to the UDI database?",
+        "answers": [
+          {
+            "answer": "The UDI-DI, assigned at each packaging level"
+          },
+          {
+            "answer": "The UDI-PI, carrying lot and expiry data"
+          },
+          {
+            "answer": "The SRN of the authorised representative"
+          },
+          {
+            "answer": "The Basic UDI-DI, assigned before the application to the body"
+          }
+        ],
+        "answer": "The Basic UDI-DI, assigned before the application to the body",
+        "explanation": "Article 26(1) requires the manufacturer to assign a Basic UDI-DI before placing the device on the market and to provide it to the UDI database with the core data elements of Annex VI Part B. Article 26(2) requires the assignment to happen before the manufacturer applies to a notified body for the procedures it lists, has the notified body reference the Basic UDI-DI on the certificate, and has the manufacturer provide it to the database after the certificate issues. Annex XII makes the Basic UDI-DI part of the certificate's minimum content. The UDI-DI is a different identifier, assigned per packaging level under Annex VI Part C, so it cannot be the one on the certificate."
+      },
+      {
+        "question": "No harmonised standard covers the analytical performance of a new class C assay. What follows for the manufacturer?",
+        "answers": [
+          {
+            "answer": "Conformity with the GSPRs must still be established and argued against the state of the art"
+          },
+          {
+            "answer": "The device cannot be CE marked until a harmonised standard exists"
+          },
+          {
+            "answer": "Conformity is presumed, because there is no standard to fall short of"
+          },
+          {
+            "answer": "A common specification adopted by the Commission stands in place of the GSPRs"
+          }
+        ],
+        "answer": "Conformity with the GSPRs must still be established and argued against the state of the art",
+        "explanation": "Annex I 9.1 requires performance to be suitable for the purposes in Article 2(2) and suitable with regard to the performance intended, taking account of the generally acknowledged state of the art, so the benchmark exists whether or not a standard does. Article 8(1) gives conformity with a harmonised standard only the effect of a presumption of conformity, and only where the reference to the standard has been published in the Official Journal. Article 9(3) makes a common specification binding unless the manufacturer duly justifies solutions of at least equivalent safety and performance, which is a route through the requirement, not a replacement for it."
+      },
+      {
+        "question": "A manufacturer wants to place a class C device on the market. Which conformity assessment does Article 48 require?",
+        "answers": [
+          {
+            "answer": "The EU declaration of conformity, with the technical documentation kept in house"
+          },
+          {
+            "answer": "Annex IX chapters I and III, including assessment of the technical documentation"
+          },
+          {
+            "answer": "Annex IX chapters I, II except section 5, and III"
+          },
+          {
+            "answer": "Annex X type-examination coupled with Annex XI production quality assurance"
+          }
+        ],
+        "answer": "Annex IX chapters I and III, including assessment of the technical documentation",
+        "explanation": "Article 48(7) sends a class C device, other than a device for performance study, through Chapters I and III of Annex IX and expressly includes the technical documentation assessment of Sections 4.4 to 4.8. Only class A may self-declare, under Article 48(10), so there is no route to a class C marking without a notified body. Chapters I, II and III are the class D package of Article 48(3), and the Annex X plus Annex XI pairing is the optional alternative of Article 48(8), not the default."
+      },
+      {
+        "question": "Under Annex IX, what does the notified body issue after the quality management system audit, and what after the technical documentation assessment?",
+        "answers": [
+          {
+            "answer": "An EU quality management system certificate, and an EU type-examination certificate"
+          },
+          {
+            "answer": "A single EU quality management system certificate covering the system and each device"
+          },
+          {
+            "answer": "An EU technical documentation assessment certificate, and an EU quality management system certificate"
+          },
+          {
+            "answer": "An EU quality management system certificate, and an EU technical documentation assessment certificate"
+          }
+        ],
+        "answer": "An EU quality management system certificate, and an EU technical documentation assessment certificate",
+        "explanation": "Annex IX Section 2.3 ends with an EU quality management system certificate once the system conforms, and Section 4.10 ends with an EU technical documentation assessment certificate once the device conforms. Two certificates, two objects: the system on one side and the device on the other, and Annex XII Chapter I point 2 keeps each certificate tied to one procedure. The EU type-examination certificate belongs to Annex X, and reversing the order of the two Annex IX certificates is the usual slip."
+      },
+      {
+        "question": "A class C manufacturer does not want the Annex IX route. What may it choose instead under Article 48(8)?",
+        "answers": [
+          {
+            "answer": "Annex X type-examination coupled with Annex XI, except section 5 of Annex XI"
+          },
+          {
+            "answer": "Annex X type-examination coupled with Annex XI in full"
+          },
+          {
+            "answer": "Annex IX chapter II in place of chapter I"
+          },
+          {
+            "answer": "Nothing: Annex IX is the only route open to a class C manufacturer"
+          }
+        ],
+        "answer": "Annex X type-examination coupled with Annex XI, except section 5 of Annex XI",
+        "explanation": "Article 48(8) lets a class C manufacturer replace the Annex IX procedure with Annex X type-examination coupled with Annex XI production quality assurance, with Section 5 of Annex XI carved out. That section is the verification of each manufactured batch of class D devices, which has no place in a class C file. Annex IX stays available throughout, because the alternative is a choice and not an obligation."
+      },
+      {
+        "question": "In the documentation assessment under Annex IX, what does the notified body sample for class C, and what for class B?",
+        "answers": [
+          {
+            "answer": "Every device of the group, since class C documentation cannot be sampled"
+          },
+          {
+            "answer": "One representative device per category of devices, exactly as for class B"
+          },
+          {
+            "answer": "One representative device per generic device group for class B, and per category for class C"
+          },
+          {
+            "answer": "At least one representative device per generic device group, against one per category of devices for class B"
+          }
+        ],
+        "answer": "At least one representative device per generic device group, against one per category of devices for class B",
+        "explanation": "Article 48(7) requires at least one representative device per generic device group for class C, while Article 48(9) requires one per category of devices for class B. Article 2(8) defines a generic device group as a set of devices with the same or similar intended purpose or a commonality of technology, so the two limbs are counted in different units and the words are not interchangeable. Swapping the two units is the classic error, and no provision asks for the assessment of every device."
+      },
+      {
+        "question": "How does a notified body decide which technical documentation samples to assess during a class C quality management system audit?",
+        "answers": [
+          {
+            "answer": "By random selection among the devices the manufacturer has already certified"
+          },
+          {
+            "answer": "By a fixed percentage of the devices in the generic device group"
+          },
+          {
+            "answer": "On documented criteria such as novelty and patient impact, and it records its rationale"
+          },
+          {
+            "answer": "By the number of devices the manufacturer places on the market each year"
+          }
+        ],
+        "answer": "On documented criteria such as novelty and patient impact, and it records its rationale",
+        "explanation": "The third paragraph of Annex IX Section 2.3 lists the criteria: the novelty of the technology, the potential impact on the patient and on standard medical practice, similarities in design, technology, manufacturing and sterilisation, the intended purpose and the results of earlier assessments, all read with the MDCG guidance published under Article 99. The same paragraph requires the notified body to document its rationale for the samples taken. The duty is to make the selection auditable, and no provision fixes a sampling rate."
+      },
+      {
+        "question": "How often does surveillance take place, and what does the notified body add for a class C device?",
+        "answers": [
+          {
+            "answer": "At least once every five years, with an unannounced audit each time"
+          },
+          {
+            "answer": "At least once every three years, with a full technical documentation reassessment"
+          },
+          {
+            "answer": "Only when the manufacturer reports a substantial change to the device range"
+          },
+          {
+            "answer": "At least once every 12 months, plus a technical documentation assessment on further representative samples"
+          }
+        ],
+        "answer": "At least once every 12 months, plus a technical documentation assessment on further representative samples",
+        "explanation": "Annex IX Section 3.3 requires appropriate audits and assessments at least once every 12 months to confirm that the approved quality management system and the post-market surveillance plan are applied, and Section 3.5 adds, for class C, an assessment of the technical documentation on further representative samples. Those samples follow the rationale the notified body documented under Section 2.3. The five-year interval belongs to the unannounced audits of Section 3.4, which is a different instrument and may be combined with the surveillance."
+      },
+      {
+        "question": "What does Annex IX require of the unannounced on-site audits of a manufacturer's site?",
+        "answers": [
+          {
+            "answer": "They are announced to the manufacturer at least 30 days before the visit"
+          },
+          {
+            "answer": "They replace the periodic surveillance assessment once a certificate has been issued"
+          },
+          {
+            "answer": "They happen at random at least once every five years, on a plan not disclosed to the manufacturer"
+          },
+          {
+            "answer": "They happen only after a serious incident has been reported to the competent authority"
+          }
+        ],
+        "answer": "They happen at random at least once every five years, on a plan not disclosed to the manufacturer",
+        "explanation": "Annex IX Section 3.4 requires unannounced audits at random at least once every five years, which may be combined with the surveillance assessment of Section 3.3 or performed in addition to it, from a plan the notified body draws up and does not disclose. Within them the notified body tests an adequate sample of the devices produced or of the manufacturing process, having specified its sampling criteria and testing procedure first. Announcing the visit defeats the mechanism, and a vigilance report is not a precondition."
+      },
+      {
+        "question": "For how long is an EU certificate issued under Annex IX valid?",
+        "answers": [
+          {
+            "answer": "Exactly five years from the date of issue, with no extension possible"
+          },
+          {
+            "answer": "For the period it states, not exceeding five years, extendable by further periods each not exceeding five years"
+          },
+          {
+            "answer": "For the period it states, not exceeding three years, extendable once by three years"
+          },
+          {
+            "answer": "Indefinitely, until the manufacturer makes a substantial change"
+          }
+        ],
+        "answer": "For the period it states, not exceeding five years, extendable by further periods each not exceeding five years",
+        "explanation": "Article 51(2) makes the period the certificate itself indicates the term of validity, with five years as the ceiling, and allows extension on application, after a re-assessment under the applicable conformity assessment procedure, for further periods each also at most five years. Five years is therefore a maximum and not a fixed term, so a certificate may state less. The same article keeps a supplement valid only as long as the certificate it supplements."
+      },
+      {
+        "question": "A class C manufacturer plans a substantial change to an approved device. What does Annex IX require before the change is made?",
+        "answers": [
+          {
+            "answer": "It informs the notified body, which approves a supplement or requires a new conformity assessment"
+          },
+          {
+            "answer": "It records the change in the quality manual and presents it at the next surveillance audit"
+          },
+          {
+            "answer": "It notifies the competent authority, which amends the certificate directly"
+          },
+          {
+            "answer": "It applies for a new certificate, since any substantial change ends the existing one"
+          }
+        ],
+        "answer": "It informs the notified body, which approves a supplement or requires a new conformity assessment",
+        "explanation": "Annex IX Section 4.11 requires the manufacturer to inform the notified body that issued the EU technical documentation assessment certificate, which assesses the planned change and decides whether a new conformity assessment under Article 48 is needed or whether a supplement to that certificate will do. Section 2.4 applies the same logic to the quality management system and the device range covered, where approval takes the form of a supplement to the EU quality management system certificate. Saving the change for the next surveillance visit is too late, because approval comes before the change is introduced."
+      },
+      {
+        "question": "A companion diagnostic is assessed under Annex IX. What deadlines apply to the consultation with the medicinal products authority or the EMA?",
+        "answers": [
+          {
+            "answer": "60 days, extendable once by 60, and 30 days where a later change is assessed"
+          },
+          {
+            "answer": "60 days, extendable once by 30, and 60 days where a later change is assessed"
+          },
+          {
+            "answer": "30 days, extendable once by 30, and 60 days where a later change is assessed"
+          },
+          {
+            "answer": "90 days, with no extension, and 30 days where a later change is assessed"
+          }
+        ],
+        "answer": "60 days, extendable once by 60, and 30 days where a later change is assessed",
+        "explanation": "Annex IX Section 5.2(d) gives the consulted authority 60 days from receipt of all the necessary documentation, a period that may be extended once for a further 60 days on justified grounds, and Section 5.2(f) gives it 30 days for a change handled by a supplement. The notified body must give due consideration to the opinion before issuing the EU technical documentation assessment certificate and must convey its final decision to that authority. The 60 days for an EU reference laboratory opinion under Section 4.9 is a separate clock."
+      },
+      {
+        "question": "A manufacturer gathers post-market data on the quality, performance and safety of a device over its whole lifetime, as Article 78 requires. What must happen to that output?",
+        "answers": [
+          {
+            "answer": "It is filed once a year with the competent authority of the Member State of establishment."
+          },
+          {
+            "answer": "It updates the technical documentation, including the benefit-risk determination and the performance evaluation."
+          },
+          {
+            "answer": "It replaces the performance evaluation that supported the original conformity assessment."
+          },
+          {
+            "answer": "It is summarised in a periodic safety update report, whatever the risk class of the device."
+          }
+        ],
+        "answer": "It updates the technical documentation, including the benefit-risk determination and the performance evaluation.",
+        "explanation": "Article 78(1) requires each manufacturer to plan, establish, document, implement, maintain and update a post-market surveillance system proportionate to the risk class, and Article 78(2) makes it a tool for drawing conclusions and monitoring preventive and corrective action. Article 78(3) then lists what the gathered data is used for, from updating the benefit-risk determination and the risk management to updating the design information, the instructions for use and the performance evaluation, and it closes with the sentence that the technical documentation shall be updated accordingly. The last distractor borrows the periodic safety update report, which Article 81 reserves for class C and class D devices."
+      },
+      {
+        "question": "The post-market surveillance system must rest on one written document, whose required content is set out in section 1 of Annex III. Which document is it, and where does it sit?",
+        "answers": [
+          {
+            "answer": "The post-market surveillance report, which is filed in the electronic system."
+          },
+          {
+            "answer": "The performance evaluation plan, which stands outside the technical documentation."
+          },
+          {
+            "answer": "The clinical performance study plan, which belongs to the performance evaluation report."
+          },
+          {
+            "answer": "The post-market surveillance plan, which forms part of the technical documentation."
+          }
+        ],
+        "answer": "The post-market surveillance plan, which forms part of the technical documentation.",
+        "explanation": "Article 79 is a single short provision with two duties: the system described in Article 78 shall be based on a post-market surveillance plan meeting the requirements of section 1 of Annex III, and that plan shall be part of the technical documentation specified in Annex II. A plan is the basis of a system, so the tempting wrong answer is the post-market surveillance report, which Article 80 asks class A and B manufacturers to prepare from the data the plan produced. The performance evaluation plan belongs to Annex XIII and answers a different question."
+      },
+      {
+        "question": "Which report must a class C manufacturer produce on its post-market data, and at what frequency?",
+        "answers": [
+          {
+            "answer": "A post-market surveillance report, at least annually."
+          },
+          {
+            "answer": "A post-market surveillance report, updated when necessary."
+          },
+          {
+            "answer": "A periodic safety update report, updated at least annually."
+          },
+          {
+            "answer": "A periodic safety update report, updated at least every five years."
+          }
+        ],
+        "answer": "A periodic safety update report, updated at least annually.",
+        "explanation": "Article 80 gives the post-market surveillance report to class A and B manufacturers and asks for it to be updated when necessary, while Article 81(1) gives the periodic safety update report to class C and class D manufacturers and requires that it be updated at least annually throughout the lifetime of the device. A class C manufacturer therefore sits on the Article 81 side of the line, which is why the first two options are the wrong report for the right class. The five-year interval in the last option recalls the maximum validity of a notified body certificate under Article 51(2), not a reporting cycle."
+      },
+      {
+        "question": "For a technical reason a manufacturer withdraws a device from the field while it is still legally on the market. Under Article 82, when must the resulting field safety corrective action be reported?",
+        "answers": [
+          {
+            "answer": "Without undue delay and in advance of the action being undertaken, except in cases of urgency."
+          },
+          {
+            "answer": "Within 15 days after the action has been undertaken and the affected users informed."
+          },
+          {
+            "answer": "Within 30 days after the action, with an explanatory statement attached."
+          },
+          {
+            "answer": "Only where the same action was also undertaken for a device placed in a third country."
+          }
+        ],
+        "answer": "Without undue delay and in advance of the action being undertaken, except in cases of urgency.",
+        "explanation": "Article 82(1)(b) makes any field safety corrective action in respect of a device made available on the Union market reportable, and its second subparagraph sends the report through the electronic system of Article 87. Article 82(8) then fixes the timing: except in cases of urgency in which the manufacturer needs to undertake the action immediately, the report goes in without undue delay and in advance of the action being undertaken, because the authorities need to see the correction before patients are affected. Fifteen days in the second option is the serious-incident deadline of Article 82(3), which this paragraph does not borrow."
+      },
+      {
+        "question": "Article 82 sets the deadlines for reporting a serious incident. Taking the general rule first, which set is correct?",
+        "answers": [
+          {
+            "answer": "10 days, 5 days for death or unanticipated serious deterioration, 2 days for a serious public health threat."
+          },
+          {
+            "answer": "15 days, 10 days for death or unanticipated serious deterioration, 5 days for a serious public health threat."
+          },
+          {
+            "answer": "30 days, 15 days for death or unanticipated serious deterioration, 2 days for a serious public health threat."
+          },
+          {
+            "answer": "15 days, 10 days for death or unanticipated serious deterioration, 2 days for a serious public health threat."
+          }
+        ],
+        "answer": "15 days, 10 days for death or unanticipated serious deterioration, 2 days for a serious public health threat.",
+        "explanation": "Article 82(3) requires a report immediately after the manufacturer has established a causal relationship or that one is reasonably possible, and not later than 15 days after it becomes aware of the incident. Article 82(4) overrides that timeline for a serious public health threat, where the report is due immediately and not later than 2 days after the manufacturer becomes aware of the threat, and Article 82(5) overrides it for death or an unanticipated serious deterioration in a person's state of health, where the cap is 10 days after the date on which the manufacturer becomes aware of the incident. Paragraphs 4 and 5 open with notwithstanding paragraph 3, so they shorten the general deadline rather than extend it. A 30-day deadline comes from the directive that this regulation replaced, and it no longer applies."
+      },
+      {
+        "question": "A quantitative assay reports a false negative at very low analyte concentrations. The instructions for use and the technical documentation state that failure mode and quantify its rate; a laboratory now reports exactly such a result. How is it handled?",
+        "answers": [
+          {
+            "answer": "It is a serious incident and must be reported within 15 days of the manufacturer becoming aware."
+          },
+          {
+            "answer": "It is excluded from serious-incident reporting and handled by trend reporting instead."
+          },
+          {
+            "answer": "It needs no report and no analysis, because the failure was already known before the device was placed on the market."
+          },
+          {
+            "answer": "It must be reported as a field safety corrective action in advance of any action being taken."
+          }
+        ],
+        "answer": "It is excluded from serious-incident reporting and handled by trend reporting instead.",
+        "explanation": "Article 82(1)(a) requires reports of any serious incident except expected erroneous results which are clearly documented and quantified in the product information and in the technical documentation and which are subject to trend reporting pursuant to Article 83. The exception is narrow and evidential: the result must be expected, the rate must be quantified, and both the product information and the technical documentation must carry it, so the same result in a device whose information does not quantify the rate stays reportable under paragraph 1(a). The third option goes too far, because Article 83 still obliges the manufacturer to watch for a statistically significant increase against the stated performance, and Article 82(11) lets a competent authority demand a full report plus an explanatory statement where it disagrees with the manufacturer's conclusion."
+      },
+      {
+        "question": "How do the duties differ between a class C and a class D manufacturer for delivering the periodic safety update report?",
+        "answers": [
+          {
+            "answer": "Class C: available to the notified body and on request to authorities; class D: submitted in the electronic system."
+          },
+          {
+            "answer": "Class C: submitted in the electronic system to the notified body; class D: available to the notified body only."
+          },
+          {
+            "answer": "Class C: available to the notified body only; class D: available on request to the competent authorities."
+          },
+          {
+            "answer": "Class C: submitted in the electronic system; class D: submitted directly to the Commission without review by the body."
+          }
+        ],
+        "answer": "Class C: available to the notified body and on request to authorities; class D: submitted in the electronic system.",
+        "explanation": "Article 81(2) puts only class D reports into the electronic system referred to in Article 87, addressed to the notified body involved in the conformity assessment under Article 48, and that body reviews the report and adds its evaluation to the system with details of any action taken before the whole file is made available to competent authorities. Article 81(3) asks class C manufacturers only to make the report available to that notified body and, upon request, to competent authorities, which is a lower duty than submission. The reflex to push every vigilance document into the electronic system comes from Article 82(1), where serious-incident and field safety corrective action reports really do travel that way."
+      },
+      {
+        "question": "Trend reporting under Article 83 is triggered by a statistically significant increase in what, and where must the manufacturer have fixed how it is detected?",
+        "answers": [
+          {
+            "answer": "Severity of serious incidents only, with the method fixed in the periodic safety update report."
+          },
+          {
+            "answer": "Any incident whatsoever, serious or not, with the method fixed by the notified body during its review."
+          },
+          {
+            "answer": "Frequency or severity of non-serious incidents or expected erroneous results, with method and observation period fixed in the post-market surveillance plan."
+          },
+          {
+            "answer": "Frequency or severity of serious incidents, with the observation period fixed by the competent authority in advance."
+          }
+        ],
+        "answer": "Frequency or severity of non-serious incidents or expected erroneous results, with method and observation period fixed in the post-market surveillance plan.",
+        "explanation": "Article 83(1) covers any statistically significant increase in the frequency or severity of incidents that are not serious incidents and that could have a significant impact on the benefit-risk analysis, and any significant increase in expected erroneous results measured against the stated performance of the device as specified in the technical documentation and product information. Its second subparagraph requires the manufacturer to specify in the post-market surveillance plan referred to in Article 79 how those incidents are managed, the methodology used for determining a statistically significant increase, and the observation period. Trend reports, unlike class C periodic safety update reports, do go through the electronic system of Article 87, so the second option places the method in the wrong document."
+      },
+      {
+        "question": "Before a class C manufacturer applies to a notified body, what must it already hold?",
+        "answers": [
+          {
+            "answer": "A validated summary of safety and performance drawn up for the device"
+          },
+          {
+            "answer": "A manufacturer identification code from the UDI issuing entity"
+          },
+          {
+            "answer": "A single registration number, issued once its registration data were verified"
+          },
+          {
+            "answer": "A notified body number, allocated by the authority responsible for notified bodies"
+          }
+        ],
+        "answer": "A single registration number, issued once its registration data were verified",
+        "explanation": "Article 28(1) requires the manufacturer to submit the Annex VI Part A Section 1 information to the electronic system before applying to a notified body, whenever the conformity assessment needs one. Under Article 28(2) the competent authority verifies the data, obtains the single registration number from that system and issues it to the manufacturer. Article 28(3) then makes the SRN the identifier the manufacturer uses in the application and when accessing Eudamed for its Article 26 obligations. The UDI issuing entity assigns UDI codes and has nothing to do with operator registration, so its involvement is a different duty."
+      },
+      {
+        "question": "When is the Basic UDI-DI for a class C device assigned, and where is it first referenced outside the manufacturer's own files?",
+        "answers": [
+          {
+            "answer": "After the certificate is issued, when the device is registered in Eudamed"
+          },
+          {
+            "answer": "Before the notified body application, and it is then referenced on the certificate"
+          },
+          {
+            "answer": "When the first production lot is released, and it is then printed on the label"
+          },
+          {
+            "answer": "When the performance evaluation is completed, and it is then filed in the technical documentation"
+          }
+        ],
+        "answer": "Before the notified body application, and it is then referenced on the certificate",
+        "explanation": "Article 26(2) requires the Basic UDI-DI to be assigned before the manufacturer applies to a notified body for the assessments listed there, which include Article 48(7) for class C. The notified body then includes a reference to the Basic UDI-DI on the certificate, and after the certificate is issued and before placing the device on the market the manufacturer provides it to the UDI database. Article 26(1) states the general rule that the Basic UDI-DI goes to the UDI database before placing on the market, while Article 26(2) adds the earlier application step for the notified-body classes. The label carries the UDI, which is a different code from the model-level Basic UDI-DI."
+      },
+      {
+        "question": "For a class C device, who validates the draft summary of safety and performance and who uploads it to Eudamed?",
+        "answers": [
+          {
+            "answer": "The manufacturer validates the draft and uploads the final text itself"
+          },
+          {
+            "answer": "The competent authority validates the draft and the notified body uploads it"
+          },
+          {
+            "answer": "The European Commission validates the draft and Eudamed publishes it on notification"
+          },
+          {
+            "answer": "The notified body does both: it validates the draft and uploads the summary"
+          }
+        ],
+        "answer": "The notified body does both: it validates the draft and uploads the summary",
+        "explanation": "Article 29(1) makes the draft summary part of the documentation submitted to the notified body, which validates it and then uploads the summary to Eudamed. The manufacturer draws the summary up, but writing it is not validating it, and the two roles fall to different parties. The same provision requires the manufacturer to mention on the label or in the instructions for use where the summary is available. A competent authority has no role in this step, its Eudamed work sitting in the operator registration and market surveillance modules."
+      },
+      {
+        "question": "Which description of the UDI and of its device identifier matches Annex VI?",
+        "answers": [
+          {
+            "answer": "A UDI is a single code whose device identifier is shared by every packaging level"
+          },
+          {
+            "answer": "A UDI is a UDI-DI plus a UDI-PI, and the UDI-DI is unique at each packaging level"
+          },
+          {
+            "answer": "A UDI is a UDI-PI alone, and the UDI-DI identifies only the production lot"
+          },
+          {
+            "answer": "A UDI is a Basic UDI-DI plus a UDI-PI, repeated unchanged at every packaging level"
+          }
+        ],
+        "answer": "A UDI is a UDI-DI plus a UDI-PI, and the UDI-DI is unique at each packaging level",
+        "explanation": "Annex VI Part C 3.3 says the UDI contains two parts, a UDI-DI and a UDI-PI, and 3.4 makes the UDI-DI unique at each level of device packaging. Article 2(15) defines the UDI as the character string, built on internationally accepted coding standards, that allows unambiguous identification of specific devices on the market. The Basic UDI-DI sits one level up: Part C defines it as the primary identifier of a device model, the main key for UDI database records and the identifier referenced in certificates and EU declarations of conformity. Confusing the two is the common error, and the Basic UDI-DI never appears on the UDI carrier."
+      },
+      {
+        "question": "A manufacturer changes the software of a class C device. When does that change require a new UDI-DI rather than only a new UDI-PI?",
+        "answers": [
+          {
+            "answer": "When it changes performance, safety, intended use or interpretation of data"
+          },
+          {
+            "answer": "When any revision is released, because software identification belongs in the UDI-PI"
+          },
+          {
+            "answer": "When a security patch is applied, because it alters the code being identified"
+          },
+          {
+            "answer": "Only when the notified body issues a supplement to the certificate"
+          }
+        ],
+        "answer": "When it changes performance, safety, intended use or interpretation of data",
+        "explanation": "Annex VI Part C 6.2.2 requires a new UDI-DI for a modification that changes the original performance, the safety or the intended use, or the interpretation of data, and it names new or modified algorithms, database structures, operating platform, architecture or interfaces. Section 6.2.3 sends minor revisions, meaning bug fixes, usability enhancements not made for safety, security patches and operating efficiency, to a new UDI-PI only. The general rule in Section 3.9 applies the same test, a new UDI-DI whenever a change could lead to misidentification or an ambiguity in traceability, with the seven listed data elements as particular cases. A certificate supplement is a notified-body act under Article 51(2) and does not by itself decide UDI assignment."
+      },
+      {
+        "question": "Which statement about the mandatory use of Eudamed modules is correct?",
+        "answers": [
+          {
+            "answer": "All seven electronic systems of Article 30(2) have been mandatory since 26 May 2022"
+          },
+          {
+            "answer": "The vigilance module became mandatory together with the other modules on 28 May 2026"
+          },
+          {
+            "answer": "Only actor registration is mandatory, while device registration stays voluntary"
+          },
+          {
+            "answer": "Four modules became mandatory on 28 May 2026, while the vigilance and performance-study systems are not yet functional"
+          }
+        ],
+        "answer": "Four modules became mandatory on 28 May 2026, while the vigilance and performance-study systems are not yet functional",
+        "explanation": "Article 113(3)(f) postponed the Eudamed obligations to six months after publication of the Article 34(3) notice, and Commission Decision (EU) 2025/2371, published on 27 November 2025, confirmed functionality for actor registration, UDI and device registration, notified bodies and certificates, and market surveillance. Those four became mandatory on 28 May 2026. The vigilance system and the performance-study system listed in Article 30(2), points (f) and (e), were not covered by the notice and are not yet functional, so serious incidents and field safety corrective actions still go to the competent authorities under Article 82(1). No mandatory date has been set for those two modules, so do not assume one."
+      },
+      {
+        "question": "A notified body suspends a class C certificate. What must it do with that information, and who can see it?",
+        "answers": [
+          {
+            "answer": "Notify only the manufacturer and the authority responsible for notified bodies, in confidence"
+          },
+          {
+            "answer": "Report it to the competent authority, which publishes it in a national register"
+          },
+          {
+            "answer": "Enter it in the electronic system on notified bodies and certificates, where it is public"
+          },
+          {
+            "answer": "Record it in a certificate supplement, which becomes public when the certificate is renewed"
+          }
+        ],
+        "answer": "Enter it in the electronic system on notified bodies and certificates, where it is public",
+        "explanation": "Article 51(5) requires the notified body to enter in the electronic system referred to in Article 52 all information on certificates issued, including amendments and supplements, and on certificates that are suspended, reinstated, withdrawn or refused, and on restrictions imposed on certificates. The same paragraph makes that information accessible to the public. Article 52 lists what that system collates and processes, including the information regarding certificates referred to in Article 51(5). Publication therefore runs through Eudamed itself and does not depend on a national register or on a renewal."
+      },
+      {
+        "question": "Which set of elements must a summary of safety and performance include?",
+        "answers": [
+          {
+            "answer": "The Basic UDI-DI and SRN, the performance evaluation summary and PMPF, metrological traceability, and residual risks"
+          },
+          {
+            "answer": "The design dossier, the clinical evidence, the sterilisation validation and the batch release records"
+          },
+          {
+            "answer": "The post-market surveillance plan, the PSUR, the trend report and the field safety notice"
+          },
+          {
+            "answer": "The notified body assessment report, the certificate number and the date of the last audit"
+          }
+        ],
+        "answer": "The Basic UDI-DI and SRN, the performance evaluation summary and PMPF, metrological traceability, and residual risks",
+        "explanation": "Article 29(2) sets the minimum content, opening with the identification of the device and the manufacturer, including the Basic UDI-DI and, if already issued, the SRN. It goes on to the summary of the performance evaluation referred to in Annex XIII with relevant information on the post-market performance follow-up, and to the metrological traceability of assigned values, so a quantitative assay names the reference material or procedure behind its values. Point (h) adds residual risks, undesirable effects, warnings and precautions. The PSUR is a different document under Article 81, which is where a list of post-market items belongs."
+      },
+      {
+        "question": "How does a conformity assessment body become a notified body for in vitro diagnostic devices?",
+        "answers": [
+          {
+            "answer": "The Commission licenses it by implementing act after consulting the MDCG"
+          },
+          {
+            "answer": "A Member State's authority designates it, and the Commission publishes it with an identification number"
+          },
+          {
+            "answer": "A national accreditation body accredits it, and that accreditation is the designation"
+          },
+          {
+            "answer": "The MDCG designates it by a vote of the Member States' representatives"
+          }
+        ],
+        "answer": "A Member State's authority designates it, and the Commission publishes it with an identification number",
+        "explanation": "Article 38(1) and (2) let only the Member States designate a body whose Article 35 assessment has been completed, and require them to notify it through NANDO; Article 39(1) then has the Commission assign a single identification number, and Article 39(2) has the Commission publish the list of notified bodies with their numbers and the types of devices for which they are notified. The Commission's part is numbering and publication, not permission, so the licensing answer takes the second step for the first. Accreditation is evidence the designating authority weighs under Annex VII rather than the designation itself, and the MDCG only gives a recommendation under Article 38(4)."
+      },
+      {
+        "question": "What defines the scope of a notified body's designation, so that one body may be designated for some IVD codes and not others?",
+        "answers": [
+          {
+            "answer": "Every IVD device, because the designation is granted to the body as a whole"
+          },
+          {
+            "answer": "The classes A to D of Annex VIII, with no finer breakdown of devices"
+          },
+          {
+            "answer": "The IVR and IVS codes listed in Annex II to Regulation (EU) 2017/2185"
+          },
+          {
+            "answer": "Whichever devices the body happens to have certified since it was designated"
+          }
+        ],
+        "answer": "The IVR and IVS codes listed in Annex II to Regulation (EU) 2017/2185",
+        "explanation": "Article 34(2) makes the applicant state the types of devices it seeks, and Article 38(3) requires the notification to set out the scope using the codes referred to in Article 38(13); those codes and the corresponding types of devices are listed in Annex II to Commission Implementing Regulation (EU) 2017/2185, which runs numbered IVR groups reflecting the design and intended purpose and then a part II of horizontal IVS codes such as near-patient testing, self-testing and companion diagnostics. Article 2 of that regulation directs applicants to that list, and Article 49(1) puts the matching duty on the manufacturer, which may apply only to a body designated for the types of devices concerned. The scope therefore attaches to codes, not to the body in general."
+      },
+      {
+        "question": "What does Article 46 require of a notified body's fees?",
+        "answers": [
+          {
+            "answer": "Fee levels must be capped by a Commission implementing act"
+          },
+          {
+            "answer": "Fees are negotiated per project and stay confidential between the two parties"
+          },
+          {
+            "answer": "A list of standard fees must be established and made publicly available"
+          },
+          {
+            "answer": "Fees must be waived for small and medium-sized enterprises"
+          }
+        ],
+        "answer": "A list of standard fees must be established and made publicly available",
+        "explanation": "Article 46 is a single sentence: notified bodies shall establish lists of their standard fees for the conformity assessment activities that they carry out and shall make those lists publicly available. Annex VII 1.2.8 adds that they must operate on consistent, fair and reasonable terms and conditions, taking into account the interests of small and medium-sized enterprises in relation to fees, which is a fairness test rather than a waiver. The Regulation fixes no amount and no cap anywhere, so the duty it creates is transparency about the body's own standard fees."
+      },
+      {
+        "question": "A company wants to advise IVD manufacturers on technical documentation and also to certify class C devices as a notified body. What does Annex VII allow?",
+        "answers": [
+          {
+            "answer": "It may certify but must not advise on the devices it assesses, and former advisers wait three years"
+          },
+          {
+            "answer": "It may do both, because impartiality concerns the ownership of the body rather than its services"
+          },
+          {
+            "answer": "It may do both, provided the advisory work sits in a separate subsidiary or department"
+          },
+          {
+            "answer": "It may do both, provided its top-level management publishes declarations of interest"
+          }
+        ],
+        "answer": "It may certify but must not advise on the devices it assesses, and former advisers wait three years",
+        "explanation": "Annex VII 1.2.1 makes the body a third party independent of the manufacturer, and 1.2.3 then adds the specific bars: it must not be the designer, manufacturer, supplier, installer, purchaser, owner or maintainer of the devices it assesses under 1.2.3(a), and under 1.2.3(d) it must not offer or provide consultancy services to the manufacturer, its authorised representative, a supplier or a commercial competitor as regards the design, construction, marketing or maintenance of the devices or processes under assessment. Being independent in the 1.2.1 sense therefore does not license the advisory work, and 1.2.3(e) bars a link to any organisation that provides such consultancy, so a separate subsidiary or department does not cure it, though general training that is not client specific is carved out. For individuals, 1.2.4 requires that personnel who advised a specific client before joining the body are not assigned to conformity assessment activities for that client or its group companies for three years, and the 1.2.5 declaration of interest is a separate duty, not a remedy for a prohibited service."
+      },
+      {
+        "question": "Who reviews the notified body's own assessments of manufacturers' technical documentation?",
+        "answers": [
+          {
+            "answer": "The Member State's authority responsible for notified bodies, off-site and on-site"
+          },
+          {
+            "answer": "The joint assessment team that assessed the body when it was designated"
+          },
+          {
+            "answer": "The MDCG, by sampling the class D certificates notified under Article 50"
+          },
+          {
+            "answer": "The coordination group of notified bodies, in a peer review of each file"
+          }
+        ],
+        "answer": "The Member State's authority responsible for notified bodies, off-site and on-site",
+        "explanation": "Article 41(1) places the review on the authority responsible for notified bodies, which as part of its ongoing monitoring must review an appropriate number of notified body assessments of technical documentation, in particular the performance evaluation documentation, and must do so both off-site and on-site. Article 41(2) requires the sample to be planned and representative of the types and risk of the devices certified, and Article 41(3) requires the review to check the procedures, documentation and conclusions using common specifications. The joint assessment team belongs to the designation procedure of Article 35, so it is not the ongoing reviewer, and the Article 50 notification of class D certificates alerts a competent authority but does not replace this sampling."
+      },
+      {
+        "question": "A notified body certificate issued under Directive 98/79/EC was still valid on 26 May 2022. How long does it remain valid?",
+        "answers": [
+          {
+            "answer": "Until 27 May 2024, the date the original transitional rules set"
+          },
+          {
+            "answer": "Until 26 May 2025, the end of the class D transitional period"
+          },
+          {
+            "answer": "Until 31 December 2027, provided the conditions in Article 110(2) are met"
+          },
+          {
+            "answer": "Until 31 December 2028, matching the deadline for class C devices"
+          }
+        ],
+        "answer": "Until 31 December 2027, provided the conditions in Article 110(2) are met",
+        "explanation": "Regulation (EU) 2024/1860 replaced the second subparagraph of Article 110(2), so a certificate issued under Directive 98/79/EC from 25 May 2017 that was still valid on 26 May 2022 and has not been withdrawn stays valid beyond the date printed on it until 31 December 2027. Where such a certificate expired before 9 July 2024, it is treated as valid until that date only if the manufacturer and a notified body signed a written agreement under Annex VII 4.3, or a competent authority granted a derogation under Article 54(1) or required the procedure under Article 92(1). The 27 May 2024 and 26 May 2025 dates were in the pre-amendment Article 110 and are superseded, and 31 December 2028 is a deadline for devices that hold no certificate at all, under Article 110(3b)."
+      },
+      {
+        "question": "Article 110(3b) sets deadlines for a device that needed no notified body under Directive 98/79/EC but needs one under this Regulation. Which set is right?",
+        "answers": [
+          {
+            "answer": "Class D to 31 December 2028, class C to 31 December 2027, class B to 31 December 2029"
+          },
+          {
+            "answer": "All three classes to 31 December 2027, the last date in Article 110(2)"
+          },
+          {
+            "answer": "One deadline for all classes, 31 December 2028, under Article 110(3)"
+          },
+          {
+            "answer": "Class D to 31 December 2027, class C to 31 December 2028, class B to 31 December 2029"
+          }
+        ],
+        "answer": "Class D to 31 December 2027, class C to 31 December 2028, class B to 31 December 2029",
+        "explanation": "Article 110(3b), inserted by Regulation (EU) 2024/1860, runs the dates in order of risk: point (a) gives 31 December 2027 for class D devices, point (b) 31 December 2028 for class C devices, and point (c) 31 December 2029 for class B devices and for class A devices placed on the market in sterile condition. Paragraph 3, as replaced, makes those dates conditional on paragraph 3c rather than free-standing. The 2027, 2028 and 2029 dates replaced the 2025, 2026 and 2027 of Regulation (EU) 2022/112, so a summary quoting 2026 for class C is quoting the superseded amending regulation."
+      },
+      {
+        "question": "For a class C device placed under Article 110(3b), by when must the manufacturer have applied to a notified body and signed the written agreement?",
+        "answers": [
+          {
+            "answer": "Applied by 26 May 2025 and signed a written agreement by 26 September 2025"
+          },
+          {
+            "answer": "Applied by 26 May 2026 and signed a written agreement by 26 September 2026"
+          },
+          {
+            "answer": "Applied by 26 September 2026 and signed a written agreement by 26 May 2027"
+          },
+          {
+            "answer": "Applied by 26 May 2027 and signed a written agreement by 26 September 2027"
+          }
+        ],
+        "answer": "Applied by 26 May 2026 and signed a written agreement by 26 September 2026",
+        "explanation": "Article 110(3c), points (e)(ii) and (f)(ii) as inserted by Regulation (EU) 2024/1860, set 26 May 2026 for the formal application under Annex VII 4.3 and 26 September 2026 for the written agreement under the same section, for class C devices. The same paragraph makes the extra period conditional on the device continuing to comply with Directive 98/79/EC, no significant changes in the design and intended purpose, no unacceptable risk, and a quality management system under Article 10(8) in place no later than 26 May 2025 for every device covered. The 2025 pair of dates belongs to devices holding a directive certificate and to class D devices, and the 2027 pair to class B and sterile class A devices."
+      },
+      {
+        "question": "A device is on the market under Article 110(3b), still as a directive device. Which obligations of this Regulation already replace the directive's equivalents?",
+        "answers": [
+          {
+            "answer": "The full conformity assessment procedure of Article 48 and Annex IX"
+          },
+          {
+            "answer": "The general safety and performance requirements of Annex I in full"
+          },
+          {
+            "answer": "The performance evaluation and post-market performance follow-up duties"
+          },
+          {
+            "answer": "Post-market surveillance, market surveillance, vigilance, and registration of operators and devices"
+          }
+        ],
+        "answer": "Post-market surveillance, market surveillance, vigilance, and registration of operators and devices",
+        "explanation": "Article 110(3d) provides that the requirements of this Regulation relating to post-market surveillance, market surveillance, vigilance, and the registration of economic operators and of devices apply to devices placed under paragraph 3a or 3b, instead of the corresponding requirements of Directive 98/79/EC. The device is otherwise still a directive device, so the Article 48 conformity assessment procedure and the Annex I general safety and performance requirements are not yet the applicable regime; this is why the same paragraph leaves the directive in place for the rest. The swap came first in the original Article 110(3) for devices holding a directive certificate, and Regulation (EU) 2024/1860 extended the same rule to the two new paragraphs."
+      },
+      {
+        "question": "What is the legal effect of a common specification compared with a harmonised standard?",
+        "answers": [
+          {
+            "answer": "Both give a presumption of conformity that the manufacturer may rebut with its own data"
+          },
+          {
+            "answer": "Both are binding, and either may be departed from with a documented justification"
+          },
+          {
+            "answer": "The harmonised standard binds, and the common specification only presumes conformity"
+          },
+          {
+            "answer": "The common specification binds unless an equivalent solution is duly justified, a standard only presumes conformity"
+          }
+        ],
+        "answer": "The common specification binds unless an equivalent solution is duly justified, a standard only presumes conformity",
+        "explanation": "Article 9(3) requires manufacturers to comply with the common specifications adopted under Article 9(1) unless they can duly justify that they have adopted solutions ensuring a level of safety and performance at least equivalent to them, so a common specification is a binding rule with an escape hatch. Article 8(1) gives devices in conformity with the relevant harmonised standards, the references of which have been published in the Official Journal, a presumption of conformity, and Article 9(2) mirrors that presumption for common specifications. The presumption reads the same in both, but only the common specification carries a duty to comply, which is the distinction the two binding answers miss."
+      },
+      {
+        "question": "What does a class D device undergo that a class C device does not?",
+        "answers": [
+          {
+            "answer": "Annex IX chapter II, EU reference laboratory testing where designated, and scrutiny"
+          },
+          {
+            "answer": "Annex X type examination coupled with Annex XI, which class C may not choose"
+          },
+          {
+            "answer": "Consultation of the expert panel on every application, including renewals"
+          },
+          {
+            "answer": "A summary of safety and performance published before the certificate is issued"
+          }
+        ],
+        "answer": "Annex IX chapter II, EU reference laboratory testing where designated, and scrutiny",
+        "explanation": "Article 48(3) sends a class D device through Chapters I, II except Section 5, and III of Annex IX, where Article 48(7) sends a class C device through Chapters I and III only. Article 48(5) adds that where an EU reference laboratory has been designated under Article 100, the notified body must have it verify by laboratory testing the performance claimed and the compliance with the applicable common specifications. Article 50 adds the scrutiny mechanism, under which the notified body notifies the competent authority of each class D certificate, while the Article 48(6) expert panel is narrower than one option claims: it is consulted only where no common specifications exist and the certification is the first for that type of device, and the summary of safety and performance is required for class C as well under Article 29."
+      },
+      {
+        "question": "A competent authority is asked to allow a device on the market before the applicable conformity assessment has been carried out. What may it grant?",
+        "answers": [
+          {
+            "answer": "A Union-wide authorisation, granted by the Commission, valid until a certificate is issued"
+          },
+          {
+            "answer": "A national authorisation on a duly justified request, extendable to the Union by the Commission"
+          },
+          {
+            "answer": "An authorisation the notified body grants when it cannot finish its assessment in time"
+          },
+          {
+            "answer": "A national authorisation limited to a single patient, which need not be notified"
+          }
+        ],
+        "answer": "A national authorisation on a duly justified request, extendable to the Union by the Commission",
+        "explanation": "Article 54(1) allows any competent authority, by way of derogation from Article 48, to authorise on a duly justified request the placing on the market or putting into service within its own Member State of a specific device whose conformity assessment has not been carried out, where its use is in the interest of public health or patient safety or health. Paragraph 2 requires the Member State to inform the Commission and the other Member States of any authorisation granted for use other than for a single patient, and paragraph 3 lets the Commission extend the authorisation to the Union territory in exceptional cases by implementing acts. The authorisation therefore starts national and only the Commission can widen it, and a notified body issues certificates rather than derogations."
+      }
+    ]
   }
 ]
