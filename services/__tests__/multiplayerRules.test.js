@@ -729,6 +729,8 @@ describe('shuffleQuestions', () => {
 });
 
 describe('normalizeAnswer', () => {
+  // This module re-exports the one rule, so these cases also prove the
+  // multiplayer importers keep working after the move.
   it('ignores case and surrounding space', () => {
     expect(normalizeAnswer('  Paris ')).toBe('paris');
   });
@@ -813,6 +815,42 @@ describe('scoreAnswer', () => {
     for (const answer of [undefined, null, 7, {}, ['Paris']]) {
       expect(scoreAnswer(quiz, 0, answer, 0)).toBeNull();
     }
+  });
+
+  it('refuses an empty submission against a normal answer', () => {
+    // The progress still advances: the player did move on, they just got it
+    // wrong. The old rule only refused a blank answer when the stored answer
+    // was not blank too.
+    expect(scoreAnswer(quiz, 0, '', 0)).toEqual({
+      correct: false,
+      progress: 1,
+    });
+  });
+
+  it('refuses a submission against a blank stored answer', () => {
+    // Both sides normalised to '', so trim-and-lowercase agreed and a blank
+    // submission scored a point. A blank stored answer cannot be produced by
+    // the bank test, but the host scores a quiz that arrived over the wire, so
+    // the guard belongs here rather than in the bank.
+    const blankQuiz = {
+      name: 'Blank',
+      questions: [
+        {
+          question: 'Nothing?',
+          answers: [{ answer: '   ' }],
+          answer: '   ',
+        },
+      ],
+    };
+
+    expect(scoreAnswer(blankQuiz, 0, '   ', 0)).toEqual({
+      correct: false,
+      progress: 1,
+    });
+    expect(scoreAnswer(blankQuiz, 0, '', 0)).toEqual({
+      correct: false,
+      progress: 1,
+    });
   });
 
   it('accepts the current question, which is not a replay', () => {

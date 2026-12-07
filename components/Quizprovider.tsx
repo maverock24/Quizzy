@@ -3,6 +3,7 @@ import { REMOTE_QUIZ } from '@/constants/Urls';
 import { createMultiplicationQuiz } from '@/services/MultiplicationQuiz';
 import { nameToRemember, resolveInitialName } from '@/services/playerName';
 import { isValidQuizList } from '@/services/multiplayerRules';
+import { clearProgressStorage, loadCounters } from '@/services/progressReset';
 import { AppSplash } from '@/components/AppSplash';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
@@ -58,7 +59,7 @@ type QuizContextType = {
   remoteUpdateEnabled: boolean;
   setRemoteAdress: (address: string) => void;
   remoteAddress: string;
-  resetState: () => void;
+  resetState: () => Promise<void>;
   musicEnabled: boolean;
   setMusicEnabled: (enabled: boolean) => void;
   readerModeEnabled: boolean;
@@ -113,6 +114,71 @@ const getLocalEssays = (): CategoryEssay[] => {
   // Only English essays exist for now; extend with de/fi when available
   return require('../assets/essays_en.json');
 };
+
+/**
+ * Every storage-backed setting, as one value.
+ *
+ * There is one reader for these fields so the reset and the loader cannot
+ * drift: `loadSettings` hands it storage, `resetState` hands it a reader that
+ * always returns nothing, which is exactly the store a fresh install has. They
+ * drifted once. The loader read an empty store as `notificationsEnabled: false`
+ * and `audioEnabled: true`, while the reset wrote `true` and `false` into
+ * memory, so a reset followed by a reload flipped both switches. The loader is
+ * the authority because it is what a fresh install actually runs.
+ *
+ * Left out on purpose: `selectedVoice`, a browser object the voice effect
+ * restores from storage, and the profile keys and counters, which
+ * `clearProgressStorage` keeps in storage. Blanking those in memory would show
+ * the user something a reload immediately undoes.
+ */
+export type QuizSettings = {
+  language: string;
+  notificationsEnabled: boolean;
+  flashcardsEnabled: boolean;
+  showExplanation: boolean;
+  audioEnabled: boolean;
+  remoteUpdateEnabled: boolean;
+  remoteAddress: string;
+  musicEnabled: boolean;
+  readerModeEnabled: boolean;
+  textInputAnswerMode: boolean;
+  kidsMode: boolean;
+  timerEnabled: boolean;
+  timerDuration: number;
+  userQuizLoadEnabled: boolean;
+};
+
+export const readSettings = async (
+  read: (key: string) => Promise<string | null>,
+): Promise<QuizSettings> => {
+  // A missing key means the shipped default, which is `true` for audio only.
+  const flag = async (key: string, whenAbsent: boolean) => {
+    const stored = await read(key);
+    return stored === null ? whenAbsent : stored === 'true';
+  };
+  const storedDuration = parseInt((await read('timerDuration')) ?? '', 10);
+
+  return {
+    language: (await read('language')) || i18n.language || 'en',
+    notificationsEnabled: await flag('notificationsEnabled', false),
+    flashcardsEnabled: await flag('flashcardsEnabled', false),
+    showExplanation: await flag('showExplanation', false),
+    audioEnabled: await flag('audioEnabled', true),
+    remoteUpdateEnabled: await flag('remoteUpdateEnabled', false),
+    remoteAddress: (await read('remoteAddress')) ?? '',
+    musicEnabled: await flag('musicEnabled', false),
+    readerModeEnabled: await flag('readerModeEnabled', false),
+    textInputAnswerMode: await flag('textInputAnswerMode', false),
+    kidsMode: await flag('kidsMode', false),
+    timerEnabled: await flag('timerEnabled', false),
+    timerDuration: storedDuration || 5,
+    userQuizLoadEnabled: await flag('userQuizLoadEnabled', false),
+  };
+};
+
+/** What a fresh install has: the same reader, with no key readable. */
+export const readFreshSettings = (): Promise<QuizSettings> =>
+  readSettings(async () => null);
 
 export const QuizProvider: React.FC<{ children: ReactNode }> = ({
   children,
@@ -435,29 +501,50 @@ export const QuizProvider: React.FC<{ children: ReactNode }> = ({
     return `${day}.${month}.${year}`;
   };
 
+  // Memory only: both the loader and the reset land on a snapshot through here
+  // without writing anything back, which is what keeps the two in step.
+  const applySettings = useCallback((settings: QuizSettings) => {
+    setLanguageState(settings.language);
+    setNotificationsEnabledState(settings.notificationsEnabled);
+    setFlashcardsEnabledState(settings.flashcardsEnabled);
+    setShowExplanationState(settings.showExplanation);
+    setAudioEnabledState(settings.audioEnabled);
+    setRemoteUpdateEnabledState(settings.remoteUpdateEnabled);
+    setRemoteAddressState(settings.remoteAddress);
+    setMusicEnabledState(settings.musicEnabled);
+    setReaderModeEnabledState(settings.readerModeEnabled);
+    setTextInputAnswerModeState(settings.textInputAnswerMode);
+    setKidsModeState(settings.kidsMode);
+    setTimerEnabledState(settings.timerEnabled);
+    setTimerDurationState(settings.timerDuration);
+    setUserQuizLoadEnabledState(settings.userQuizLoadEnabled);
+  }, []);
+
   // Function to reset state
-  const resetState = useCallback(() => {
+  //
+  // The reset has to leave the app where a fresh install starts, so it applies
+  // `readFreshSettings`, the same function the loader runs against storage.
+  // Writing the values here instead is how it fell behind last time: the key
+  // list grew and the setters did not.
+  //
+  // State first, storage after: the press has to look instant, and a storage
+  // fault should cost a log line rather than leave the screen on the old
+  // values. `clearProgressStorage` owns the key list and the failure handling.
+  const resetState = useCallback(async () => {
+    const fresh = await readFreshSettings();
     setSelectedQuizName(null);
-    setFlashcardsEnabledState(false);
-    setNotificationsEnabledState(true);
-    setShowExplanationState(false);
+    applySettings(fresh);
+    setSelectedVoiceState(null);
     setQuizzes(getLocalQuizzes());
+    // `clearProgressStorage` removes the counters, and `loadCounters` reads an
+    // absent key as 0, so zero is the fresh-install value here too.
     setTotalQuestionsAnsweredState(0);
     setTotalCorrectAnswersState(0);
     setTotalWrongAnswersState(0);
     setTotalWonGamesState(0);
     setTotalLostGamesState(0);
-    setAudioEnabledState(false);
-    setRemoteUpdateEnabledState(false);
-    setRemoteAddressState('');
-    setLanguageState(i18n.language || 'en');
-    setMusicEnabledState(false);
-    setReaderModeEnabledState(false);
-    setSelectedVoiceState(null);
-    setTextInputAnswerModeState(false);
-    setTimerEnabledState(false);
-    setTimerDurationState(5);
-  }, []);
+    await clearProgressStorage();
+  }, [applySettings]);
 
   const getEssayByCategory = useCallback(
     (category: string) => {
@@ -666,55 +753,16 @@ export const QuizProvider: React.FC<{ children: ReactNode }> = ({
     }
   }, []);
 
-  // In your loadSettings function:
   const loadSettings = async () => {
     try {
-      const notificationsSetting = await AsyncStorage.getItem(
-        'notificationsEnabled',
-      );
-      const flashcardsSetting = await AsyncStorage.getItem('flashcardsEnabled');
-      const explanationSetting = await AsyncStorage.getItem('showExplanation');
-      const audioSetting = await AsyncStorage.getItem('audioEnabled');
-      const remoteUpdateSetting = await AsyncStorage.getItem(
-        'remoteUpdateEnabled',
-      );
-      const remoteAddressSetting = await AsyncStorage.getItem('remoteAddress');
+      applySettings(await readSettings((key) => AsyncStorage.getItem(key)));
+
       const lastUpdateDateSetting = await AsyncStorage.getItem(
         'lastUpdateDate',
       );
-      const savedLanguage = await AsyncStorage.getItem('language');
-      const musicSetting = await AsyncStorage.getItem('musicEnabled');
-      const readerModeSetting = await AsyncStorage.getItem('readerModeEnabled');
-      const textInputAnswerModeSetting = await AsyncStorage.getItem(
-        'textInputAnswerMode',
-      );
-      const kidsModeSetting = await AsyncStorage.getItem('kidsMode');
-
-      // Update all state values
-      setNotificationsEnabledState(notificationsSetting === 'true');
-      setFlashcardsEnabledState(flashcardsSetting === 'true');
-      setShowExplanationState(explanationSetting === 'true');
-      setAudioEnabledState(
-        audioSetting === null ? true : audioSetting === 'true',
-      );
-      setRemoteUpdateEnabledState(remoteUpdateSetting === 'true');
-      setRemoteAddressState(remoteAddressSetting || '');
       setLastUpdateDateState(lastUpdateDateSetting || null);
-      setLanguageState(savedLanguage || i18n.language || 'en');
-      setMusicEnabledState(musicSetting === 'true');
-      setReaderModeEnabledState(readerModeSetting === 'true');
 
-      // Default to false if not set
-      setTextInputAnswerModeState(textInputAnswerModeSetting === 'true');
-      setKidsModeState(kidsModeSetting === 'true');
-
-      // Load timer settings
-      const timerEnabledSetting = await AsyncStorage.getItem('timerEnabled');
-      const timerDurationSetting = await AsyncStorage.getItem('timerDuration');
-      setTimerEnabledState(timerEnabledSetting === 'true');
-      if (timerDurationSetting) {
-        setTimerDurationState(parseInt(timerDurationSetting, 10) || 5);
-      }
+      const savedLanguage = await AsyncStorage.getItem('language');
       if (savedLanguage && savedLanguage !== i18n.language) {
         i18n.changeLanguage(savedLanguage);
       }
@@ -735,13 +783,21 @@ export const QuizProvider: React.FC<{ children: ReactNode }> = ({
       );
       setOnboardingCompletedState(savedOnboardingCompleted === 'true');
 
+      // The five counters were written and never read, so every launch started
+      // them at 0 and the numbers on the stats screens were session-only. Read
+      // them here, inside the try, so a storage fault leaves the zero defaults
+      // in place rather than rejecting the mount effect.
+      const counters = await loadCounters();
+      setTotalQuestionsAnsweredState(counters.totalQuestionsAnswered);
+      setTotalCorrectAnswersState(counters.totalCorrectAnswers);
+      setTotalWrongAnswersState(counters.totalWrongAnswers);
+      setTotalWonGamesState(counters.totalWonGames);
+      setTotalLostGamesState(counters.totalLostGames);
+
       // Create a separate effect to handle checking for updates
     } catch (error) {
       console.error('Failed to load settings', error);
     }
-    setUserQuizLoadEnabledState(
-      (await AsyncStorage.getItem('userQuizLoadEnabled')) === 'true',
-    );
   };
 
   // Add a separate useEffect that watches remoteUpdateEnabled

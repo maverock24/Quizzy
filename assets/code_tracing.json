@@ -1,6 +1,7 @@
 [
     {
         "id": "ct_async_1",
+        "category": "💻 Programming & Development",
         "code": "console.log('Start');\n\nsetTimeout(() => {\n  console.log('Timeout');\n}, 0);\n\nPromise.resolve().then(() => {\n  console.log('Promise');\n});\n\nconsole.log('End');",
         "question": "What will be logged to the console, in order?",
         "correctAnswer": "Start, End, Promise, Timeout",
@@ -14,6 +15,7 @@
     },
     {
         "id": "ct_closure_1",
+        "category": "💻 Programming & Development",
         "code": "function outer() {\n  let count = 0;\n  return function inner() {\n    count++;\n    return count;\n  };\n}\n\nconst counter = outer();\nconsole.log(counter());\nconsole.log(counter());\nconsole.log(counter());",
         "question": "What will be logged to the console?",
         "correctAnswer": "1, 2, 3",
@@ -27,6 +29,7 @@
     },
     {
         "id": "ct_hoisting_1",
+        "category": "💻 Programming & Development",
         "code": "console.log(x);\nvar x = 5;\nconsole.log(x);",
         "question": "What will be logged to the console?",
         "correctAnswer": "undefined, 5",
@@ -40,6 +43,7 @@
     },
     {
         "id": "ct_letconst_1",
+        "category": "💻 Programming & Development",
         "code": "console.log(a);\nlet a = 10;",
         "question": "What happens when this code runs?",
         "correctAnswer": "ReferenceError: Cannot access 'a' before initialization",
@@ -53,6 +57,7 @@
     },
     {
         "id": "ct_array_1",
+        "category": "💻 Programming & Development",
         "code": "const arr = [1, 2, 3];\nconst result = arr.map(x => x * 2).filter(x => x > 2);\nconsole.log(result);",
         "question": "What will be logged?",
         "correctAnswer": "[4, 6]",
@@ -66,6 +71,7 @@
     },
     {
         "id": "ct_react_state_1",
+        "category": "💻 Programming & Development",
         "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  \n  const handleClick = () => {\n    setCount(count + 1);\n    setCount(count + 1);\n    setCount(count + 1);\n  };\n  \n  // After one click, what is count?\n}",
         "question": "After clicking the button once, what will 'count' be?",
         "correctAnswer": "1",
@@ -79,6 +85,7 @@
     },
     {
         "id": "ct_react_state_2",
+        "category": "💻 Programming & Development",
         "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  \n  const handleClick = () => {\n    setCount(c => c + 1);\n    setCount(c => c + 1);\n    setCount(c => c + 1);\n  };\n  \n  // After one click, what is count?\n}",
         "question": "After clicking the button once, what will 'count' be?",
         "correctAnswer": "3",
@@ -92,6 +99,7 @@
     },
     {
         "id": "ct_this_1",
+        "category": "💻 Programming & Development",
         "code": "const obj = {\n  name: 'Alice',\n  greet: function() {\n    console.log(this.name);\n  }\n};\n\nconst greetFn = obj.greet;\ngreetFn();",
         "question": "What will be logged?",
         "correctAnswer": "undefined (or error in strict mode)",
@@ -105,6 +113,7 @@
     },
     {
         "id": "ct_spread_1",
+        "category": "💻 Programming & Development",
         "code": "const a = { x: 1, y: 2 };\nconst b = { y: 3, z: 4 };\nconst c = { ...a, ...b };\nconsole.log(c);",
         "question": "What will be logged?",
         "correctAnswer": "{ x: 1, y: 3, z: 4 }",
@@ -118,6 +127,7 @@
     },
     {
         "id": "ct_equality_1",
+        "category": "💻 Programming & Development",
         "code": "console.log([] == false);\nconsole.log([] === false);\nconsole.log(!![]);",
         "question": "What will be logged?",
         "correctAnswer": "true, false, true",

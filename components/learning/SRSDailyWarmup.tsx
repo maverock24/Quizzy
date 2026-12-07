@@ -15,8 +15,11 @@ import {
   getDueQuestions,
   recordAnswer,
   getSRSStats,
+  GRADE_CORRECT,
+  GRADE_INCORRECT,
   SRSReviewQuestion,
 } from './SRSManager';
+import { judgeAnswer } from '@/services/answerMode';
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const shuffled = [...array];
@@ -100,7 +103,7 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
     setShowResult(true);
 
     const currentQuestion = questions[currentIndex];
-    const isCorrect = answer === currentQuestion.correctAnswer;
+    const isCorrect = judgeAnswer(currentQuestion.correctAnswer, answer);
 
     if (isCorrect) {
       setCorrectCount((prev) => prev + 1);
@@ -110,7 +113,8 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
     await recordAnswer(
       currentQuestion.quizName,
       currentQuestion.question,
-      isCorrect,
+      currentQuestion.correctAnswer,
+      isCorrect ? GRADE_CORRECT : GRADE_INCORRECT,
     );
   };
 
@@ -233,7 +237,10 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
         <View style={styles.answersContainer}>
           {shuffledAnswers.map((ans, index) => {
             const isSelected = selectedAnswer === ans.answer;
-            const isCorrect = ans.answer === currentQuestion.correctAnswer;
+            const isCorrect = judgeAnswer(
+              currentQuestion.correctAnswer,
+              ans.answer,
+            );
 
             let buttonStyle = styles.answerButton;
             let textStyle = styles.answerText;

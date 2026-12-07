@@ -46,7 +46,8 @@ Quizzy is a quiz platform with three quiz banks (73 English in `assets/quizzes_e
 - [ ] Quiz completion certificates (PDF export)
 
 ### 2.2 Spaced Repetition Overhaul
-- [x] SM-2 spaced repetition is shipped: the file states the algorithm at `components/learning/SRSManager.ts:2` and `calculateNextReview` computes the interval at `:101`; the review screen is `components/learning/SRSDailyWarmup.tsx`, imported at `app/(tabs)/learn.tsx:20` and rendered at `:140`.
+- [x] SM-2 spaced repetition is shipped: the file states the algorithm at `components/learning/SRSManager.ts:2` and `calculateNextReview` computes the interval at `:311`; the review screen is `components/learning/SRSDailyWarmup.tsx`, imported at `app/(tabs)/learn.tsx:20` and rendered at `:140`.
+- [x] SRS records are versioned and graded, and the main quiz flow feeds them: `SRSQuestionData` carries `v`, `grade` and `gradeSource` (`components/types.ts:77`), the loader migrates a pre-versioned blob (`components/learning/SRSManager.ts:237`), and `app/(tabs)/index.tsx` records every answer through `services/quizFlowAnswer.ts`. A `(Retry)` round updates the same card.
 - [ ] Add push notification reminders: "You have 5 cards due for review today"
 - [ ] SRS review streaks and statistics
 - [ ] Visual forgetting curve display per question

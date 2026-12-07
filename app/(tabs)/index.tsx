@@ -36,6 +36,8 @@ import {
   roundDeadline as computeDeadline,
 } from '@/services/timedRound';
 import type { RoundMode } from '@/services/timedRound';
+import { judgeAnswer } from '@/services/answerMode';
+import { recordQuizAnswer } from '@/services/quizFlowAnswer';
 
 // Type for tracking wrong answers during a quiz session
 interface WrongAnswerRecord {
@@ -253,7 +255,10 @@ export default function TabOneScreen() {
     if (selectedQuiz) {
       setExplanationMode(true);
       const question = randomizedQuestions[currentQuestionIndex];
-      if (question.answer === answer) {
+      // The same rule the answer card animated with, so the score and the tick
+      // cannot disagree.
+      const isCorrect = judgeAnswer(question.answer, answer);
+      if (isCorrect) {
         setAnswerIsCorrect(true);
         setTotalCorrectAnswers(totalCorrectAnswers + 1);
         setScore(score + 1);
@@ -289,6 +294,9 @@ export default function TabOneScreen() {
           question.explanation,
         );
       }
+      // One answer, one review. The card fires this once per tap and the call
+      // never rejects, so nothing here waits for the schedule to be written.
+      void recordQuizAnswer(selectedQuiz.name, question, isCorrect);
       if (!showExplanation) {
         handleNext();
       }

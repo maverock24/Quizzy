@@ -1,0 +1,40 @@
+/**
+ * The seam between judging an answer and the review schedule.
+ *
+ * Screens call this instead of `recordAnswer` so the failure handling lives in
+ * one place: a quiz round must finish even when storage is full or corrupt, so
+ * this promise never rejects and the caller has nothing to wait for. It is also
+ * the one file that changes when the review UI starts producing three grades
+ * instead of two, and the one seam a test can drive.
+ *
+ * The `"<name> (Retry)"` suffix is not stripped here. The scheduler normalises
+ * it while it resolves the card, so a retry updates the card the base round
+ * created rather than forking a second one, and that rule stays in the module
+ * that owns card identity.
+ *
+ * There is no deduplication here on purpose: only the caller knows what counts
+ * as one answer, and a retry round answers the same question again on purpose,
+ * so a guard keyed on the question would silently drop a real review. The
+ * guard sits where the tap arrives, in `components/Question.tsx`.
+ */
+import { QuizQuestion } from '../components/types';
+import {
+  GRADE_CORRECT,
+  GRADE_INCORRECT,
+  recordAnswer,
+} from '../components/learning/SRSManager';
+
+export async function recordQuizAnswer(
+  quizName: string,
+  question: QuizQuestion,
+  wasCorrect: boolean,
+): Promise<void> {
+  const grade = wasCorrect ? GRADE_CORRECT : GRADE_INCORRECT;
+  try {
+    await recordAnswer(quizName, question.question, question.answer, grade);
+  } catch (error) {
+    // A lost review is cheaper than a round that stops mid-question, and there
+    // is nothing above this line that could usefully retry.
+    console.error('Failed to record an answer for review:', error);
+  }
+}

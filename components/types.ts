@@ -68,6 +68,12 @@ export type DebuggingExercise = {
 };
 
 // Spaced Repetition System (SRS) data
+//
+// `v` and `grade` live on every row rather than on the stored blob because the
+// blob is one key holding a map: a crash between two writes, or a merge, has to
+// leave each card recognisable on its own. `v` 1 means migrated, 2 means the
+// graded scheduler wrote it. `gradeSource` is present while a row's grade was
+// inferred by the migration and cannot be presented as a recorded answer.
 export type SRSQuestionData = {
   questionId: string;
   quizName: string;
@@ -75,6 +81,9 @@ export type SRSQuestionData = {
   interval: number; // days
   easeFactor: number;
   repetitions: number;
+  v: number; // 1 = migrated from the boolean grader, 2 = written by the graded scheduler
+  grade: number; // SM-2 score 0-5 that produced the schedule
+  gradeSource?: 'legacy-binary';
 };
 
 // Category Essays — educational reading material per quiz category

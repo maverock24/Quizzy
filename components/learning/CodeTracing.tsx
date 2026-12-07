@@ -9,17 +9,19 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Quiz, QuizQuestion, Answer } from '../types';
+import {
+  Quiz,
+  QuizQuestion,
+  Answer,
+  CodeTracingQuestion as BankCodeTracingQuestion,
+} from '../types';
 
-interface CodeTracingQuestion {
-  id: string;
-  code: string;
-  question: string;
-  options: string[];
-  correctAnswer: string;
-  explanation: string;
-  category?: string;
-}
+/**
+ * The bank items carry a `category` (D7) so the menu's chips keep narrowing
+ * this screen. The shared type in `components/types.ts` predates that field and
+ * belongs to another slice, so the extra field is declared here.
+ */
+type CodeTracingQuestion = BankCodeTracingQuestion & { category?: string };
 
 interface CodeTracingProps {
   onBack: () => void;
@@ -29,6 +31,7 @@ interface CodeTracingProps {
 
 export const CodeTracing: React.FC<CodeTracingProps> = ({
   onBack,
+  category,
   quizzes = [],
 }) => {
   const { t } = useTranslation();
@@ -51,11 +54,12 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
     return shuffled;
   };
 
-  // Convert quiz questions to code tracing format
-  const questions = useMemo(() => {
+  // The old generator, kept only as the fallback for a bank that yields nothing
+  // (D4). Its content is real quiz text, not invented.
+  const buildFromQuizzes = (source: Quiz[]): CodeTracingQuestion[] => {
     const tracingQuestions: CodeTracingQuestion[] = [];
 
-    quizzes.forEach((quiz: Quiz) => {
+    source.forEach((quiz: Quiz) => {
       if (quiz.questions) {
         quiz.questions.forEach((q: QuizQuestion, idx: number) => {
           // Use the question and answers to create a code tracing exercise
@@ -77,7 +81,22 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
 
     // Shuffle and limit
     return shuffleArray(tracingQuestions).slice(0, 10);
-  }, [quizzes]);
+  };
+
+  // The bank is the real exercise set. `all` means no narrowing, and a category
+  // the bank has no item for falls through to the generated set rather than
+  // showing questions from another category, which would leave the chip dead.
+  // `quizzes` already arrives narrowed by the same category.
+  const questions = useMemo(() => {
+    const bank: CodeTracingQuestion[] = require('../../assets/code_tracing.json');
+    const inCategory =
+      !category || category === 'all'
+        ? bank
+        : bank.filter((question) => question.category === category);
+
+    if (inCategory.length > 0) return inCategory;
+    return buildFromQuizzes(quizzes);
+  }, [quizzes, category]);
 
   useEffect(() => {
     fadeAnim.setValue(0);

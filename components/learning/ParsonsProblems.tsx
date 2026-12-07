@@ -9,21 +9,30 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Quiz, QuizQuestion } from '../types';
+import {
+  Quiz,
+  QuizQuestion,
+  ParsonsLine,
+  ParsonsProblem as BankParsonsProblem,
+} from '../types';
 
-interface ParsonsLine {
-  id: string;
-  code: string;
-  indent: number;
-}
+/**
+ * The bank items carry a `category` (D7) so the menu's chips keep narrowing
+ * this screen. The shared type in `components/types.ts` predates that field and
+ * belongs to another slice, so the extra field is declared here.
+ */
+type ParsonsProblem = BankParsonsProblem & { category?: string };
 
-interface ParsonsProblem {
-  id: string;
-  title: string;
-  description: string;
-  scrambledLines: ParsonsLine[];
-  correctOrder: string[];
-}
+/**
+ * Grading reads `correctOrder` rather than assuming a line's position in
+ * `scrambledLines` is its correct place: the two coincide in the generated
+ * fallback but not in the bank. Exported so the bank test can prove that on a
+ * permutation, where the two readings disagree.
+ */
+export const isParsonsOrderCorrect = (
+  placedIds: string[],
+  correctOrder: string[],
+) => JSON.stringify(placedIds) === JSON.stringify(correctOrder);
 
 interface ParsonsProblemsProps {
   onBack: () => void;
@@ -38,6 +47,7 @@ interface DraggableLine extends ParsonsLine {
 
 export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
   onBack,
+  category,
   quizzes = [],
 }) => {
   const { t } = useTranslation();
@@ -62,11 +72,12 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
     return shuffled;
   };
 
-  // Convert quiz questions to Parsons problems format
-  const problems = useMemo(() => {
+  // The old generator, kept only as the fallback for a bank that yields nothing
+  // (D4). Its content is real quiz text reordered, not invented.
+  const buildFromQuizzes = (source: Quiz[]): ParsonsProblem[] => {
     const parsonsProblems: ParsonsProblem[] = [];
 
-    quizzes.forEach((quiz: Quiz) => {
+    source.forEach((quiz: Quiz) => {
       if (quiz.questions) {
         quiz.questions.forEach((q: QuizQuestion, idx: number) => {
           if (q.explanation && q.explanation.length > 50) {
@@ -91,6 +102,7 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
                 description: q.question,
                 scrambledLines: lines,
                 correctOrder: lines.map((l) => l.id),
+                category: quiz.category,
               });
             }
           }
@@ -100,7 +112,22 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
 
     // Shuffle and limit
     return shuffleArray(parsonsProblems).slice(0, 5);
-  }, [quizzes]);
+  };
+
+  // The bank is the real exercise set. `all` means no narrowing, and a category
+  // the bank has no item for falls through to the generated set rather than
+  // showing problems from another category, which would leave the chip dead.
+  // `quizzes` already arrives narrowed by the same category.
+  const problems = useMemo(() => {
+    const bank: ParsonsProblem[] = require('../../assets/parsons_data.json');
+    const inCategory =
+      !category || category === 'all'
+        ? bank
+        : bank.filter((problem) => problem.category === category);
+
+    if (inCategory.length > 0) return inCategory;
+    return buildFromQuizzes(quizzes);
+  }, [quizzes, category]);
 
   useEffect(() => {
     initializeProblem();
@@ -151,8 +178,7 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
   const checkAnswer = () => {
     const problem = problems[currentIndex];
     const placedIds = placedLines.map((l) => l.id);
-    const correct =
-      JSON.stringify(placedIds) === JSON.stringify(problem.correctOrder);
+    const correct = isParsonsOrderCorrect(placedIds, problem.correctOrder);
 
     setIsCorrect(correct);
     setShowResult(true);

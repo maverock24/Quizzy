@@ -20,12 +20,12 @@ import {
 } from '../../services/MultiplayerService';
 import { presenceService } from '../../services/PresenceService';
 import { failureMessage } from '../../services/multiplayerFailures';
+import { judgeAnswer } from '@/services/answerMode';
 import {
   allFinished as allFinishedIn,
   applyJoin,
   cappedLinkName,
   isValidQuiz,
-  normalizeAnswer,
   shouldPublishRoomCode,
   winnerOf,
 } from '../../services/multiplayerRules';
@@ -372,8 +372,7 @@ export default function MultiplayerRoom() {
     const question = randomizedQuestions[currentQuestionIndex];
     // The same comparison the host scores with, so the feedback shown here and
     // the point the host records cannot disagree.
-    const isCorrect =
-      normalizeAnswer(question.answer) === normalizeAnswer(answerText);
+    const isCorrect = judgeAnswer(question.answer, answerText);
     const newScore = isCorrect ? score + 1 : score;
 
     if (isCorrect) {

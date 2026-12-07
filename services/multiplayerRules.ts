@@ -1,4 +1,5 @@
 import i18n from '@/components/i18n';
+import { judgeAnswer } from './answerMode';
 
 /**
  * The subset of a player the host's rules read. Declared here rather than
@@ -124,13 +125,10 @@ export function shuffleQuestions<T>(questions: T[]): T[] {
 }
 
 /**
- * An answer is compared the same way everywhere: trimmed, without case. The
- * host scores with this and the room screen shows its instant feedback with
- * this, so what the player is told and what the host records never disagree.
+ * Moved to `answerMode` so the host and every screen compare with one rule.
+ * Re-exported here because this module's importers predate the move.
  */
-export function normalizeAnswer(value: string): string {
-  return value.trim().toLowerCase();
-}
+export { normalizeAnswer } from './answerMode';
 
 /** What the host records for one submitted answer. */
 export interface ScoredAnswer {
@@ -170,9 +168,7 @@ export function scoreAnswer(
     return null;
   }
   return {
-    correct:
-      normalizeAnswer(questions[questionIndex].answer) ===
-      normalizeAnswer(answer),
+    correct: judgeAnswer(questions[questionIndex].answer, answer),
     progress: questionIndex + 1,
   };
 }

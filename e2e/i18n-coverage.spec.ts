@@ -18,6 +18,12 @@ const quizzesFi = require('../assets/quizzes_fi.json');
 const essaysEn = require('../assets/essays_en.json');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const glossary = require('../assets/glossary.json');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const parsonsBank = require('../assets/parsons_data.json');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const codeTracingBank = require('../assets/code_tracing.json');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const debuggingBank = require('../assets/debugging_exercises.json');
 
 type Locale = Record<string, string>;
 const LOCALES: Record<string, Locale> = { en, de, fi };
@@ -105,6 +111,33 @@ const INTENTIONAL_IDENTIFIERS = [
   /app\/modal\.tsx/g,
 ];
 
+/**
+ * The three learn-mode exercise banks. Their `title`, `description`,
+ * `question`, `explanation` and code strings are content, the same way quiz and
+ * essay data is: `AGENTS.md` puts quiz, essay and glossary data out of scope for
+ * translation because it is written once and shown in every language, and a
+ * Parsons, code-tracing or debugging exercise is that same kind of data. It is
+ * English in the German and Finnish builds the way quiz questions are.
+ *
+ * Only the values are collected, never the property names: the banks' keys
+ * (`code`, `title`, `question`) are English interface words in their own right,
+ * and stripping those as bare strings would blind the sweep everywhere.
+ */
+function bankStrings(): string[] {
+  const parts: string[] = [];
+  const walk = (value: unknown) => {
+    if (typeof value === 'string') parts.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') {
+      Object.values(value as Record<string, unknown>).forEach(walk);
+    }
+  };
+  walk(parsonsBank);
+  walk(codeTracingBank);
+  walk(debuggingBank);
+  return parts;
+}
+
 /** Every string in the quiz, essay and glossary data, longest first. */
 function contentStrings(language: 'de' | 'fi'): string[] {
   const parts: string[] = [];
@@ -124,6 +157,7 @@ function contentStrings(language: 'de' | 'fi'): string[] {
   walk(QUIZ_DATA[language]);
   walk(essaysEn);
   walk(glossary);
+  parts.push(...bankStrings());
   // Longest first, so a title is removed before a word inside it.
   return [...new Set(parts)]
     .filter((p) => p.length > 2)
@@ -131,10 +165,11 @@ function contentStrings(language: 'de' | 'fi'): string[] {
 }
 
 /**
- * Removes content (quiz titles, questions, essay and glossary text) from the
- * page text, so only interface chrome is left to inspect. Doing it by removal
- * rather than by suppressing words matters: the English essay data contains
- * common words like "save", which would otherwise blind the sweep.
+ * Removes content (quiz titles, questions, essay and glossary text, and the
+ * learn-mode exercise banks' own words and code) from the page text, so only
+ * interface chrome is left to inspect. Doing it by removal rather than by
+ * suppressing words matters: the English essay data contains common words like
+ * "save", which would otherwise blind the sweep.
  */
 function stripContent(text: string, language: 'de' | 'fi'): string {
   let out = text;

@@ -1,6 +1,7 @@
 [
     {
         "id": "debug_infinite_loop_1",
+        "category": "💻 Programming & Development",
         "title": "Infinite useEffect Loop",
         "description": "This React component causes an infinite render loop. Find the bug!",
         "code": "function UserProfile({ userId }) {\n  const [user, setUser] = useState(null);\n  const [loading, setLoading] = useState(true);\n\n  useEffect(() => {\n    setLoading(true);\n    fetchUser(userId).then(data => {\n      setUser(data);\n      setLoading(false);\n    });\n  });\n\n  if (loading) return <Spinner />;\n  return <div>{user.name}</div>;\n}",
@@ -10,6 +11,7 @@
     },
     {
         "id": "debug_off_by_one_1",
+        "category": "💻 Programming & Development",
         "title": "Array Off-By-One Error",
         "description": "This function should return the last N items of an array, but it has a bug.",
         "code": "function getLastN(arr, n) {\n  if (n >= arr.length) {\n    return arr;\n  }\n  const startIndex = arr.length - n - 1;\n  return arr.slice(startIndex);\n}",
@@ -19,6 +21,7 @@
     },
     {
         "id": "debug_closure_1",
+        "category": "💻 Programming & Development",
         "title": "Closure in Loop",
         "description": "This code should log 0, 1, 2 after delays, but it logs 3, 3, 3. Find the bug!",
         "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(function() {\n    console.log(i);\n  }, 1000);\n}",
@@ -28,6 +31,7 @@
     },
     {
         "id": "debug_async_await_1",
+        "category": "💻 Programming & Development",
         "title": "Missing Await",
         "description": "This function should return user data, but returns a pending Promise instead.",
         "code": "async function getUser(id) {\n  const response = fetch(`/api/users/${id}`);\n  const data = await response.json();\n  return data;\n}",
@@ -37,6 +41,7 @@
     },
     {
         "id": "debug_mutation_1",
+        "category": "💻 Programming & Development",
         "title": "Direct State Mutation",
         "description": "This React handler should add an item to the list, but the UI doesn't update.",
         "code": "function TodoList() {\n  const [todos, setTodos] = useState([]);\n\n  const addTodo = (text) => {\n    todos.push({ id: Date.now(), text });\n    setTodos(todos);\n  };\n\n  return (/* ... */);\n}",
@@ -46,6 +51,7 @@
     },
     {
         "id": "debug_equality_1",
+        "category": "💻 Programming & Development",
         "title": "Wrong Equality Check",
         "description": "This validation should reject null and undefined, but it allows them through.",
         "code": "function validateEmail(email) {\n  if (email == '') {\n    return { valid: false, error: 'Email is required' };\n  }\n  // ... more validation\n  return { valid: true };\n}",

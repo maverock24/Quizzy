@@ -1,4 +1,5 @@
 import { useQuiz } from '@/components/Quizprovider';
+import { useGamification } from '@/components/gamification/GamificationProvider';
 import { Button } from '@/components/ui/button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Picker } from '@react-native-picker/picker';
@@ -55,6 +56,7 @@ export default function SettingsScreen() {
   } = useQuiz();
 
   const { t, i18n } = useTranslation();
+  const { resetGamification } = useGamification();
 
   const [userQuizModalVisible, setUserQuizModalVisible] = React.useState(false);
   const [userQuizJson, setUserQuizJson] = React.useState('');
@@ -79,6 +81,15 @@ export default function SettingsScreen() {
   const handleUserQuizLoadSwitch = async (val: boolean) => {
     setUserQuizLoadEnabled(val);
     await AsyncStorage.setItem('userQuizLoadEnabled', String(val));
+  };
+
+  // The reset button clears two stores with two owners: the provider's settings
+  // and counters through `resetState`, the gamification key and the streak/XP
+  // held in memory through `resetGamification`. Neither call rejects, so this
+  // one does not either; it exists to sequence them.
+  const handleReset = async () => {
+    await resetState();
+    await resetGamification();
   };
 
   // --- Android APK update handlers ---
@@ -559,7 +570,7 @@ export default function SettingsScreen() {
               </Text>
             </View>
             <Button
-              onPress={resetState}
+              onPress={handleReset}
               style={[styles.button, { alignSelf: 'flex-end' }]}
             >
               <Text style={styles.buttonText}>{t('reset')}</Text>

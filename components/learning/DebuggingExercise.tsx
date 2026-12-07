@@ -9,18 +9,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Quiz, QuizQuestion, Answer } from '../types';
+import { Quiz, DebuggingExercise as BankDebuggingExercise } from '../types';
 
-interface DebuggingExerciseType {
-  id: string;
-  title: string;
-  description: string;
-  conceptLines: string[];
-  wrongAnswer: string;
-  buggyLineIndex: number;
-  answer: string;
-  explanation: string;
-}
+/**
+ * The bank items carry a `category` (D7) so the menu's chips keep narrowing
+ * this screen. The shared type in `components/types.ts` predates that field and
+ * belongs to another slice, so the extra field is declared here.
+ */
+type DebuggingExerciseType = BankDebuggingExercise & { category?: string };
 
 interface DebuggingExerciseProps {
   onBack: () => void;
@@ -30,7 +26,7 @@ interface DebuggingExerciseProps {
 
 export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
   onBack,
-  quizzes = [],
+  category,
 }) => {
   const { t } = useTranslation();
 
@@ -43,57 +39,19 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
   const [completed, setCompleted] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  // Helper function before useMemo
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
-
-  // Convert quiz questions to debugging exercises
+  // The bank is the whole exercise set, and there is no generated fallback
+  // (D8): the old generator picked the "buggy" line as
+  // `Math.min(1, explanationLines.length - 1)` over sentences split out of a
+  // quiz explanation, so its answer was always line 2. A bank that yields
+  // nothing shows the empty state below rather than an exercise that cannot be
+  // answered wrong. `all` means no narrowing, and a category the bank has no
+  // item for also yields nothing, because showing another category's bugs would
+  // leave the chip selected with the wrong content behind it.
   const exercises = useMemo(() => {
-    const debugExercises: DebuggingExerciseType[] = [];
-
-    quizzes.forEach((quiz: Quiz) => {
-      if (quiz.questions) {
-        quiz.questions.forEach((q: QuizQuestion, idx: number) => {
-          if (q.answers && q.answers.length >= 2 && q.explanation) {
-            // Create a "buggy" scenario using wrong answers
-            const wrongAnswers = q.answers.filter(
-              (a: Answer) => a.answer !== q.answer,
-            );
-            if (wrongAnswers.length >= 1) {
-              const explanationLines = q.explanation
-                .split('. ')
-                .filter((s: string) => s.length > 5);
-              if (explanationLines.length >= 2) {
-                // Keep the raw pieces here: the comment prefixes are translated
-                // at render time, because a `t()` in this memo would not re-run
-                // when the language changes.
-                const buggyLineIndex = Math.min(1, explanationLines.length - 1);
-
-                debugExercises.push({
-                  id: `${quiz.name}-${idx}`,
-                  title: quiz.name,
-                  description: q.question,
-                  conceptLines: explanationLines,
-                  wrongAnswer: wrongAnswers[0].answer,
-                  buggyLineIndex: buggyLineIndex,
-                  answer: q.answer,
-                  explanation: q.explanation,
-                });
-              }
-            }
-          }
-        });
-      }
-    });
-
-    return shuffleArray(debugExercises).slice(0, 6);
-  }, [quizzes]);
+    const bank: DebuggingExerciseType[] = require('../../assets/debugging_exercises.json');
+    if (!category || category === 'all') return bank;
+    return bank.filter((exercise) => exercise.category === category);
+  }, [category]);
 
   useEffect(() => {
     fadeAnim.setValue(0);
@@ -134,6 +92,36 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
     setCorrectCount(0);
     setCompleted(false);
   };
+
+  // Nothing in the bank for this filter, so the screen says so. It keeps its
+  // header and a way back, and it states the honest count rather than an
+  // apology the locales do not carry.
+  if (exercises.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onBack} style={styles.headerBack}>
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>
+            {`🐛 `}
+            {t('learn_mode_bughunter_title')}
+          </Text>
+          <View style={styles.headerBack} />
+        </View>
+        <View style={styles.emptyState}>
+          <Ionicons name="search" size={80} color="#f44336" />
+          <Text style={styles.scoreText}>
+            {t('debug_score_line', { correct: 0, total: 0, percent: 0 })}
+          </Text>
+          <TouchableOpacity style={styles.secondaryButton} onPress={onBack}>
+            <Ionicons name="arrow-back" size={20} color="white" />
+            <Text style={styles.buttonText}>{t('learning_back')}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   if (completed) {
     const percentage = Math.round((correctCount / exercises.length) * 100);
@@ -178,22 +166,12 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
   }
 
   const currentExercise = exercises[currentIndex];
-  const codeLines = currentExercise.conceptLines.map((line, i) =>
-    i === 0 ? t('debug_concept_comment', { concept: line }) : `// ${line}`,
-  );
-  codeLines.splice(
-    currentExercise.buggyLineIndex,
-    0,
-    t('debug_wrong_comment', { answer: currentExercise.wrongAnswer }),
-  );
-  const explanationText = t('debug_result_body', {
-    answer: currentExercise.answer,
-    explanation: currentExercise.explanation,
-  });
-  const fixedCodeText = t('debug_fixed_body', {
-    answer: currentExercise.answer,
-    explanation: currentExercise.explanation,
-  });
+  // The bank's `code` and `fixedCode` are the exercise itself, so the screen
+  // renders them line by line and `buggyLineIndex` indexes into the same split.
+  // The old splice of a fabricated wrong-answer comment is gone with the
+  // generator: it shifted every line after the insertion point.
+  const codeLines = currentExercise.code.split('\n');
+  const fixedLines = currentExercise.fixedCode.split('\n');
   const isCorrect = selectedLine === currentExercise.buggyLineIndex;
 
   return (
@@ -304,7 +282,12 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
                 ? `🎯 ${t('debug_bug_found')}`
                 : `❌ ${t('debug_wrong_line')}`}
             </Text>
-            <Text style={styles.explanationText}>{explanationText}</Text>
+            {/* The bank's explanation is content, like its code, so it is
+                printed as written rather than wrapped in a translated frame
+                that would have to invent an "answer" the bank does not carry. */}
+            <Text style={styles.explanationText}>
+              {currentExercise.explanation}
+            </Text>
 
             <TouchableOpacity
               style={styles.showFixButton}
@@ -327,7 +310,14 @@ export const DebuggingExercise: React.FC<DebuggingExerciseProps> = ({
                   {t('debug_fixed_code_title')}
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <Text style={styles.fixedCodeText}>{fixedCodeText}</Text>
+                  <View>
+                    {fixedLines.map((line, idx) => (
+                      <View key={idx} style={styles.codeLine}>
+                        <Text style={styles.lineNumber}>{idx + 1}</Text>
+                        <Text style={styles.codeText}>{line || ' '}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </ScrollView>
               </View>
             )}
@@ -533,11 +523,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontSize: 14,
   },
-  fixedCodeText: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    color: '#E0E0E0',
-    lineHeight: 18,
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 32,
+    gap: 8,
   },
   nextButton: {
     backgroundColor: '#f44336',

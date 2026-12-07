@@ -23,7 +23,7 @@ import { useReadAloud } from './useReadAloud';
 import { ClickableTerms } from './ClickableTerms';
 import { CelebrationOverload } from './kids/CelebrationOverload';
 import { SettingsHeader } from './SettingsHeader';
-import { isTypedAnswer } from '@/services/answerMode';
+import { isTypedAnswer, judgeAnswer } from '@/services/answerMode';
 
 type Answer = {
   answer: string;
@@ -308,6 +308,12 @@ export const Question: React.FC<QuestionProps> = ({
   const soundRef = useRef<Audio.Sound | null>(null);
   const [textInputValue, setTextInputValue] = useState('');
   const [textInputSubmitted, setTextInputSubmitted] = useState(false);
+  // One tap is one answer, so the review schedule is written once. `disabled`
+  // cannot carry this: `answerSelected` is never set true, and even a real
+  // disabled state arrives a render too late for a second tap inside the same
+  // frame. A ref flips synchronously, and the existing resets clear it for the
+  // next question.
+  const answerDispatchedRef = useRef(false);
 
   // Confetti state for celebration
   const [showConfetti, setShowConfetti] = useState(false);
@@ -343,6 +349,7 @@ export const Question: React.FC<QuestionProps> = ({
     setShowFloatingScore(false);
     setTextInputValue('');
     setTextInputSubmitted(false);
+    answerDispatchedRef.current = false;
   }, [answers, currentQuestionIndex]);
 
   // Question entrance animation - run after animation arrays are created
@@ -639,6 +646,8 @@ export const Question: React.FC<QuestionProps> = ({
     index: number,
     event?: GestureResponderEvent,
   ) => {
+    if (answerDispatchedRef.current) return;
+    answerDispatchedRef.current = true;
     stopTTS(); // Stop TTS when moving to next question
     playSoundAnswerSelected();
     setSelectedAnswerIndex(index); // Highlight the selected button
@@ -665,7 +674,9 @@ export const Question: React.FC<QuestionProps> = ({
     });
 
     setTimeout(() => {
-      const isCorrect = answer === correctAnswer;
+      // The same rule that scores the answer, so a correct answer can never be
+      // animated as wrong.
+      const isCorrect = judgeAnswer(correctAnswer, answer);
       isCorrect ? playSound(true) : playSound(false);
 
       if (isCorrect) {
@@ -684,6 +695,7 @@ export const Question: React.FC<QuestionProps> = ({
 
     setTimeout(() => {
       handleAnswerSelection(answer);
+      answerDispatchedRef.current = false;
       setAnswerSelected(false); // Reset to false instead of toggling
       // Reset the selected answer index
       setSelectedAnswerIndex(null);
@@ -717,15 +729,15 @@ export const Question: React.FC<QuestionProps> = ({
   // Handle text input answer submission
   const handleTextInputSubmit = () => {
     if (textInputSubmitted || !textInputValue.trim()) return;
+    if (answerDispatchedRef.current) return;
+    answerDispatchedRef.current = true;
 
     stopTTS();
     playSoundAnswerSelected();
     setTextInputSubmitted(true);
 
-    // Normalize both answers for comparison (case-insensitive, trim whitespace)
-    const normalizedInput = textInputValue.trim().toLowerCase();
-    const normalizedCorrect = correctAnswer.trim().toLowerCase();
-    const isCorrect = normalizedInput === normalizedCorrect;
+    // Judged by the shared rule, so the sound and the score agree.
+    const isCorrect = judgeAnswer(correctAnswer, textInputValue);
 
     setTimeout(() => {
       playSound(isCorrect);
@@ -740,6 +752,7 @@ export const Question: React.FC<QuestionProps> = ({
 
     setTimeout(() => {
       handleAnswerSelection(isCorrect ? correctAnswer : textInputValue);
+      answerDispatchedRef.current = false;
       setTextInputSubmitted(false);
       setTextInputValue('');
       setAnswerIsCorrect(false);

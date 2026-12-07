@@ -1,6 +1,7 @@
 [
     {
         "id": "pp_fetch_1",
+        "category": "💻 Programming & Development",
         "title": "Fetch API Request",
         "description": "Arrange the lines to make a valid API fetch request that handles both success and error cases.",
         "scrambledLines": [
@@ -88,6 +89,7 @@
     },
     {
         "id": "pp_useeffect_1",
+        "category": "💻 Programming & Development",
         "title": "React useEffect Cleanup",
         "description": "Arrange the lines to create a useEffect hook that subscribes to events and properly cleans up.",
         "scrambledLines": [
@@ -151,6 +153,7 @@
     },
     {
         "id": "pp_bubblesort_1",
+        "category": "💻 Programming & Development",
         "title": "Bubble Sort Algorithm",
         "description": "Arrange the lines to implement a bubble sort algorithm.",
         "scrambledLines": [
@@ -226,6 +229,7 @@
     },
     {
         "id": "pp_promise_chain",
+        "category": "💻 Programming & Development",
         "title": "Promise Chain",
         "description": "Arrange the lines to create a promise chain that processes data sequentially.",
         "scrambledLines": [
@@ -301,6 +305,7 @@
     },
     {
         "id": "pp_express_route",
+        "category": "🛠 Backend & Microservices",
         "title": "Express Route Handler",
         "description": "Arrange the lines to create an Express route that validates input and returns JSON.",
         "scrambledLines": [
