@@ -1020,6 +1020,31 @@ describe('storing a confidence rating', () => {
     expect(after.confidence).toBe(1);
   });
 
+  it('a confidence tap stamps v 2 over a row written before the graded scheduler', async () => {
+    // Stands in for the review write having been lost: a pre-migration row for
+    // the same card is still stored, so the patch spreads a `v: 1` row. Seeded
+    // the old way, which is what makes the loader stamp `v: 1` on it.
+    const legacyKey = generateLegacyQuestionId(QUIZ, QUESTION);
+    const legacy = legacyRow({ questionId: legacyKey });
+    await seed({ [legacyKey]: legacy });
+
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 3);
+
+    const cards = await stored();
+    expect(Object.keys(cards)).toHaveLength(1);
+    const [row] = Object.values(cards);
+    // Without `v: 2` in the patch the loader preserves `v: 1` with a rating on
+    // it on every later load.
+    expect(row.v).toBe(2);
+    expect(row.confidence).toBe(3);
+    // The rating is the only change: the schedule the old writer left is what
+    // comes back, not one rebuilt through the scheduler.
+    expect(row.nextReviewDate).toBe(legacy.nextReviewDate);
+    expect(row.interval).toBe(legacy.interval);
+    expect(row.easeFactor).toBe(legacy.easeFactor);
+    expect(row.repetitions).toBe(legacy.repetitions);
+  });
+
   it('confidence survives a reload', async () => {
     await reviewed();
 

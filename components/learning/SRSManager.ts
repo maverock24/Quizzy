@@ -694,7 +694,15 @@ const doRecordConfidence = async (
   );
   if (!found) return;
 
-  allSRSData[found.record.questionId] = { ...found.record, confidence };
+  // `v: 2` for the same reason the review write stamps it: if the review write
+  // before this one was lost and a row written before the graded scheduler is
+  // still stored, spreading it would save `v: 1` with a confidence on it, and
+  // the loader keeps that shape for good. The schedule itself is untouched.
+  allSRSData[found.record.questionId] = {
+    ...found.record,
+    v: 2,
+    confidence,
+  };
 
   // Same adoption as a review answer, so a confidence tap on a row written
   // before D2 cannot leave a duplicate behind.

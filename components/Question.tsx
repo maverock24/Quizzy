@@ -325,6 +325,15 @@ export const Question: React.FC<QuestionProps> = ({
   // answer is not a plain integer, and the card waits for the player instead of
   // scoring a wording difference wrong.
   const [selfCheckPending, setSelfCheckPending] = useState(false);
+  // The string the judge refused, captured when the card decides to ask. The
+  // verdict handed up by the confirmation must be the one the judge already
+  // refused, so the answer is dispatched from this snapshot rather than read
+  // back from the live field: the field stays editable under the prompt, and a
+  // read-back would let an edit to the stored answer turn a declared miss into
+  // a hit one tap later. Kept in state rather than locked in through
+  // `editable`, because the snapshot holds the invariant where the value is
+  // read, not only where the field happens to be drawn.
+  const [selfCheckAnswer, setSelfCheckAnswer] = useState('');
 
   // The answer is handed up from a timeout, and a timeout outlives the card that
   // scheduled it: a finish unmounts this card (the screen renders the score
@@ -388,6 +397,7 @@ export const Question: React.FC<QuestionProps> = ({
     answerDispatchedRef.current = false;
     selfCheckTakenRef.current = false;
     setSelfCheckPending(false);
+    setSelfCheckAnswer('');
   }, [answers, currentQuestionIndex, cancelPendingDispatch]);
 
   // Question entrance animation - run after animation arrays are created
@@ -775,6 +785,7 @@ export const Question: React.FC<QuestionProps> = ({
     // scoring it. `answerDispatchedRef` stays true while the question is
     // pending, which is what stops a second submit and the answer buttons.
     if (needsSelfCheck(correctAnswer, textInputValue)) {
+      setSelfCheckAnswer(textInputValue);
       setSelfCheckPending(true);
       return;
     }
@@ -809,8 +820,10 @@ export const Question: React.FC<QuestionProps> = ({
   };
 
   // The verdict is the one the shared judge already accepts: `correctAnswer`
-  // compares true against itself, and `textInputValue` is the string the judge
-  // refused, so saying "wrong" cannot be flipped to right up the screen.
+  // compares true against itself, and `selfCheckAnswer` is the string that was
+  // in the field when the judge refused it, captured before the prompt opened,
+  // so saying "wrong" cannot be flipped to right up the screen by editing the
+  // field while the prompt is up.
   const handleSelfCheck = (right: boolean) => {
     // One tap is one answer here too, and a ref flips synchronously.
     if (selfCheckTakenRef.current) return;
@@ -821,7 +834,7 @@ export const Question: React.FC<QuestionProps> = ({
     setTextInputSubmitted(false);
     setTextInputValue('');
     answerDispatchedRef.current = false;
-    handleAnswerSelection(right ? correctAnswer : textInputValue);
+    handleAnswerSelection(right ? correctAnswer : selfCheckAnswer);
   };
 
   // Confetti colors

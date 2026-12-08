@@ -19,12 +19,14 @@ describe('Question card handles', () => {
   it('the card asks before it tells, and the answer it hands up is the one the judge accepts', () => {
     // The confirmation is offered only where the shared judge already said no,
     // and the verdict it hands up travels through the branch the card already
-    // uses: `correctAnswer` is accepted by `judgeAnswer`, `textInputValue` is
-    // the same string the judge refused.
+    // uses: `correctAnswer` is accepted by `judgeAnswer`, and the refused
+    // string is the one captured when the prompt opened, not read back from a
+    // field that is still editable under it.
     expect(source).toContain('needsSelfCheck(correctAnswer, textInputValue)');
     expect(source).toContain('testID="quiz-self-check"');
+    expect(source).toContain('setSelfCheckAnswer(textInputValue)');
     expect(source).toContain(
-      'handleAnswerSelection(right ? correctAnswer : textInputValue)',
+      'handleAnswerSelection(right ? correctAnswer : selfCheckAnswer)',
     );
     // The card owns no comparison of its own: the two `judgeAnswer` calls are
     // the two branches that were already here, and no folding happens in the
