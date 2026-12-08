@@ -8,8 +8,8 @@ Quizzy is a quiz platform with three quiz banks (73 English in `assets/quizzes_e
 ## Phase 1: Polish & Stability (1-2 weeks)
 
 ### 1.1 Testing & QA
-- [ ] Add unit tests for quiz scoring, shuffle logic, timer expiry
-- [ ] Add integration tests for quiz flow (select → answer → score → retry)
+- [x] Quiz scoring, the dealt order, the timer deadline and the retry transition are covered by 31 cases in `services/__tests__/quizSession.test.js`, which is the session reducer extracted from the screen (`services/quizSession.ts`).
+- [x] The flow from selecting a quiz to the score screen is covered end to end by `e2e/quiz.spec.ts`, which answers a whole bank quiz with the bank's own answers and asserts the score screen's numbers.
 - [ ] Test glossary modal on all screen sizes (mobile, tablet, desktop web)
 - [ ] Fix edge cases: empty quiz, single-question quiz, all-wrong quiz
 - [ ] Test multiplayer with 3+ real clients simultaneously
