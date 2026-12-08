@@ -22,9 +22,11 @@ import path from 'path';
 import {
   GRADE_CORRECT,
   GRADE_INCORRECT,
+  calculateNextReview,
   findSRSRecord,
   generateLegacyQuestionId,
   generateQuestionId,
+  getDueProbes,
   getDueQuestions,
   getQuestionSRSData,
   getSRSStats,
@@ -32,6 +34,7 @@ import {
   migrateSRSMap,
   migrateSRSRecord,
   recordAnswer,
+  recordProbeAnswer,
   stripRetrySuffix,
 } from '../SRSManager';
 
@@ -52,6 +55,36 @@ const legacyRow = (overrides = {}) => ({
   easeFactor: 2.5,
   repetitions: 2,
   ...overrides,
+});
+
+// A stored card that already carries the probe fields. The anchor is a fixed
+// instant so a case would fail if the code ever recomputed it.
+const PROBE_T = 1_700_000_000_000;
+const DAY = 864e5;
+
+const probeRow = (overrides = {}) => ({
+  questionId: generateQuestionId(QUIZ, QUESTION, ANSWER),
+  quizName: QUIZ,
+  nextReviewDate: PROBE_T + 6 * DAY,
+  interval: 6,
+  easeFactor: 2.5,
+  repetitions: 2,
+  v: 2,
+  grade: 4,
+  firstCorrectAt: PROBE_T,
+  probeDueAt: PROBE_T + 7 * DAY,
+  probeStage: 1,
+  probeResults: [],
+  ...overrides,
+});
+
+const liveQuiz = (questions) => [{ name: QUIZ, questions }];
+
+const liveQuestion = (question, answer) => ({
+  question,
+  answers: [{ answer }],
+  answer,
+  explanation: '',
 });
 
 const seed = (value) =>
@@ -571,6 +604,207 @@ describe('the warmup title', () => {
     );
     expect(screen).not.toContain(
       'selectedAnswer === currentQuestion.correctAnswer',
+    );
+  });
+});
+
+describe('the delayed recall probe', () => {
+  // `now` is an argument everywhere in the scheduler, so these cases sit one
+  // millisecond either side of a boundary rather than racing a real clock.
+  it('calculateNextReview carries the probe fields through unchanged', () => {
+    const row = probeRow();
+    const reviewed = calculateNextReview(row, GRADE_CORRECT, PROBE_T + 6 * DAY);
+
+    expect(reviewed.firstCorrectAt).toBe(row.firstCorrectAt);
+    expect(reviewed.probeDueAt).toBe(row.probeDueAt);
+    expect(reviewed.probeStage).toBe(row.probeStage);
+    expect(reviewed.probeResults).toBe(row.probeResults);
+  });
+
+  it('calculateNextReview gives a bare card no probe key at all', () => {
+    const reviewed = calculateNextReview(
+      legacyRow({ v: 2, grade: 4 }),
+      GRADE_CORRECT,
+      PROBE_T,
+    );
+
+    // A four-field spread would put `probeDueAt: undefined` on every card, and
+    // then "has a probe" could not be read from the record.
+    for (const key of [
+      'firstCorrectAt',
+      'probeDueAt',
+      'probeStage',
+      'probeResults',
+    ]) {
+      expect(Object.keys(reviewed)).not.toContain(key);
+    }
+  });
+
+  it('a correct review anchors a probe a week out', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+
+    const [row] = Object.values(await stored());
+
+    // Relative rather than exact: `doRecordAnswer` reads the clock itself, so a
+    // one-second window is the tolerance the fixtures here already allow.
+    expect(Math.abs(row.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
+      1000,
+    );
+    expect(row.probeStage).toBe(1);
+    expect(typeof row.firstCorrectAt).toBe('number');
+  });
+
+  it('a wrong review anchors nothing', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_INCORRECT);
+
+    const [row] = Object.values(await stored());
+
+    expect('probeDueAt' in row).toBe(false);
+    expect('firstCorrectAt' in row).toBe(false);
+  });
+
+  it('two correct reviews do not move the probe date', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    const [first] = Object.values(await stored());
+
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    const [second] = Object.values(await stored());
+
+    expect(second.probeDueAt).toBe(first.probeDueAt);
+    expect(second.firstCorrectAt).toBe(first.firstCorrectAt);
+    expect(second.repetitions).toBe(2);
+  });
+
+  it('a probe answer never touches the review schedule', async () => {
+    const row = probeRow();
+    await seed({ [row.questionId]: row });
+
+    await recordProbeAnswer(QUIZ, QUESTION, ANSWER, true);
+    const [afterRight] = Object.values(await stored());
+
+    for (const key of [
+      'nextReviewDate',
+      'interval',
+      'repetitions',
+      'easeFactor',
+      'grade',
+    ]) {
+      expect(afterRight[key]).toBe(row[key]);
+    }
+    // And the observation itself landed: the 7-day probe passed, so the 30-day
+    // one is next.
+    expect(afterRight.probeStage).toBe(2);
+    expect(
+      Math.abs(afterRight.probeDueAt - (Date.now() + 30 * DAY)),
+    ).toBeLessThan(1000);
+  });
+
+  it('a missed probe never touches the review schedule either', async () => {
+    const row = probeRow();
+    await seed({ [row.questionId]: row });
+
+    await recordProbeAnswer(QUIZ, QUESTION, ANSWER, false);
+    const [afterWrong] = Object.values(await stored());
+
+    // The miss is the measurement, not a reason to reschedule the card (D4).
+    for (const key of [
+      'nextReviewDate',
+      'interval',
+      'repetitions',
+      'easeFactor',
+      'grade',
+    ]) {
+      expect(afterWrong[key]).toBe(row[key]);
+    }
+    expect(afterWrong.probeStage).toBe(1);
+    expect(afterWrong.probeResults).toEqual([
+      { stage: 1, correct: false, answeredAt: expect.any(Number) },
+    ]);
+  });
+
+  it('a probe answer on a missing record writes nothing', async () => {
+    await recordProbeAnswer(QUIZ, QUESTION, ANSWER, true);
+
+    expect(await AsyncStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('getDueProbes returns only due probes from live questions', async () => {
+    const due = liveQuestion('The capital of France is?', 'Paris');
+    const future = liveQuestion('The capital of Spain is?', 'Madrid');
+    const gone = liveQuestion('The capital of Italy is?', 'Rome');
+
+    await seed({
+      [generateQuestionId(QUIZ, due.question, due.answer)]: probeRow({
+        questionId: generateQuestionId(QUIZ, due.question, due.answer),
+        probeDueAt: PROBE_T,
+        probeStage: 2,
+      }),
+      [generateQuestionId(QUIZ, future.question, future.answer)]: probeRow({
+        questionId: generateQuestionId(QUIZ, future.question, future.answer),
+        probeDueAt: PROBE_T + 30 * DAY,
+      }),
+      [generateQuestionId(QUIZ, gone.question, gone.answer)]: probeRow({
+        questionId: generateQuestionId(QUIZ, gone.question, gone.answer),
+        probeDueAt: PROBE_T,
+      }),
+    });
+
+    const probes = await getDueProbes(liveQuiz([due, future]), PROBE_T);
+
+    expect(probes).toHaveLength(1);
+    expect(probes[0].question).toBe(due.question);
+    expect(probes[0].stage).toBe(2);
+    // The count is the run's own length, so a probe with no live item cannot
+    // inflate it.
+    expect(
+      (await getDueProbes(liveQuiz([due, future]), PROBE_T, 10)).length,
+    ).toBe(1);
+  });
+
+  it('a probe record survives a save and load round trip', async () => {
+    const row = probeRow();
+    await seed({ [row.questionId]: row });
+
+    const loaded = await loadSRSData();
+
+    expect(loaded[row.questionId].firstCorrectAt).toBe(row.firstCorrectAt);
+    expect(loaded[row.questionId].probeDueAt).toBe(row.probeDueAt);
+    expect(loaded[row.questionId].probeStage).toBe(row.probeStage);
+    expect(loaded[row.questionId].probeResults).toEqual(row.probeResults);
+  });
+
+  it('a v2 record with no probe fields migrates to the same eight keys', () => {
+    const bare = {
+      questionId: 'q_bare',
+      quizName: QUIZ,
+      nextReviewDate: PROBE_T,
+      interval: 15,
+      easeFactor: 2.5,
+      repetitions: 3,
+      v: 2,
+      grade: 5,
+    };
+
+    const migrated = migrateSRSRecord('q_bare', bare);
+
+    // Such a row is a card whose first correct answer predates the probe, not a
+    // stale row: nothing is back-filled, and its next correct review anchors it.
+    expect(Object.keys(migrated).sort()).toEqual(Object.keys(bare).sort());
+    expect(migrated).toEqual(bare);
+  });
+
+  it('calculateNextReview is defined once and called once', () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, '..', 'SRSManager.ts'),
+      'utf8',
+    );
+
+    // Two writers over one schedule is the failure this pins: a probe routed
+    // through the scheduler would reschedule the card it was meant to observe.
+    expect(source.match(/calculateNextReview\s*=\s*\(/g)).toHaveLength(1);
+    expect(source.match(/calculateNextReview\(/g)).toHaveLength(1);
+    expect(source).toContain(
+      'export const calculateNextReview = (\n  srsData: SRSQuestionData,',
     );
   });
 });

@@ -8,6 +8,8 @@
  * itself is injected so a test can deal the same board twice.
  */
 
+import { random as appRandom } from '../random';
+
 /** Pairs on one board: four rows of four cards on a phone. */
 export const MEMORY_PAIR_COUNT = 8;
 
@@ -149,7 +151,7 @@ function rotateOnce(cards: MemoryCard[]): MemoryCard[] {
 export function buildDeck({
   photos,
   pairCount,
-  random = Math.random,
+  random = appRandom,
 }: BuildDeckOptions = {}): MemoryCard[] {
   const count = clampPairCount(pairCount);
   const dealt = shuffle(photos ?? bundledPhotos(), random).slice(0, count);

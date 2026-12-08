@@ -74,6 +74,17 @@ export type DebuggingExercise = {
 // leave each card recognisable on its own. `v` 1 means migrated, 2 means the
 // graded scheduler wrote it. `gradeSource` is present while a row's grade was
 // inferred by the migration and cannot be presented as a recorded answer.
+// The `probe*` fields are the delayed recall check. All optional, so every row
+// written before it existed stays valid, and `v` stays 2 because no stored field
+// changed shape: the `v >= 2` migration already carries unknown keys forward.
+// `probeDueAt` is `null` once both probes are answered, never absent, because a
+// returned object literal cannot lose a key without a rest-destructure.
+export type SRSProbeResult = {
+  stage: 1 | 2;
+  correct: boolean;
+  answeredAt: number; // timestamp
+};
+
 export type SRSQuestionData = {
   questionId: string;
   quizName: string;
@@ -84,6 +95,10 @@ export type SRSQuestionData = {
   v: number; // 1 = migrated from the boolean grader, 2 = written by the graded scheduler
   grade: number; // SM-2 score 0-5 that produced the schedule
   gradeSource?: 'legacy-binary';
+  firstCorrectAt?: number; // timestamp of the first correct review answer
+  probeDueAt?: number | null; // null = both probes answered
+  probeStage?: 1 | 2; // 1 = the 7-day probe, 2 = the 30-day one
+  probeResults?: SRSProbeResult[]; // oldest first, capped at the last 10
 };
 
 // Category Essays — educational reading material per quiz category

@@ -24,6 +24,7 @@
 
 import type { EnglishLevel, WordTheme } from './englishWords';
 import { PHOTO_WORDS, ROUND_WORDS } from './englishWords';
+import { random as appRandom } from '../random';
 
 /** How many option cards one question shows, the answer included. */
 export const LISTENING_OPTIONS = 4;
@@ -151,7 +152,7 @@ function sharesCarrier(entry: ListeningWord, target: ListeningWord): boolean {
  */
 export function optionsFor(
   target: ListeningWord,
-  { words = PHOTO_WORDS, random = Math.random }: ListeningOptions = {},
+  { words = PHOTO_WORDS, random = appRandom }: ListeningOptions = {},
 ): ListeningWord[] {
   const taken = new Set<string>([target.word]);
   /** Every group the item already holds, the target's own included. */

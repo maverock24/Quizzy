@@ -7,6 +7,7 @@ import {
   grammarRuleKey,
 } from '../services/games/grammarRules';
 import type { GrammarItem } from '../services/games/grammarRules';
+import { randomFromSeed } from '../services/random';
 
 // The child in these specs is an English one, seeded with `language: 'en'`, so
 // the two parts of the explanation are read from the English locale: the screen
@@ -41,6 +42,40 @@ const GAME_CARDS: GameCardCase[] = [
   },
   { id: 'grammar', path: '/games/grammar', boardTestId: 'grammar-board' },
 ];
+
+/**
+ * The seed the hard-level test writes into the app's own random source, and the
+ * first word that seed deals.
+ *
+ * The word is derived, not typed in: the spec and the page run the same
+ * `randomFromSeed` and the same `startRound`, so the two agreeing is the seed
+ * path working rather than a literal matching itself. The pool module requires
+ * its own jpg and mp3 assets, which this node process has no loader for, so
+ * those two extensions answer with their path; only `word` and `level` are
+ * read here, never `image` or `audio`. Required inside the function rather than
+ * imported at the top so the stub is in place before the pool loads.
+ */
+const SEED = 7;
+
+function seededFirstHardWord(seed: number): string {
+  const loader = require('module') as {
+    _extensions: Record<
+      string,
+      (loaded: { exports: unknown }, path: string) => void
+    >;
+  };
+  for (const asset of ['.jpg', '.mp3']) {
+    loader._extensions[asset] ??= (loaded, path) => {
+      loaded.exports = path;
+    };
+  }
+  const { startRound } =
+    require('../services/games/spellingRules') as typeof import('../services/games/spellingRules');
+  const { HARD_WORDS } =
+    require('../services/games/englishWords') as typeof import('../services/games/englishWords');
+  const dealt = startRound({ words: HARD_WORDS, random: randomFromSeed(seed) });
+  return dealt.words[0].word;
+}
 
 /** The init script's count of media plays, read back through `page.evaluate`. */
 type PlayCounter = { __wordPlays?: number };
@@ -1183,16 +1218,14 @@ test.describe('games', () => {
         levels: { spelling: 'hard', listening: 'hard', grammar: 'hard' },
       }),
     });
-    // The deal is pinned to the pool's list order, so the round is the same
-    // one every run: six words, sorted shortest first, and the hard pool's
-    // shortest is `butterfly`. The easy pool's is `cat`. A first deal at the
-    // wrong level shows up here as `['cat', 'butterfly']`, which is exactly
-    // what the review measured on the broken build.
-    // The page's `Math.random` is the only lever over the deal until the app
-    // exposes a seedable random source (`playwright.config.ts`).
-    await hardContext.addInitScript(() => {
-      Math.random = () => 0.0000001;
-    });
+    // The deal is pinned by the seed the app's own random source reads on its
+    // first draw (`services/random.ts`), so the round is the same one every
+    // run: six words, sorted shortest first, out of the hard pool. The two
+    // pools hold no word in common, so a first deal at the wrong level cannot
+    // produce the seeded word.
+    await hardContext.addInitScript((seed: string) => {
+      window.localStorage.setItem('quizzy_random_seed', seed);
+    }, String(SEED));
     const hardPage = await hardContext.newPage();
     hardPage.setDefaultTimeout(60000);
     try {
@@ -1205,8 +1238,12 @@ test.describe('games', () => {
       await expect(hardPage.getByTestId('spelling-board')).toBeVisible();
       await hardPage.waitForTimeout(1600);
       const dealt = await firstDeal(hardPage);
-      // One deal, at the hard level, and no easy word before it.
-      expect(dealt.boxes).toEqual(['butterfly']);
+      // One deal, at the hard level, and no easy word before it. The page has
+      // to have drawn the first word of the seeded stream: a screen that dealt
+      // easy and then re-dealt hard would have spent the seed's first draws and
+      // land on a different word here. The word itself comes from `HARD_WORDS`,
+      // so the pool the first frame drew from is settled by construction.
+      expect(dealt.boxes).toEqual([seededFirstHardWord(SEED)]);
       await expect(hardPage.getByTestId('level-picker')).toBeVisible();
       await expect(hardPage.getByTestId('level-hard')).toHaveAttribute(
         'aria-pressed',
@@ -1385,7 +1422,10 @@ test.describe('games', () => {
     // The shortest easy word at the exact viewport the picker broke: the rack is
     // at its widest there, so this is the tallest the screen gets.
     const layoutContext = await seedContext(browser);
-    // Same pinned deal as the hard-pool context above; see the note there.
+    // Still pinned through `Math.random`, not a seed: the layout case needs the
+    // shortest easy word, and the shortest word a seed deals is whichever word
+    // the seed happens to draw, so seeding would move the measurement instead
+    // of making it stricter. The hard-level test above proves the seeded path.
     await layoutContext.addInitScript(() => {
       Math.random = () => 0.0000001;
     });

@@ -69,6 +69,50 @@ describe('clearProgressStorage', () => {
     expect(await AsyncStorage.getItem('userQuizzes')).not.toBeNull();
   });
 
+  it('removes a review record that carries its own probe fields', async () => {
+    // Probe results live inside the review record, so the one `@quizzy_srs_data`
+    // entry in PROGRESS_STORAGE_KEYS already covers them and no probe key is
+    // added to the list. The second assertion is the guard: if probe data ever
+    // moves to a key of its own and that key misses the list, it survives the
+    // reset still holding `probeDueAt`, and this case names it.
+    const PROBE_FIELDS = [
+      'firstCorrectAt',
+      'probeDueAt',
+      'probeStage',
+      'probeResults',
+    ];
+    const record = {
+      questionId: 'q_1',
+      quizName: 'Biology',
+      nextReviewDate: Date.now() + 86_400_000,
+      interval: 1,
+      easeFactor: 2.5,
+      repetitions: 1,
+      v: 2,
+      grade: 4,
+      firstCorrectAt: Date.now(),
+      probeDueAt: Date.now() + 7 * 86_400_000,
+      probeStage: 1,
+      probeResults: [{ stage: 1, correct: true, answeredAt: Date.now() }],
+    };
+    await AsyncStorage.setItem(
+      '@quizzy_srs_data',
+      JSON.stringify({ q_1: record }),
+    );
+
+    await clearProgressStorage();
+
+    expect(await AsyncStorage.getItem('@quizzy_srs_data')).toBeNull();
+
+    const carriers = [];
+    for (const key of await AsyncStorage.getAllKeys()) {
+      const value = String(await AsyncStorage.getItem(key));
+      const fields = PROBE_FIELDS.filter((field) => value.includes(field));
+      if (fields.length > 0) carriers.push({ key, fields });
+    }
+    expect(carriers).toEqual([]);
+  });
+
   it('resolves on an empty store', async () => {
     await expect(clearProgressStorage()).resolves.toBeUndefined();
     expect(await AsyncStorage.getAllKeys()).toHaveLength(0);

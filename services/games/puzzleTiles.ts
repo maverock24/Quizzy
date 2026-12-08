@@ -8,6 +8,8 @@
  * nothing and writes no input, so a caller can hold the rules still.
  */
 
+import { random as appRandom } from '../random';
+
 /** Tiles along one edge of the board. Four makes a sixteen-piece puzzle. */
 export const PUZZLE_SIZE = 4;
 
@@ -68,7 +70,7 @@ function isPicture(name: string): boolean {
  * every later cycle with. Nothing is dealt here, so a caller can hold it.
  */
 export function shuffledPictures({
-  random = Math.random,
+  random = appRandom,
 }: ShuffleOptions = {}): string[] {
   return shuffle(imageNames(), random);
 }
@@ -131,7 +133,7 @@ function nextCycle(
  */
 export function drawPicture(
   bag: readonly string[] = [],
-  { random = Math.random }: ShuffleOptions = {},
+  { random = appRandom }: ShuffleOptions = {},
 ): PictureDeal {
   const remaining = bag.filter(isPicture);
   const pool = remaining.length > 0 ? remaining : shuffledPictures({ random });
@@ -214,7 +216,7 @@ function rotateOnce<T>(items: readonly T[]): T[] {
  * always terminates.
  */
 export function shuffledOrder({
-  random = Math.random,
+  random = appRandom,
 }: ShuffleOptions = {}): number[] {
   let order = shuffle(identityOrder(TILE_COUNT), random);
   for (let retry = 0; isIdentity(order); retry += 1) {

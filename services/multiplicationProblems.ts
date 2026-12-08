@@ -1,4 +1,5 @@
 import { QuizQuestion } from '@/components/types';
+import { random as appRandom } from './random';
 
 /** Marker stored on a quiz so the app knows to regenerate its problems. */
 export const MULTIPLICATION_GENERATOR = 'multiplication';
@@ -38,7 +39,7 @@ export const generateMultiplicationProblems = ({
   count = MULTIPLICATION_QUESTION_COUNT,
   minFactor = 1,
   maxFactor = MAX_MULTIPLICATION_FACTOR,
-  rng = Math.random,
+  rng = appRandom,
 }: MultiplicationProblemOptions = {}): MultiplicationProblem[] => {
   const lo = Math.min(minFactor, maxFactor);
   const hi = Math.max(minFactor, maxFactor);

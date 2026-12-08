@@ -9,6 +9,7 @@
  * is injected so a test can deal the same board twice.
  */
 
+import { random as appRandom } from '../random';
 import { PHOTO_WORDS } from './englishWords';
 import { MEMORY_PAIR_COUNT } from './memoryDeck';
 
@@ -120,7 +121,7 @@ function rotateOnce(cards: WordMemoryCard[]): WordMemoryCard[] {
 export function buildWordDeck({
   words = PHOTO_WORDS,
   pairCount,
-  random = Math.random,
+  random = appRandom,
 }: BuildWordDeckOptions = {}): WordMemoryCard[] {
   const count = clampPairCount(pairCount);
   const dealt = shuffle(words, random).slice(0, count);

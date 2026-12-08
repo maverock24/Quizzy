@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The specs patch `Math.random` in the page (`e2e/games.spec.ts`,
-// `e2e/games-a11y.spec.ts`) because the games screens pass no seed to their
-// shufflers, so the page's `Math.random` is the only lever a spec has over the
-// deal. Seeding needs an app-side random source, which is a behaviour change
-// deferred to the session refactor; until that exists the patches stay.
+// A spec pins the deal with a seed in web storage (`quizzy_random_seed`), which
+// `services/random.ts` reads on the first draw, so `e2e/games.spec.ts` no longer
+// patches `Math.random`. The accessibility sweep still patches it: that sweep
+// measures layout across screens the seeded services do not drive, and it needs
+// a fixed frame rather than one particular word.
 
 export default defineConfig({
   testDir: './e2e',

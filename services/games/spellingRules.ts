@@ -11,6 +11,7 @@
 
 import type { EnglishWord } from './englishWords';
 import { PHOTO_WORDS, pickRound } from './englishWords';
+import { random as appRandom } from '../random';
 
 /** One letter of the rack, in the order the tiles were dealt. */
 export type RackTile = string;
@@ -92,7 +93,7 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
  */
 export function rackFor(
   word: string,
-  random: () => number = Math.random,
+  random: () => number = appRandom,
 ): string[] {
   return shuffle([...word.toLowerCase()], random);
 }
@@ -144,7 +145,7 @@ export function rackRows<T>(tiles: readonly T[], perRow: number): T[][] {
 /** A word ready to be spelled: its rack dealt, nothing placed, no refusal yet. */
 export function startWord(
   word: string,
-  random: () => number = Math.random,
+  random: () => number = appRandom,
 ): WordState {
   const normalised = word.toLowerCase();
   return {

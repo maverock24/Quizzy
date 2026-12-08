@@ -1,5 +1,6 @@
 import i18n from '@/components/i18n';
 import { judgeAnswer } from './answerMode';
+import { random as appRandom } from './random';
 
 /**
  * The subset of a player the host's rules read. Declared here rather than
@@ -115,10 +116,13 @@ export function winnerOf(players: RulePlayer[]): RulePlayer | null {
  * the other and the host would score the wrong answer. The input array is
  * never written to.
  */
-export function shuffleQuestions<T>(questions: T[]): T[] {
+export function shuffleQuestions<T>(
+  questions: T[],
+  source: () => number = appRandom,
+): T[] {
   const shuffled = [...questions];
   for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(source() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;

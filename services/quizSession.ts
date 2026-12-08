@@ -17,6 +17,7 @@
  */
 import type { Answer, Quiz, QuizQuestion } from '../components/types';
 import { judgeAnswer } from './answerMode';
+import { shuffleArray } from './random';
 import { answeredCount, remainingSeconds } from './timedRound';
 import type { RoundMode } from './timedRound';
 
@@ -398,18 +399,11 @@ export function retryQuiz(
   };
 }
 
-/** A copy of `items` in a new order. `random` is injected so a test can seed it. */
-export function shuffleArray<T>(
-  items: T[],
-  random: () => number = Math.random,
-): T[] {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
+/**
+ * The shuffle lives in `./random` now that its default is the app's source.
+ * Re-exported because this module's importers predate the move.
+ */
+export { shuffleArray };
 
 /** Wraps questions in references. `offset` continues the index across batches,
  *  so an appended batch cannot collide with a question already in the session. */

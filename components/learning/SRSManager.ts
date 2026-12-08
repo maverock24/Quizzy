@@ -5,6 +5,12 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SRSQuestionData, QuizQuestion } from '../types';
+import {
+  answerProbe,
+  isProbeDue,
+  probeFields,
+  scheduleFirstProbe,
+} from '../../services/recallProbe';
 
 const SRS_STORAGE_KEY = '@quizzy_srs_data';
 const DEFAULT_EASE_FACTOR = 2.5;
@@ -36,6 +42,11 @@ export interface SRSReviewQuestion {
 export interface SRSRecordLookup {
   record: SRSQuestionData;
   legacyKey?: string;
+}
+
+/** A due probe, marked with the stage its eyebrow names. */
+export interface RecallProbeQuestion extends SRSReviewQuestion {
+  stage: 1 | 2;
 }
 
 /** 32-bit hash of a string, in the shape the app has always used. */
@@ -321,12 +332,15 @@ export const getQuestionSRSData = (
  * SM-2 Algorithm: Calculate next review interval based on performance
  * @param srsData Current SRS data for the question
  * @param quality Score 0-5 (0-2 = incorrect/forgot, 3 = correct with difficulty, 4-5 = easy)
+ * @param now The clock reading, defaulted so every existing caller and test is
+ * unchanged; `doRecordAnswer` passes the one read it already took so the
+ * schedule and the probe count from the same instant.
  */
 export const calculateNextReview = (
   srsData: SRSQuestionData,
   quality: number, // 0-5 scale
+  now: number = Date.now(),
 ): SRSQuestionData => {
-  const now = Date.now();
   let { interval, easeFactor, repetitions } = srsData;
 
   // Clamp quality to 0-5
@@ -359,8 +373,11 @@ export const calculateNextReview = (
       ? now + 10 * 60 * 1000 // 10 minutes for failed
       : now + interval * 24 * 60 * 60 * 1000; // interval in days
 
-  // Spelled out rather than spread: `gradeSource` must not survive here, or an
-  // inferred legacy grade would be reported as one the user just produced.
+  // Spelled out rather than a spread of `srsData`: `gradeSource` must not
+  // survive here, or an inferred legacy grade would be reported as one the user
+  // just produced. The probe fields go through `probeFields` instead, because an
+  // absent probe field has to stay absent rather than arrive as `undefined` and
+  // put a probe key on every card in the app.
   return {
     questionId: srsData.questionId,
     quizName: srsData.quizName,
@@ -370,6 +387,7 @@ export const calculateNextReview = (
     repetitions,
     v: 2,
     grade: quality,
+    ...probeFields(srsData),
   };
 };
 
@@ -465,6 +483,51 @@ export const getDueQuestions = async (
   return dueQuestions.slice(0, maxQuestions);
 };
 
+/**
+ * Probe-due items a live quiz still carries, at most `max`.
+ *
+ * A probe whose quiz or question was deleted has no live item, so it cannot
+ * enter a run, and it does not enter the run's count either: the count is this
+ * list's own length.
+ */
+export const getDueProbes = async (
+  quizzes: { name: string; questions: QuizQuestion[] }[],
+  now: number = Date.now(),
+  max: number = 10,
+): Promise<RecallProbeQuestion[]> => {
+  const allSRSData = await loadSRSData();
+  const dueProbes: RecallProbeQuestion[] = [];
+
+  for (const quiz of quizzes) {
+    for (const question of quiz.questions) {
+      const found = findSRSRecord(
+        allSRSData,
+        quiz.name,
+        question.question,
+        question.answer,
+      );
+      if (!found || !isProbeDue(found.record, now)) continue;
+
+      dueProbes.push({
+        questionId: found.record.questionId,
+        quizName: quiz.name,
+        question: question.question,
+        answers: question.answers,
+        correctAnswer: question.answer,
+        explanation: question.explanation,
+        srsData: found.record,
+        stage: found.record.probeStage === 2 ? 2 : 1,
+      });
+    }
+  }
+
+  // Most overdue first, so a run of `max` items is the oldest half of a backlog.
+  dueProbes.sort(
+    (a, b) => (a.srsData.probeDueAt ?? 0) - (b.srsData.probeDueAt ?? 0),
+  );
+  return dueProbes.slice(0, max);
+};
+
 const doRecordAnswer = async (
   quizName: string,
   questionText: string,
@@ -485,7 +548,12 @@ const doRecordAnswer = async (
     correctAnswer,
   );
 
-  const updatedSRSData = calculateNextReview(srsData, grade);
+  const now = Date.now();
+  const reviewed = calculateNextReview(srsData, grade, now);
+  // A probe is anchored by the first correct answer, so a card a user has just
+  // failed is not probed: there is nothing retained to check yet.
+  const updatedSRSData =
+    grade >= 3 ? scheduleFirstProbe(reviewed, now) : reviewed;
   allSRSData[updatedSRSData.questionId] = updatedSRSData;
 
   // The new id carries the schedule now, so the old key has to go or the same
@@ -517,6 +585,64 @@ export const recordAnswer = (
 ): Promise<void> => {
   const run = () =>
     doRecordAnswer(quizName, questionText, correctAnswer, grade);
+  writeQueue = writeQueue.then(run, run);
+  return writeQueue;
+};
+
+/**
+ * Answer one probe and store it.
+ *
+ * Deliberately not routed through `calculateNextReview`: a probe answer is an
+ * observation of the card, so this spreads the row it found and changes only
+ * the probe fields. Routing it through the scheduler would let a missed probe
+ * reset an interval the user earned, which is the coupling D4 rejects.
+ *
+ * A record that a settings reset removed mid-run leaves nothing to write, so it
+ * returns rather than re-creating a card from a question the user is no longer
+ * being reviewed on.
+ */
+const doRecordProbeAnswer = async (
+  quizName: string,
+  questionText: string,
+  correctAnswer: string,
+  correct: boolean,
+): Promise<void> => {
+  const allSRSData = await loadSRSData();
+  const found = findSRSRecord(
+    allSRSData,
+    quizName,
+    questionText,
+    correctAnswer,
+  );
+  if (!found) return;
+
+  const updatedSRSData = answerProbe(found.record, correct, Date.now());
+  allSRSData[updatedSRSData.questionId] = updatedSRSData;
+
+  // Same adoption as a review answer: the row now lives under the new id, and
+  // leaving the old key behind would count the card twice.
+  if (found.legacyKey && found.legacyKey !== updatedSRSData.questionId) {
+    delete allSRSData[found.legacyKey];
+  }
+
+  await saveSRSData(allSRSData);
+};
+
+/**
+ * Record one probe answer. Never reschedules the card.
+ * @param quizName Name of the quiz
+ * @param questionText The question text
+ * @param correctAnswer The correct answer, part of the card's identity
+ * @param correct Whether the probe was answered right, judged by `judgeAnswer`
+ */
+export const recordProbeAnswer = (
+  quizName: string,
+  questionText: string,
+  correctAnswer: string,
+  correct: boolean,
+): Promise<void> => {
+  const run = () =>
+    doRecordProbeAnswer(quizName, questionText, correctAnswer, correct);
   writeQueue = writeQueue.then(run, run);
   return writeQueue;
 };

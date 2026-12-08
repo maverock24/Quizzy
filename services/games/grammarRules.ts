@@ -31,6 +31,7 @@
  */
 
 import { GRAMMAR_ITEMS } from './grammarItems';
+import { random as appRandom } from '../random';
 
 /** The gap token. One `__` per prompt; the screen replaces it. */
 export const GAP = '__';
@@ -1658,7 +1659,7 @@ export function pickRound({
   items = GRAMMAR_ITEMS,
   exclude = [],
   count = ROUND_QUESTIONS,
-  random = Math.random,
+  random = appRandom,
 }: PickRoundOptions = {}): GrammarItem[] {
   const skipped = new Set(exclude);
   const pool = items.filter(

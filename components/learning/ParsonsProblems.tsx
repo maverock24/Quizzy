@@ -15,6 +15,7 @@ import {
   ParsonsLine,
   ParsonsProblem as BankParsonsProblem,
 } from '../types';
+import { shuffleArray } from '@/services/random';
 
 /**
  * The bank items carry a `category` (D7) so the menu's chips keep narrowing
@@ -80,16 +81,6 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
   const [correctCount, setCorrectCount] = useState(0);
   const [completed, setCompleted] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  // Helper function before useMemo
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
 
   // The old generator, kept only as the fallback for a bank that yields nothing
   // (D4). Its content is real quiz text reordered, not invented.
@@ -160,14 +151,13 @@ export const ParsonsProblems: React.FC<ParsonsProblemsProps> = ({
 
   const initializeProblem = () => {
     const problem = problems[currentIndex];
-    // Shuffle the lines for the available pool
-    const shuffled = [...problem.scrambledLines]
-      .sort(() => Math.random() - 0.5)
-      .map((line, idx) => ({
-        ...line,
-        isPlaced: false,
-        position: idx,
-      }));
+    // The available pool is a deal, so it is drawn from the app's one source:
+    // a seeded page deals the same order, and no seed still deals at random.
+    const shuffled = shuffleArray(problem.scrambledLines).map((line, idx) => ({
+      ...line,
+      isPlaced: false,
+      position: idx,
+    }));
     setAvailableLines(shuffled);
     setPlacedLines([]);
     setShowResult(false);

@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Quiz } from '../types';
+import { shuffleArray } from '@/services/random';
 
 interface Blank {
   answer: string;
@@ -53,16 +54,6 @@ export const FadedExamples: React.FC<FadedExamplesProps> = ({
   const [completed, setCompleted] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  // Helper function before useMemo
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
 
   // Convert quiz questions to faded examples format
   const examples = useMemo(() => {

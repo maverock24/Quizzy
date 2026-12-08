@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,11 @@ import { useTranslation } from 'react-i18next';
 
 // Import learning components
 import SRSDailyWarmup from '@/components/learning/SRSDailyWarmup';
+import RecallCheck, {
+  ALL_PROBES,
+  recallCardState,
+} from '@/components/learning/RecallCheck';
+import { getDueProbes } from '@/components/learning/SRSManager';
 import CodeTracing from '@/components/learning/CodeTracing';
 import ParsonsProblems from '@/components/learning/ParsonsProblems';
 import FadedExamples from '@/components/learning/FadedExamples';
@@ -26,6 +31,7 @@ import DebuggingExercise from '@/components/learning/DebuggingExercise';
 type LearningMode =
   | 'menu'
   | 'daily-warmup'
+  | 'recall-check'
   | 'code-tracing'
   | 'parsons'
   | 'faded-examples'
@@ -38,6 +44,12 @@ interface LearningOption {
   icon: React.ReactNode;
   color: string;
   tier: 1 | 2;
+  /** A live line under the description, for a card whose state can change. */
+  status?: string;
+  /** The schedule that decides when this card has something to do. */
+  hint?: string;
+  /** Set while the card cannot open, so a tap does not start an empty run. */
+  disabled?: boolean;
 }
 
 export default function LearnScreen() {
@@ -45,6 +57,9 @@ export default function LearnScreen() {
   const { t } = useTranslation();
   const [currentMode, setCurrentMode] = useState<LearningMode>('menu');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  // `null` until the store has answered, which is what keeps the card from
+  // claiming there is nothing due on every visit to a menu it has not read yet.
+  const [dueProbeCount, setDueProbeCount] = useState<number | null>(null);
 
   // Extract unique categories from quizzes
   const categories = useMemo(() => {
@@ -65,8 +80,35 @@ export default function LearnScreen() {
     return quizzes.filter((quiz: Quiz) => quiz.category === selectedCategory);
   }, [quizzes, selectedCategory]);
 
+  // Re-read on every return to the menu, because a run just answered some of
+  // these probes and a stale count would offer the same ones again.
+  useEffect(() => {
+    if (currentMode !== 'menu') return;
+    let live = true;
+    getDueProbes(quizzes, Date.now(), ALL_PROBES)
+      .then((due) => {
+        if (live) setDueProbeCount(due.length);
+      })
+      .catch((error) => {
+        console.error('Failed to count recall probes:', error);
+      });
+    return () => {
+      live = false;
+    };
+  }, [quizzes, currentMode]);
+
   // Translations resolve here rather than at module scope, where a `t()` call
   // would freeze the language at import time.
+  // The recall card holds its tongue while the store is unread: "nothing due"
+  // would be a guess on every first frame of the menu.
+  const recallState = recallCardState(dueProbeCount);
+  const recallStatus =
+    recallState === 'due'
+      ? t('recall_due_count', { count: dueProbeCount ?? 0 })
+      : recallState === 'none'
+      ? t('recall_none_due')
+      : undefined;
+
   const learningOptions: LearningOption[] = [
     {
       id: 'daily-warmup',
@@ -75,6 +117,17 @@ export default function LearnScreen() {
       icon: <Ionicons name="flash" size={32} color="#4FC3F7" />,
       color: '#4FC3F7',
       tier: 1,
+    },
+    {
+      id: 'recall-check',
+      title: t('learn_mode_recall_title'),
+      description: t('learn_mode_recall_desc'),
+      icon: <Ionicons name="refresh-circle" size={32} color="#4CAF50" />,
+      color: '#4CAF50',
+      tier: 1,
+      status: recallStatus,
+      hint: t('recall_empty_hint'),
+      disabled: recallState !== 'due',
     },
     {
       id: 'code-tracing',
@@ -138,6 +191,9 @@ export default function LearnScreen() {
         >
           {currentMode === 'daily-warmup' && (
             <SRSDailyWarmup onBack={handleBack} />
+          )}
+          {currentMode === 'recall-check' && (
+            <RecallCheck onBack={handleBack} />
           )}
           {currentMode === 'code-tracing' && (
             <CodeTracing
@@ -254,8 +310,10 @@ export default function LearnScreen() {
                   style={[
                     styles.optionCard,
                     { borderColor: option.color + '40' },
+                    option.disabled && styles.optionCardDisabled,
                   ]}
                   onPress={() => setCurrentMode(option.id)}
+                  disabled={option.disabled}
                 >
                   <View
                     style={[
@@ -269,6 +327,16 @@ export default function LearnScreen() {
                   <Text style={styles.optionDescription}>
                     {option.description}
                   </Text>
+                  {option.status && (
+                    <Text
+                      style={[styles.optionStatus, { color: option.color }]}
+                    >
+                      {option.status}
+                    </Text>
+                  )}
+                  {option.hint && (
+                    <Text style={styles.optionHint}>{option.hint}</Text>
+                  )}
                 </TouchableOpacity>
               ))}
             </View>
@@ -298,8 +366,10 @@ export default function LearnScreen() {
                   style={[
                     styles.optionCard,
                     { borderColor: option.color + '40' },
+                    option.disabled && styles.optionCardDisabled,
                   ]}
                   onPress={() => setCurrentMode(option.id)}
+                  disabled={option.disabled}
                 >
                   <View
                     style={[
@@ -313,6 +383,16 @@ export default function LearnScreen() {
                   <Text style={styles.optionDescription}>
                     {option.description}
                   </Text>
+                  {option.status && (
+                    <Text
+                      style={[styles.optionStatus, { color: option.color }]}
+                    >
+                      {option.status}
+                    </Text>
+                  )}
+                  {option.hint && (
+                    <Text style={styles.optionHint}>{option.hint}</Text>
+                  )}
                 </TouchableOpacity>
               ))}
             </View>
@@ -431,6 +511,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(255,255,255,0.65)',
     lineHeight: 20,
+  },
+  optionCardDisabled: {
+    opacity: 0.55,
+  },
+  optionStatus: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  optionHint: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.45)',
+    lineHeight: 17,
+    marginTop: 6,
   },
   infoSection: {
     flexDirection: 'row',

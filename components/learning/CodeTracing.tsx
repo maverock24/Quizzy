@@ -16,6 +16,7 @@ import {
   CodeTracingQuestion as BankCodeTracingQuestion,
 } from '../types';
 import { judgeAnswer } from '../../services/answerMode';
+import { shuffleArray } from '@/services/random';
 
 /**
  * The bank items carry a `category` (D7) so the menu's chips keep narrowing
@@ -63,16 +64,6 @@ export const CodeTracing: React.FC<CodeTracingProps> = ({
   const [correctCount, setCorrectCount] = useState(0);
   const [completed, setCompleted] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  // Helper function defined before useMemo
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
 
   // The old generator, kept only as the fallback for a bank that yields nothing
   // (D4). Its content is real quiz text, not invented.

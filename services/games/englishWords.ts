@@ -32,6 +32,8 @@
  * pool so a source that answers exactly 1 cannot deal `undefined`.
  */
 
+import { random as appRandom } from '../random';
+
 export type WordTheme =
   | 'animals'
   | 'food'
@@ -1029,7 +1031,7 @@ export function pickWords({
   count,
   words = ENGLISH_WORDS,
   level,
-  random = Math.random,
+  random = appRandom,
   exclude = [],
 }: PickWordsOptions): EnglishWord[] {
   const skipped = new Set(exclude);
