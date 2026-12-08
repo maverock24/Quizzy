@@ -17,12 +17,13 @@
  * so a guard keyed on the question would silently drop a real review. The
  * guard sits where the tap arrives, in `components/Question.tsx`.
  */
-import { QuizQuestion } from '../components/types';
+import { QuizQuestion, SRSConfidence } from '../components/types';
 import {
   GRADE_AGAIN,
   GRADE_GOOD,
   GRADE_HARD,
   recordAnswer,
+  recordConfidence,
 } from '../components/learning/SRSManager';
 import type { ReviewGrade } from '../components/learning/SRSManager';
 
@@ -61,5 +62,28 @@ export async function recordQuizAnswer(
     // A lost review is cheaper than a round that stops mid-question, and there
     // is nothing above this line that could usefully retry.
     console.error('Failed to record an answer for review:', error);
+  }
+}
+
+/**
+ * Attach the confidence the user tapped to the review that answer wrote.
+ *
+ * Same contract as `recordQuizAnswer`: a lost rating is cheaper than a round
+ * that stops, and the caller has nothing useful to do with a rejection.
+ */
+export async function recordQuizConfidence(
+  quizName: string,
+  question: QuizQuestion,
+  confidence: SRSConfidence,
+): Promise<void> {
+  try {
+    await recordConfidence(
+      quizName,
+      question.question,
+      question.answer,
+      confidence,
+    );
+  } catch (error) {
+    console.error('Failed to record a confidence rating for review:', error);
   }
 }

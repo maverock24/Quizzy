@@ -79,11 +79,17 @@ export type DebuggingExercise = {
 // changed shape: the `v >= 2` migration already carries unknown keys forward.
 // `probeDueAt` is `null` once both probes are answered, never absent, because a
 // returned object literal cannot lose a key without a rest-destructure.
+// `confidence` is the tap a wrong answer asks for, written after the review and
+// optional for the same reason as the probe fields: no stored field changed
+// shape, so `v` stays 2.
 export type SRSProbeResult = {
   stage: 1 | 2;
   correct: boolean;
   answeredAt: number; // timestamp
 };
+
+/** How sure the user was that the answer they gave was right. */
+export type SRSConfidence = 1 | 2 | 3;
 
 export type SRSQuestionData = {
   questionId: string;
@@ -99,6 +105,7 @@ export type SRSQuestionData = {
   probeDueAt?: number | null; // null = both probes answered
   probeStage?: 1 | 2; // 1 = the 7-day probe, 2 = the 30-day one
   probeResults?: SRSProbeResult[]; // oldest first, capped at the last 10
+  confidence?: SRSConfidence; // 1 = guessed, 2 = unsure, 3 = sure
 };
 
 // Category Essays — educational reading material per quiz category

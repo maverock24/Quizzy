@@ -25,6 +25,7 @@ import { judgeAnswer } from '../answerMode';
 import {
   gradeForQuizAnswer,
   recordQuizAnswer,
+  recordQuizConfidence,
   warmupGradeStep,
 } from '../quizFlowAnswer';
 import { reduce, sessionQuestions } from '../quizSession';
@@ -163,6 +164,30 @@ describe('recordQuizAnswer', () => {
     const cards = await stored();
     expect(Object.keys(cards)).toHaveLength(1);
     expect(Object.values(cards)[0]).toMatchObject({ grade: SRS.GRADE_GOOD });
+  });
+});
+
+describe('recordQuizConfidence', () => {
+  it('a confidence write that fails does not reject', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest
+      .spyOn(SRS, 'recordConfidence')
+      .mockRejectedValueOnce(new Error('storage unavailable'));
+
+    // The screen must not have to handle a rejection: the round keeps going.
+    await expect(
+      recordQuizConfidence(QUIZ, question(), 1),
+    ).resolves.toBeUndefined();
+    expect(SRS.recordConfidence).toHaveBeenCalledTimes(1);
+  });
+
+  it('the confidence reaches the card the review wrote', async () => {
+    await recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD);
+
+    await recordQuizConfidence(QUIZ, question(), 3);
+
+    const [row] = Object.values(await stored());
+    expect(row.confidence).toBe(3);
   });
 });
 

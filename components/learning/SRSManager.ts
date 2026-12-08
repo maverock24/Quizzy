@@ -4,7 +4,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SRSQuestionData, QuizQuestion } from '../types';
+import { SRSConfidence, SRSQuestionData, QuizQuestion } from '../types';
 import {
   anchorProbeToLastReview,
   answerProbe,
@@ -666,6 +666,60 @@ export const recordProbeAnswer = (
 ): Promise<void> => {
   const run = () =>
     doRecordProbeAnswer(quizName, questionText, correctAnswer, correct);
+  writeQueue = writeQueue.then(run, run);
+  return writeQueue;
+};
+
+/**
+ * Write how sure the user was onto the review that already exists.
+ *
+ * Deliberately not routed through `calculateNextReview`: the review ran when the
+ * answer landed, so this spreads the row it found and changes one field. A
+ * record that a settings reset removed mid-round leaves nothing to write, so it
+ * returns rather than re-creating a card from a question nobody is being
+ * reviewed on.
+ */
+const doRecordConfidence = async (
+  quizName: string,
+  questionText: string,
+  correctAnswer: string,
+  confidence: SRSConfidence,
+): Promise<void> => {
+  const allSRSData = await loadSRSData();
+  const found = findSRSRecord(
+    allSRSData,
+    quizName,
+    questionText,
+    correctAnswer,
+  );
+  if (!found) return;
+
+  allSRSData[found.record.questionId] = { ...found.record, confidence };
+
+  // Same adoption as a review answer, so a confidence tap on a row written
+  // before D2 cannot leave a duplicate behind.
+  if (found.legacyKey && found.legacyKey !== found.record.questionId) {
+    delete allSRSData[found.legacyKey];
+  }
+
+  await saveSRSData(allSRSData);
+};
+
+/**
+ * Record one confidence rating. Never reschedules the card.
+ * @param quizName Name of the quiz
+ * @param questionText The question text
+ * @param correctAnswer The correct answer, part of the card's identity
+ * @param confidence 1 = guessed, 2 = unsure, 3 = sure
+ */
+export const recordConfidence = (
+  quizName: string,
+  questionText: string,
+  correctAnswer: string,
+  confidence: SRSConfidence,
+): Promise<void> => {
+  const run = () =>
+    doRecordConfidence(quizName, questionText, correctAnswer, confidence);
   writeQueue = writeQueue.then(run, run);
   return writeQueue;
 };

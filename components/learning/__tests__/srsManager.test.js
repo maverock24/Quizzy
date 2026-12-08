@@ -35,6 +35,7 @@ import {
   migrateSRSMap,
   migrateSRSRecord,
   recordAnswer,
+  recordConfidence,
   recordProbeAnswer,
   stripRetrySuffix,
 } from '../SRSManager';
@@ -985,5 +986,81 @@ describe('the delayed recall probe', () => {
     expect(source).toContain(
       'export const calculateNextReview = (\n  srsData: SRSQuestionData,',
     );
+  });
+});
+
+describe('storing a confidence rating', () => {
+  // The review is written the moment the answer lands, so a confidence tap is a
+  // patch over a row that exists rather than a second schedule write.
+  const reviewed = async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
+    const [row] = Object.values(await stored());
+    return row;
+  };
+
+  const scheduleOf = (row) => ({
+    nextReviewDate: row.nextReviewDate,
+    interval: row.interval,
+    easeFactor: row.easeFactor,
+    repetitions: row.repetitions,
+    grade: row.grade,
+    v: row.v,
+  });
+
+  it('a confidence tap leaves the schedule exactly as the review wrote it', async () => {
+    const before = await reviewed();
+
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 1);
+
+    const cards = await stored();
+    expect(Object.keys(cards)).toHaveLength(1);
+    const [after] = Object.values(cards);
+    // Field by field, because a rebuild through the scheduler would land here.
+    expect(scheduleOf(after)).toEqual(scheduleOf(before));
+    expect(after.confidence).toBe(1);
+  });
+
+  it('confidence survives a reload', async () => {
+    await reviewed();
+
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 3);
+
+    const loaded = await loadSRSData();
+    expect(loaded[generateQuestionId(QUIZ, QUESTION, ANSWER)].confidence).toBe(
+      3,
+    );
+  });
+
+  it('a confidence tap on a card a reset removed writes nothing', async () => {
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 2);
+
+    // No card to patch means no card to invent from a question nobody is being
+    // reviewed on.
+    expect(await AsyncStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('two confidence taps for one answer keep the last one', async () => {
+    const before = await reviewed();
+
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 3);
+    await recordConfidence(QUIZ, QUESTION, ANSWER, 1);
+
+    const [after] = Object.values(await stored());
+    expect(after.confidence).toBe(1);
+    expect(scheduleOf(after)).toEqual(scheduleOf(before));
+  });
+
+  it('the confidence write is queued with the review write', async () => {
+    // Started in that order and not awaited in between: without the shared
+    // queue the confidence write loads an empty map and finds no card.
+    await Promise.all([
+      recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD),
+      recordConfidence(QUIZ, QUESTION, ANSWER, 2),
+    ]);
+
+    const cards = await stored();
+    expect(Object.keys(cards)).toHaveLength(1);
+    const [row] = Object.values(cards);
+    expect(row).toMatchObject({ grade: GRADE_GOOD, confidence: 2 });
   });
 });
