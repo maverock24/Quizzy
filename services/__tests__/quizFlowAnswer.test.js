@@ -230,8 +230,42 @@ describe('warmupGradeStep', () => {
     expect(screen).toContain('gradeRecorded');
     expect(screen).toContain('GRADE_AGAIN');
     expect(screen).toContain('if (gradeRecorded.current) return;');
+    // The Next button reads the state the handler set, not the ref, so a
+    // re-render is what decides whether the button is live.
     expect(screen).toContain(
-      'disabled={answerWasCorrect && !gradeRecorded.current}',
+      'disabled={answerWasCorrect && recordedGrade === null}',
+    );
+    expect(screen).not.toContain('!gradeRecorded.current}');
+  });
+
+  // Answer buttons carry their own guard: they were disabled on `showResult`
+  // alone, which is state, so two taps in one frame both reached
+  // `recordAnswer`. A scan, because the warmup cannot be rendered here.
+  it('the warmup answer buttons are guarded by a ref, not only by state', () => {
+    const screen = fs.readFileSync(
+      path.join(ROOT, 'components', 'learning', 'SRSDailyWarmup.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('if (showResult || answeredRef.current) return;');
+    expect(screen).toContain('answeredRef.current = true;');
+    expect(screen).toContain('answeredRef.current = false;');
+  });
+
+  // The offered grades come from the step, so `[GRADE_HARD, GRADE_GOOD]`
+  // exists once. The labels are all the screen adds.
+  it('the warmup renders its grade buttons from the ask step', () => {
+    const screen = fs.readFileSync(
+      path.join(ROOT, 'components', 'learning', 'SRSDailyWarmup.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('gradeStep.grades.map(');
+    expect(screen).not.toContain(
+      'onPress={() => handleGradeSelect(GRADE_HARD)}',
+    );
+    expect(screen).not.toContain(
+      'onPress={() => handleGradeSelect(GRADE_GOOD)}',
     );
   });
 });

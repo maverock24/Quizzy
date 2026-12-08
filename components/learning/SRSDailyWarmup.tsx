@@ -29,6 +29,15 @@ interface SRSDailyWarmupProps {
   onBack: () => void;
 }
 
+/**
+ * The label each offered grade shows. The grades themselves come from
+ * `warmupGradeStep`, so that list exists in one place; this adds the copy.
+ */
+const GRADE_LABEL_KEYS: Record<number, string> = {
+  [GRADE_HARD]: 'review_grade_hard',
+  [GRADE_GOOD]: 'review_grade_good',
+};
+
 export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
   const { t } = useTranslation();
   const { quizzes } = useQuiz();
@@ -53,6 +62,10 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
   // A ref and not state: a second tap inside one frame arrives before a
   // re-render, and it must not write a second review for the same answer.
   const gradeRecorded = useRef(false);
+  // The answer buttons' guard, which `showResult` cannot be: it is state, so two
+  // taps in one frame both read it as false, and a correct answer records no
+  // grade here until the user picks one, so `gradeRecorded` is no guard either.
+  const answeredRef = useRef(false);
 
   // Must be called before any early returns to satisfy Rules of Hooks
   const currentQuestion = questions[currentIndex];
@@ -60,6 +73,9 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
     () => (currentQuestion ? shuffleArray(currentQuestion.answers) : []),
     [currentIndex, currentQuestion],
   );
+  // What this answer still owes the schedule. Read at render as well as in the
+  // handler, so the buttons offered are the grades the step names.
+  const gradeStep = warmupGradeStep(answerWasCorrect);
 
   useEffect(() => {
     loadQuestions();
@@ -97,7 +113,8 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
   };
 
   const handleAnswerSelect = async (answer: string) => {
-    if (showResult) return;
+    if (showResult || answeredRef.current) return;
+    answeredRef.current = true;
 
     setSelectedAnswer(answer);
     setShowResult(true);
@@ -144,6 +161,7 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
 
   const handleNext = () => {
     gradeRecorded.current = false;
+    answeredRef.current = false;
     setRecordedGrade(null);
     setAnswerWasCorrect(false);
 
@@ -321,55 +339,41 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
             <Text style={styles.explanationText}>
               {currentQuestion.explanation}
             </Text>
-            {answerWasCorrect && (
+            {gradeStep.kind === 'ask' && (
               <View style={styles.gradeBlock}>
                 <Text style={styles.gradePrompt}>{t('warmup_how_hard')}</Text>
                 <View style={styles.gradeButtons}>
-                  <TouchableOpacity
-                    testID={`warmup-grade-${GRADE_HARD}`}
-                    style={[
-                      styles.answerButton,
-                      styles.gradeButton,
-                      recordedGrade === GRADE_HARD && styles.correctButton,
-                    ]}
-                    onPress={() => handleGradeSelect(GRADE_HARD)}
-                    disabled={recordedGrade !== null}
-                  >
-                    <Text
+                  {/* The offered grades are the step's: Again is the only one
+                      the step withholds, and this block cannot offer it. */}
+                  {gradeStep.grades.map((grade) => (
+                    <TouchableOpacity
+                      key={grade}
+                      testID={`warmup-grade-${grade}`}
                       style={[
-                        styles.answerText,
-                        recordedGrade === GRADE_HARD && styles.correctText,
+                        styles.answerButton,
+                        styles.gradeButton,
+                        recordedGrade === grade && styles.correctButton,
                       ]}
+                      onPress={() => handleGradeSelect(grade)}
+                      disabled={recordedGrade !== null}
                     >
-                      {t('review_grade_hard')}
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    testID={`warmup-grade-${GRADE_GOOD}`}
-                    style={[
-                      styles.answerButton,
-                      styles.gradeButton,
-                      recordedGrade === GRADE_GOOD && styles.correctButton,
-                    ]}
-                    onPress={() => handleGradeSelect(GRADE_GOOD)}
-                    disabled={recordedGrade !== null}
-                  >
-                    <Text
-                      style={[
-                        styles.answerText,
-                        recordedGrade === GRADE_GOOD && styles.correctText,
-                      ]}
-                    >
-                      {t('review_grade_good')}
-                    </Text>
-                  </TouchableOpacity>
+                      <Text
+                        style={[
+                          styles.answerText,
+                          recordedGrade === grade && styles.correctText,
+                        ]}
+                      >
+                        {t(GRADE_LABEL_KEYS[grade])}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
               </View>
             )}
             <TouchableOpacity
               style={styles.nextButton}
               onPress={handleNext}
-              disabled={answerWasCorrect && !gradeRecorded.current}
+              disabled={answerWasCorrect && recordedGrade === null}
             >
               <Text style={styles.nextButtonText}>
                 {currentIndex < questions.length - 1

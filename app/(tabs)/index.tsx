@@ -42,7 +42,10 @@ import {
   recordQuizAnswer,
   recordQuizConfidence,
 } from '@/services/quizFlowAnswer';
-import { asksConfidence, opensExplanation } from '@/services/reviewConfidence';
+import {
+  opensExplanation,
+  showsConfidencePrompt,
+} from '@/services/reviewConfidence';
 import {
   dealAnswers,
   dealQuestions,
@@ -72,6 +75,14 @@ export default function TabOneScreen() {
     quizName: string;
     question: QuizQuestion;
   } | null>(null);
+  // A ref and not state: a second tap on the confidence row lands inside one
+  // frame, before the re-render that would hide the row, and it must not write
+  // a second rating for the miss or advance past the panel the first tap just
+  // opened. The next answer clears it, so it guards one miss.
+  const confidencePickedRef = useRef(false);
+  // The once-guard on the advance below: a review gets one, and a re-render of
+  // that review cannot ask for a second.
+  const advanceRequestedRef = useRef(false);
 
   const { stopTTS } = useReadAloud();
   const {
@@ -218,6 +229,8 @@ export default function TabOneScreen() {
     setSelectedQuizName(quiz.name);
     setLastPlayedQuizName(quiz.name);
     setLastAnswerCorrect(false);
+    setConfidence(undefined);
+    lastReviewedRef.current = null;
     // If reader mode is enabled, show the reader instead of the quiz
     setShowReader(readerModeEnabled);
 
@@ -255,6 +268,9 @@ export default function TabOneScreen() {
   };
 
   const handleAnswerSelection = (answer: string) => {
+    // A new miss, so the tap guard and the advance guard both start over.
+    confidencePickedRef.current = false;
+    advanceRequestedRef.current = false;
     if (session === null) return;
     const transition = dispatch({ type: 'answer', answer });
     if (transition.effect.kind !== 'answered') return;
@@ -287,27 +303,20 @@ export default function TabOneScreen() {
     // One answer, one review. The card fires this once per tap and the call
     // never rejects, so nothing here waits for the schedule to be written.
     void recordQuizAnswer(ref.quizName, source, gradeForQuizAnswer(correct));
-    if (!showExplanation && correct) {
-      // Dispatched straight after the answer. The session's own dispatch ref is
-      // what lets the advance see the score that answer just recorded. A miss
-      // waits: the confidence row is about to be asked, and only its pick knows
-      // whether the panel opens instead of the advance.
-      handleNext();
-    }
   };
 
   // A miss was rated. The rating is written onto the review that answer
   // already recorded, and the panel gate decides what happens next: no panel
-  // means nothing is left to read, so advance; a panel means its own Next is
-  // the way forward, the same as when the setting opened it.
+  // means nothing is left to read, so the advance effect moves on.
   const handleConfidencePick = (picked: SRSConfidence) => {
+    // One tap, one rating. The row stays mounted under a Sure miss's panel, so
+    // an unguarded second tap would land here again.
+    if (confidencePickedRef.current) return;
+    confidencePickedRef.current = true;
     setConfidence(picked);
     const reviewed = lastReviewedRef.current;
     if (reviewed !== null) {
       void recordQuizConfidence(reviewed.quizName, reviewed.question, picked);
-    }
-    if (!opensExplanation(showExplanation, lastAnswerCorrect, picked)) {
-      handleNext();
     }
   };
 
@@ -389,6 +398,41 @@ export default function TabOneScreen() {
     }
   };
 
+  // The one advance for a review. `handleNext` is what moves the round, and
+  // this decides when it is owed: the reviewing phase is on screen, neither the
+  // panel nor the confidence row has a claim on it, and this review has not
+  // already asked. A correct answer with the setting off, a guessed or unsure
+  // miss, and a panel unmounted from inside by turning the setting off all come
+  // out here, which is why the answer handler no longer advances itself.
+  //
+  // Running after the commit rather than inline in the handler is still safe
+  // for the score: `handleNext` dispatches at the session's own ref, so the
+  // advance sees the score the answer just recorded, not the one on the last
+  // render.
+  useEffect(() => {
+    if (session === null || session.phase !== 'reviewing') return;
+    if (advanceRequestedRef.current) return;
+    if (opensExplanation(showExplanation, lastAnswerCorrect, confidence)) {
+      return;
+    }
+    if (
+      showsConfidencePrompt(
+        lastAnswerCorrect,
+        session.roundDeadline !== null,
+        confidence,
+      )
+    ) {
+      return;
+    }
+    // One advance per review, and the next answer clears it, so a re-render of
+    // this review cannot move the round twice.
+    advanceRequestedRef.current = true;
+    handleNext();
+    // `handleNext` changes identity on every render, so this effect is asked
+    // again on each one; the three guards above are what keep that from moving
+    // the round.
+  }, [session, showExplanation, lastAnswerCorrect, confidence, handleNext]);
+
   const handleFinishFlashcards = () => {
     dispatch({ type: 'finish' });
   };
@@ -396,6 +440,13 @@ export default function TabOneScreen() {
   // Handle retry of wrong answers
   const handleRetryWrongAnswers = () => {
     if (session === null || session.wrong.length === 0) return;
+
+    // A retry is a new round, so nothing carried from the round that just ended
+    // may decide its first miss: the verdict, the rating the last round may
+    // have taken on the way out, and the card that rating belongs to.
+    setLastAnswerCorrect(false);
+    setConfidence(undefined);
+    lastReviewedRef.current = null;
 
     // A retry is a fixed list of missed sums from the quiz that was last played:
     // `selectedQuizName` is null by now, so the name carries the identity.
@@ -531,13 +582,16 @@ export default function TabOneScreen() {
               after a wrong answer, so the three ratings never reach a correct
               one. It stacks under the panel when the panel is open, which is
               the Sure miss: the rating that opened it is still visible, and
-              the panel's own Next is what advances. */}
+              the panel's own Next is what advances. A timed round skips it: the
+              clock ends that round and must not wait for a tap. */}
           {session !== null &&
             session.phase === 'reviewing' &&
             !showReader &&
-            asksConfidence(lastAnswerCorrect) && (
-              <ConfidencePrompt onPick={handleConfidencePick} />
-            )}
+            showsConfidencePrompt(
+              lastAnswerCorrect,
+              session.roundDeadline !== null,
+              confidence,
+            ) && <ConfidencePrompt onPick={handleConfidencePick} />}
 
           {session !== null && session.phase !== 'reviewing' && !showReader && (
             <>
