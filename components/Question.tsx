@@ -887,6 +887,7 @@ export const Question: React.FC<QuestionProps> = ({
         {useTextInput ? (
           <View style={styles.textInputContainer}>
             <TextInput
+              testID="quiz-typed-input"
               style={[
                 styles.textInput,
                 textInputSubmitted &&
@@ -906,6 +907,7 @@ export const Question: React.FC<QuestionProps> = ({
               autoCorrect={false}
             />
             <TouchableOpacity
+              testID="quiz-typed-submit"
               style={[
                 styles.submitButton,
                 textInputSubmitted && styles.submitButtonDisabled,
