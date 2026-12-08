@@ -1,4 +1,5 @@
 import { Explanation } from '@/components/Explanation';
+import { ConfidencePrompt } from '@/components/ConfidencePrompt';
 import FlashcardCarousel from '@/components/Flashcards';
 import { Question } from '@/components/Question';
 import { Reader } from '@/components/Reader';
@@ -10,7 +11,8 @@ import { Entrance } from '@/components/Entrance';
 import { Score } from '@/components/Score';
 import { QuizTimer } from '@/components/QuizTimer';
 import { useGlossary } from '@/components/GlossaryProvider';
-import { CategoryEssay, Quiz } from '@/components/types';
+import { CategoryEssay, Quiz, QuizQuestion } from '@/components/types';
+import type { SRSConfidence } from '@/components/types';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +40,9 @@ import type { RoundMode } from '@/services/timedRound';
 import {
   gradeForQuizAnswer,
   recordQuizAnswer,
+  recordQuizConfidence,
 } from '@/services/quizFlowAnswer';
+import { asksConfidence, opensExplanation } from '@/services/reviewConfidence';
 import {
   dealAnswers,
   dealQuestions,
@@ -56,6 +60,18 @@ export default function TabOneScreen() {
   // panel shows that the session does not hold: the effect of a single answer,
   // cleared when the round advances.
   const [lastAnswerCorrect, setLastAnswerCorrect] = useState<boolean>(false);
+  // The confidence the user tapped for the miss just made. Cleared with the
+  // verdict, so the next miss starts unasked and the panel gate reads one value.
+  const [confidence, setConfidence] = useState<SRSConfidence | undefined>(
+    undefined,
+  );
+  // The card the miss belongs to. The confidence write needs the question's
+  // identity and the review it patches was written a tap earlier, so this is
+  // held rather than recovered from the session after a re-render.
+  const lastReviewedRef = useRef<{
+    quizName: string;
+    question: QuizQuestion;
+  } | null>(null);
 
   const { stopTTS } = useReadAloud();
   const {
@@ -245,6 +261,7 @@ export default function TabOneScreen() {
 
     const { correct, ref, source } = transition.effect;
     setLastAnswerCorrect(correct);
+    lastReviewedRef.current = { quizName: ref.quizName, question: source };
     if (correct) {
       setTotalCorrectAnswers(totalCorrectAnswers + 1);
       // Award XP for correct answer
@@ -270,9 +287,26 @@ export default function TabOneScreen() {
     // One answer, one review. The card fires this once per tap and the call
     // never rejects, so nothing here waits for the schedule to be written.
     void recordQuizAnswer(ref.quizName, source, gradeForQuizAnswer(correct));
-    if (!showExplanation) {
+    if (!showExplanation && correct) {
       // Dispatched straight after the answer. The session's own dispatch ref is
-      // what lets the advance see the score that answer just recorded.
+      // what lets the advance see the score that answer just recorded. A miss
+      // waits: the confidence row is about to be asked, and only its pick knows
+      // whether the panel opens instead of the advance.
+      handleNext();
+    }
+  };
+
+  // A miss was rated. The rating is written onto the review that answer
+  // already recorded, and the panel gate decides what happens next: no panel
+  // means nothing is left to read, so advance; a panel means its own Next is
+  // the way forward, the same as when the setting opened it.
+  const handleConfidencePick = (picked: SRSConfidence) => {
+    setConfidence(picked);
+    const reviewed = lastReviewedRef.current;
+    if (reviewed !== null) {
+      void recordQuizConfidence(reviewed.quizName, reviewed.question, picked);
+    }
+    if (!opensExplanation(showExplanation, lastAnswerCorrect, picked)) {
       handleNext();
     }
   };
@@ -283,6 +317,8 @@ export default function TabOneScreen() {
     reset();
     setSelectedQuizName(null);
     setLastAnswerCorrect(false);
+    setConfidence(undefined);
+    lastReviewedRef.current = null;
     setShowReader(false);
     setIsRetryMode(false);
     setSelectedEssay(null);
@@ -324,6 +360,8 @@ export default function TabOneScreen() {
 
   const handleNext = () => {
     setLastAnswerCorrect(false);
+    setConfidence(undefined);
+    lastReviewedRef.current = null;
     if (session === null) return;
     const transition = dispatch({
       type: 'advance',
@@ -473,7 +511,7 @@ export default function TabOneScreen() {
             <Reader quiz={session.quiz} onBack={handleBack} />
           )}
 
-          {showExplanation &&
+          {opensExplanation(showExplanation, lastAnswerCorrect, confidence) &&
             session !== null &&
             session.phase === 'reviewing' &&
             !showReader && (
@@ -487,6 +525,18 @@ export default function TabOneScreen() {
                 handleNext={handleNext}
                 showTotal={session.roundMode !== 'timed'}
               />
+            )}
+
+          {/* How sure the miss was. Asked in the reviewing phase only, and only
+              after a wrong answer, so the three ratings never reach a correct
+              one. It stacks under the panel when the panel is open, which is
+              the Sure miss: the rating that opened it is still visible, and
+              the panel's own Next is what advances. */}
+          {session !== null &&
+            session.phase === 'reviewing' &&
+            !showReader &&
+            asksConfidence(lastAnswerCorrect) && (
+              <ConfidencePrompt onPick={handleConfidencePick} />
             )}
 
           {session !== null && session.phase !== 'reviewing' && !showReader && (

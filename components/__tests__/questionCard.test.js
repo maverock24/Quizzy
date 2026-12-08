@@ -34,3 +34,28 @@ describe('Question card handles', () => {
     expect(source).not.toContain('toLowerCase');
   });
 });
+
+// The screen's half of the confidence control. A component test cannot reach
+// it: the screen owns the session, the setting and the advance, and the tap's
+// three effects are one order in one handler. So the scan pins the order and
+// the gate, which is where the dead end would be.
+describe('Quiz screen confidence wiring', () => {
+  const screen = fs.readFileSync(
+    path.join(__dirname, '..', '..', 'app', '(tabs)', 'index.tsx'),
+    'utf8',
+  );
+
+  it('the quiz screen asks for a confidence only after a wrong answer and advances when no panel opens', () => {
+    // Asked only where the answer was wrong, in the same reviewing phase that
+    // renders the panel.
+    expect(screen).toContain('asksConfidence(lastAnswerCorrect)');
+    // The panel condition and the advance read the same rule, so a Sure miss
+    // cannot open nothing and cannot be skipped.
+    expect(screen).toContain('opensExplanation(');
+    expect(screen).toContain('if (!showExplanation && correct) {');
+    // The rating is written for the card that was just answered, fire and
+    // forget, the way the review itself is written.
+    expect(screen).toContain('void recordQuizConfidence(');
+    expect(screen).toContain('lastReviewedRef.current');
+  });
+});
