@@ -17,9 +17,12 @@ import {
   getSRSStats,
   GRADE_AGAIN,
   GRADE_GOOD,
+  GRADE_HARD,
   SRSReviewQuestion,
 } from './SRSManager';
+import type { ReviewGrade } from './SRSManager';
 import { judgeAnswer } from '@/services/answerMode';
+import { warmupGradeStep } from '@/services/quizFlowAnswer';
 import { shuffleArray } from '@/services/random';
 
 interface SRSDailyWarmupProps {
@@ -35,6 +38,8 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [answerWasCorrect, setAnswerWasCorrect] = useState(false);
+  const [recordedGrade, setRecordedGrade] = useState<ReviewGrade | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [stats, setStats] = useState({
@@ -45,6 +50,9 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
+  // A ref and not state: a second tap inside one frame arrives before a
+  // re-render, and it must not write a second review for the same answer.
+  const gradeRecorded = useRef(false);
 
   // Must be called before any early returns to satisfy Rules of Hooks
   const currentQuestion = questions[currentIndex];
@@ -96,21 +104,49 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
 
     const currentQuestion = questions[currentIndex];
     const isCorrect = judgeAnswer(currentQuestion.correctAnswer, answer);
+    const step = warmupGradeStep(isCorrect);
+
+    setAnswerWasCorrect(isCorrect);
 
     if (isCorrect) {
       setCorrectCount((prev) => prev + 1);
     }
 
-    // Record answer for SRS
+    // A wrong answer has one grade and no tap: the step names Again, and
+    // writing it now is what keeps Next live the moment the card appears.
+    if (step.kind === 'record-now' && step.grade === GRADE_AGAIN) {
+      gradeRecorded.current = true;
+      setRecordedGrade(step.grade);
+      await recordAnswer(
+        currentQuestion.quizName,
+        currentQuestion.question,
+        currentQuestion.correctAnswer,
+        step.grade,
+      );
+    }
+  };
+
+  const handleGradeSelect = async (grade: ReviewGrade) => {
+    if (gradeRecorded.current) return;
+    gradeRecorded.current = true;
+    setRecordedGrade(grade);
+
+    const currentQuestion = questions[currentIndex];
+    if (!currentQuestion) return;
+
     await recordAnswer(
       currentQuestion.quizName,
       currentQuestion.question,
       currentQuestion.correctAnswer,
-      isCorrect ? GRADE_GOOD : GRADE_AGAIN,
+      grade,
     );
   };
 
   const handleNext = () => {
+    gradeRecorded.current = false;
+    setRecordedGrade(null);
+    setAnswerWasCorrect(false);
+
     if (currentIndex < questions.length - 1) {
       setCurrentIndex((prev) => prev + 1);
       setSelectedAnswer(null);
@@ -285,7 +321,56 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
             <Text style={styles.explanationText}>
               {currentQuestion.explanation}
             </Text>
-            <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+            {answerWasCorrect && (
+              <View style={styles.gradeBlock}>
+                <Text style={styles.gradePrompt}>{t('warmup_how_hard')}</Text>
+                <View style={styles.gradeButtons}>
+                  <TouchableOpacity
+                    testID={`warmup-grade-${GRADE_HARD}`}
+                    style={[
+                      styles.answerButton,
+                      styles.gradeButton,
+                      recordedGrade === GRADE_HARD && styles.correctButton,
+                    ]}
+                    onPress={() => handleGradeSelect(GRADE_HARD)}
+                    disabled={recordedGrade !== null}
+                  >
+                    <Text
+                      style={[
+                        styles.answerText,
+                        recordedGrade === GRADE_HARD && styles.correctText,
+                      ]}
+                    >
+                      {t('review_grade_hard')}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID={`warmup-grade-${GRADE_GOOD}`}
+                    style={[
+                      styles.answerButton,
+                      styles.gradeButton,
+                      recordedGrade === GRADE_GOOD && styles.correctButton,
+                    ]}
+                    onPress={() => handleGradeSelect(GRADE_GOOD)}
+                    disabled={recordedGrade !== null}
+                  >
+                    <Text
+                      style={[
+                        styles.answerText,
+                        recordedGrade === GRADE_GOOD && styles.correctText,
+                      ]}
+                    >
+                      {t('review_grade_good')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+            <TouchableOpacity
+              style={styles.nextButton}
+              onPress={handleNext}
+              disabled={answerWasCorrect && !gradeRecorded.current}
+            >
               <Text style={styles.nextButtonText}>
                 {currentIndex < questions.length - 1
                   ? t('warmup_next')
@@ -417,6 +502,22 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.9)',
     lineHeight: 22,
     marginBottom: 16,
+  },
+  gradeBlock: {
+    marginBottom: 16,
+  },
+  gradePrompt: {
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.9)',
+    marginBottom: 10,
+  },
+  gradeButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  gradeButton: {
+    flex: 1,
+    justifyContent: 'center',
   },
   nextButton: {
     backgroundColor: '#4FC3F7',

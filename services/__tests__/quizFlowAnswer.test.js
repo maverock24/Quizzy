@@ -22,7 +22,11 @@ import path from 'path';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SRS from '../../components/learning/SRSManager';
 import { judgeAnswer } from '../answerMode';
-import { gradeForQuizAnswer, recordQuizAnswer } from '../quizFlowAnswer';
+import {
+  gradeForQuizAnswer,
+  recordQuizAnswer,
+  warmupGradeStep,
+} from '../quizFlowAnswer';
 import { reduce, sessionQuestions } from '../quizSession';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -166,6 +170,44 @@ describe('gradeForQuizAnswer', () => {
   it('gradeForQuizAnswer maps a correct answer to 5 and a wrong one to 2', () => {
     expect(gradeForQuizAnswer(true)).toBe(5);
     expect(gradeForQuizAnswer(false)).toBe(2);
+  });
+});
+
+describe('warmupGradeStep', () => {
+  it('a correct warmup answer asks for Hard or Good', () => {
+    expect(warmupGradeStep(true)).toEqual({ kind: 'ask', grades: [3, 5] });
+  });
+
+  it('a wrong warmup answer records Again without asking', () => {
+    expect(warmupGradeStep(false)).toEqual({
+      kind: 'record-now',
+      grade: SRS.GRADE_AGAIN,
+    });
+  });
+
+  it('Again is never offered as a choice', () => {
+    const step = warmupGradeStep(true);
+    const offered = step.kind === 'ask' ? step.grades : [];
+
+    // Neither Again nor a grade outside the vocabulary reaches a button.
+    expect(offered).not.toContain(SRS.GRADE_AGAIN);
+    expect(offered).not.toContain(4);
+    expect(offered).toEqual([SRS.GRADE_HARD, SRS.GRADE_GOOD]);
+  });
+
+  it('the warmup takes one grade per answer', () => {
+    const screen = fs.readFileSync(
+      path.join(ROOT, 'components', 'learning', 'SRSDailyWarmup.tsx'),
+      'utf8',
+    );
+
+    // A ref, not state: two taps inside one frame must not write two reviews.
+    expect(screen).toContain('gradeRecorded');
+    expect(screen).toContain('GRADE_AGAIN');
+    expect(screen).toContain('if (gradeRecorded.current) return;');
+    expect(screen).toContain(
+      'disabled={answerWasCorrect && !gradeRecorded.current}',
+    );
   });
 });
 
