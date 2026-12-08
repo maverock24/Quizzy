@@ -330,7 +330,13 @@ export const Score: React.FC<ScoreProps> = ({
               ],
             }}
           >
-            <Text style={[styles.heading, isWinner && styles.winnerHeading]}>
+            {/* The three testIDs below are what a spec can assert without
+                matching a translated string: the wording is drawn through
+                `t()`, while the numbers are language-free. */}
+            <Text
+              testID="quiz-score-heading"
+              style={[styles.heading, isWinner && styles.winnerHeading]}
+            >
               {timeExpired ? (
                 `⏰ ${t('time_up')} ⏰`
               ) : isWinner ? (
@@ -393,12 +399,13 @@ export const Score: React.FC<ScoreProps> = ({
             <View style={[styles.scoreBox, isWinner && styles.winnerScoreBox]}>
               <Text style={styles.scoreLabel}>{t('score')}</Text>
               <Text
+                testID="quiz-score"
                 style={[styles.scoreText, isWinner && styles.winnerScoreText]}
               >
                 {displayScore} / {selectedQuizAnswersAmount}
               </Text>
               {isWinner && (
-                <Text style={styles.percentText}>
+                <Text testID="quiz-score-percent" style={styles.percentText}>
                   🏆 {Math.round((score / selectedQuizAnswersAmount) * 100)}%
                 </Text>
               )}

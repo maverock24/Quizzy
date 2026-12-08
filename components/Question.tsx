@@ -828,7 +828,12 @@ export const Question: React.FC<QuestionProps> = ({
               justifyContent: 'space-between',
             }}
           >
-            <ClickableTerms text={question} style={styles.questionText} />
+            {/* `quiz-question` sits here because `ClickableTerms` takes no
+                `testID` and splits the text into one node per glossary term, so
+                a spec cannot read the whole question off any one of them. */}
+            <View testID="quiz-question" style={{ flexShrink: 1 }}>
+              <ClickableTerms text={question} style={styles.questionText} />
+            </View>
             <TouchableOpacity
               onPress={handleReadAloud}
               style={{
@@ -948,7 +953,11 @@ export const Question: React.FC<QuestionProps> = ({
                       overflow: 'visible',
                     }}
                   >
+                    {/* `quiz-answer-<index>` names the dealt position: the deal
+                        shuffles the options, so the only stable handle on "the
+                        button holding the correct answer" is where it landed. */}
                     <TouchableOpacity
+                      testID={`quiz-answer-${index}`}
                       style={[
                         styles.answerButton,
                         isSelected && styles.selectedAnswerButton,
