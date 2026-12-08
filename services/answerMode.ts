@@ -47,3 +47,20 @@ export function judgeAnswer(correctAnswer: string, input: string): boolean {
   }
   return normalizeAnswer(correctAnswer) === normalizeAnswer(input);
 }
+
+/**
+ * Whether a typed answer is one the judge cannot settle, so the card has to ask.
+ *
+ * `judgeAnswer` folds case and trims, which leaves a rewording of a prose
+ * answer false with no way to tell a miss from a paraphrase. A plain integer is
+ * the one answer a child can type and the judge compares numerically, so an
+ * integer item is always settled and never asks.
+ *
+ * The card is not overturning the judge here, it is filling the only blank the
+ * judge leaves: the question is asked only where `judgeAnswer` already returned
+ * false, so "I was wrong" hands up the same string that was refused and "I was
+ * right" hands up the stored answer, which `judgeAnswer` accepts.
+ */
+export function needsSelfCheck(correctAnswer: string, input: string): boolean {
+  return !isTypedAnswer(correctAnswer) && !judgeAnswer(correctAnswer, input);
+}

@@ -1,4 +1,9 @@
-import { isTypedAnswer, judgeAnswer, normalizeAnswer } from '../answerMode';
+import {
+  isTypedAnswer,
+  judgeAnswer,
+  needsSelfCheck,
+  normalizeAnswer,
+} from '../answerMode';
 
 describe('isTypedAnswer', () => {
   it('accepts a plain integer', () => {
@@ -166,5 +171,31 @@ describe('judgeAnswer', () => {
     );
     expect(verdicts).toContain(true);
     expect(verdicts).toContain(false);
+  });
+});
+
+describe('needsSelfCheck', () => {
+  it('a paraphrase of a prose answer asks for a self-check', () => {
+    expect(needsSelfCheck('Paris', 'pariss')).toBe(true);
+    // The same pair the judge refuses: the question is only asked where the
+    // judge has already said no, so confirming cannot overturn a correct score.
+    expect(judgeAnswer('Paris', 'pariss')).toBe(false);
+  });
+
+  it('a matching prose answer needs no self-check', () => {
+    expect(needsSelfCheck('Paris', ' Paris ')).toBe(false);
+  });
+
+  it('an integer item never asks', () => {
+    // A plain integer is typeable and comparable, so the judge settles it.
+    expect(needsSelfCheck('7', '8')).toBe(false);
+  });
+
+  it('an answer that is not a plain integer asks, because the card cannot type it', () => {
+    // `3/4` is not typeable as a number and `0.75` is not the same string, so
+    // the judge cannot tell a miss from a rewording. `1.000` reached through a
+    // decimal is the same case, not a gap.
+    expect(needsSelfCheck('3/4', '0.75')).toBe(true);
+    expect(needsSelfCheck('1.000', '1000')).toBe(true);
   });
 });

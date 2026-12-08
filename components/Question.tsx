@@ -23,7 +23,11 @@ import { useReadAloud } from './useReadAloud';
 import { ClickableTerms } from './ClickableTerms';
 import { CelebrationOverload } from './kids/CelebrationOverload';
 import { SettingsHeader } from './SettingsHeader';
-import { isTypedAnswer, judgeAnswer } from '@/services/answerMode';
+import {
+  isTypedAnswer,
+  judgeAnswer,
+  needsSelfCheck,
+} from '@/services/answerMode';
 
 type Answer = {
   answer: string;
@@ -314,6 +318,13 @@ export const Question: React.FC<QuestionProps> = ({
   // frame. A ref flips synchronously, and the existing resets clear it for the
   // next question.
   const answerDispatchedRef = useRef(false);
+  // Asking the player to confirm their own answer is still one answer, so the
+  // two taps on the confirmation collapse to the first one for the same reason.
+  const selfCheckTakenRef = useRef(false);
+  // The stored answer is shown only where the shared judge said no and the
+  // answer is not a plain integer, and the card waits for the player instead of
+  // scoring a wording difference wrong.
+  const [selfCheckPending, setSelfCheckPending] = useState(false);
 
   // The answer is handed up from a timeout, and a timeout outlives the card that
   // scheduled it: a finish unmounts this card (the screen renders the score
@@ -375,6 +386,8 @@ export const Question: React.FC<QuestionProps> = ({
     setTextInputValue('');
     setTextInputSubmitted(false);
     answerDispatchedRef.current = false;
+    selfCheckTakenRef.current = false;
+    setSelfCheckPending(false);
   }, [answers, currentQuestionIndex, cancelPendingDispatch]);
 
   // Question entrance animation - run after animation arrays are created
@@ -758,6 +771,14 @@ export const Question: React.FC<QuestionProps> = ({
     if (answerDispatchedRef.current) return;
     answerDispatchedRef.current = true;
 
+    // Where the judge cannot settle the answer, the card asks instead of
+    // scoring it. `answerDispatchedRef` stays true while the question is
+    // pending, which is what stops a second submit and the answer buttons.
+    if (needsSelfCheck(correctAnswer, textInputValue)) {
+      setSelfCheckPending(true);
+      return;
+    }
+
     stopTTS();
     playSoundAnswerSelected();
     setTextInputSubmitted(true);
@@ -785,6 +806,22 @@ export const Question: React.FC<QuestionProps> = ({
       setAnswerIsCorrect(false);
       setAnswerIsWrong(false);
     }, 1200);
+  };
+
+  // The verdict is the one the shared judge already accepts: `correctAnswer`
+  // compares true against itself, and `textInputValue` is the string the judge
+  // refused, so saying "wrong" cannot be flipped to right up the screen.
+  const handleSelfCheck = (right: boolean) => {
+    // One tap is one answer here too, and a ref flips synchronously.
+    if (selfCheckTakenRef.current) return;
+    selfCheckTakenRef.current = true;
+    // Reset before dispatching: a re-render the dispatch causes must not find
+    // the card still asking.
+    setSelfCheckPending(false);
+    setTextInputSubmitted(false);
+    setTextInputValue('');
+    answerDispatchedRef.current = false;
+    handleAnswerSelection(right ? correctAnswer : textInputValue);
   };
 
   // Confetti colors
@@ -939,6 +976,37 @@ export const Question: React.FC<QuestionProps> = ({
                 <Text style={styles.correctAnswerHintText}>
                   {t('correct_answer_is')}: {correctAnswer}
                 </Text>
+              </View>
+            )}
+            {/* The judge cannot settle this answer, so the card shows what is
+                stored and asks. No check or times icon here: neither verdict is
+                known until the player taps. */}
+            {selfCheckPending && (
+              <View testID="quiz-self-check" style={styles.selfCheckBlock}>
+                <Text style={styles.selfCheckAnswer}>
+                  {t('correct_answer_is')}: {correctAnswer}
+                </Text>
+                <Text style={styles.selfCheckQuestion}>
+                  {t('self_check_question')}
+                </Text>
+                <View style={styles.selfCheckButtons}>
+                  <TouchableOpacity
+                    style={styles.selfCheckButton}
+                    onPress={() => handleSelfCheck(true)}
+                  >
+                    <Text style={styles.submitButtonText}>
+                      {t('self_check_yes')}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.selfCheckButton}
+                    onPress={() => handleSelfCheck(false)}
+                  >
+                    <Text style={styles.submitButtonText}>
+                      {t('self_check_no')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
           </View>
@@ -1351,5 +1419,39 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     textAlign: 'center',
+  },
+  selfCheckBlock: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: 'rgba(37, 106, 158, 0.25)',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgb(37, 106, 158)',
+  },
+  selfCheckAnswer: {
+    color: 'white',
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  selfCheckQuestion: {
+    color: 'white',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  selfCheckButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  selfCheckButton: {
+    flex: 1,
+    backgroundColor: 'rgb(37, 106, 158)',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 4,
   },
 });
