@@ -10,7 +10,7 @@ import { Entrance } from '@/components/Entrance';
 import { Score } from '@/components/Score';
 import { QuizTimer } from '@/components/QuizTimer';
 import { useGlossary } from '@/components/GlossaryProvider';
-import { Answer, CategoryEssay, Quiz, QuizQuestion } from '@/components/types';
+import { CategoryEssay, Quiz } from '@/components/types';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -32,40 +32,27 @@ import {
 import {
   answeredCount,
   DEFAULT_ROUND_MINUTES,
-  remainingSeconds,
   roundDeadline as computeDeadline,
 } from '@/services/timedRound';
 import type { RoundMode } from '@/services/timedRound';
-import { judgeAnswer } from '@/services/answerMode';
 import { recordQuizAnswer } from '@/services/quizFlowAnswer';
-
-// Type for tracking wrong answers during a quiz session
-interface WrongAnswerRecord {
-  question: string;
-  correctAnswer: string;
-  userAnswer: string;
-  explanation?: string;
-}
-
-// Function to shuffle array (Fi
-const shuffleArray = <T,>(array: T[]): T[] => {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-};
+import {
+  dealAnswers,
+  dealQuestions,
+  retryQuiz,
+  sessionQuestions,
+} from '@/services/quizSession';
+import type { FinishedEffect } from '@/services/quizSession';
+import { useQuizSession } from '@/hooks/useQuizSession';
 
 export default function TabOneScreen() {
-  const [selectedQuiz, setSelectedQuiz] = useState<Quiz>();
-  //shuffle questions in selected quiz
-
-  const [selectedQuizAnswersAmount, setSelectedQuizAnswersAmount] =
-    useState<number>(0);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
-  const [score, setScore] = useState<number>(0);
-  const [scoreVisible, setScoreVisible] = useState<boolean>(false);
+  // The round is a value: the screen renders it and dispatches events at it,
+  // and decides nothing about what the next question is or what an answer did.
+  const { session, dispatch, reset } = useQuizSession();
+  // The verdict of the answer just recorded. It is the one fact the explanation
+  // panel shows that the session does not hold: the effect of a single answer,
+  // cleared when the round advances.
+  const [lastAnswerCorrect, setLastAnswerCorrect] = useState<boolean>(false);
 
   const { stopTTS } = useReadAloud();
   const {
@@ -96,19 +83,6 @@ export default function TabOneScreen() {
     getEssayByCategory,
   } = useQuiz();
   const { t } = useTranslation();
-  const [timerActive, setTimerActive] = useState<boolean>(false);
-  const [roundMode, setRoundMode] = useState<RoundMode>('count');
-  const [roundMinutes, setRoundMinutes] = useState<number>(
-    DEFAULT_ROUND_MINUTES,
-  );
-  const [roundDeadline, setRoundDeadline] = useState<number | null>(null);
-  const [timeExpired, setTimeExpired] = useState<boolean>(false);
-  const [answerIsCorrect, setAnswerIsCorrect] = useState<boolean>(false);
-  const [randomizedAnswers, setRandomizedAnswers] = useState<Answer[]>([]);
-  const [randomizedQuestions, setRandomizedQuestions] = useState<
-    QuizQuestion[]
-  >([]);
-  const [explanationMode, setExplanationMode] = useState<boolean>(false);
   const [showReader, setShowReader] = useState<boolean>(false);
 
   // Gamification integration
@@ -116,25 +90,10 @@ export default function TabOneScreen() {
   const { addWrongAnswer, recordCorrectAnswer, getTodoByQuestion } =
     useLearningTodos();
   const quizStartTime = useRef<number>(Date.now());
-  // One-shot latch: the deadline interval ticks every second, so two ticks can
-  // both observe zero before the state commit tears the interval down. The
-  // round must be reported exactly once.
-  const timedRoundEnded = useRef<boolean>(false);
-  const scoreRef = useRef<number>(score);
-  const wrongCountRef = useRef<number>(0);
-  const roundMinutesRef = useRef<number>(roundMinutes);
   const onQuizCompleteRef = useRef(onQuizComplete);
   const totalWonGamesRef = useRef<number>(totalWonGames);
-
-  // Track wrong answers during this quiz session
-  const [wrongAnswersThisQuiz, setWrongAnswersThisQuiz] = useState<
-    WrongAnswerRecord[]
-  >([]);
-  // Latest-value refs: the deadline interval must stay mount-stable, so
-  // handleTimedRoundEnd reads these instead of closing over per-answer values.
-  scoreRef.current = score;
-  wrongCountRef.current = wrongAnswersThisQuiz.length;
-  roundMinutesRef.current = roundMinutes;
+  // Latest-value refs: the deadline interval must stay mount-stable, and the
+  // gamification callbacks change identity on every answer.
   onQuizCompleteRef.current = onQuizComplete;
   totalWonGamesRef.current = totalWonGames;
   const [, setIsRetryMode] = useState<boolean>(false);
@@ -159,35 +118,61 @@ export default function TabOneScreen() {
     [essays],
   );
 
-  useEffect(() => {
-    if (selectedQuiz) {
-      // If noShuffle is true (e.g., for experiment tutorials), keep original order
-      if (selectedQuiz.noShuffle) {
-        setRandomizedQuestions(selectedQuiz.questions);
-        setRandomizedAnswers(
-          selectedQuiz.questions[currentQuestionIndex].answers,
-        );
-      } else {
-        setRandomizedQuestions(shuffleArray(selectedQuiz.questions));
-        setRandomizedAnswers(
-          shuffleArray(selectedQuiz.questions[currentQuestionIndex].answers),
-        );
-      }
-    }
-  }, [selectedQuiz]);
+  const roundDeadline = session?.roundDeadline ?? null;
+  const roundMinutes = session?.roundMinutes ?? DEFAULT_ROUND_MINUTES;
+  // A deadline stays on the session as the record of when it ran out, so the
+  // clock stops on the phase rather than on the deadline the screen used to
+  // null out.
+  const timedRoundRunning =
+    roundDeadline !== null && session?.phase !== 'finished';
+  // The score screen's denominator: the quiz length in count mode, the questions
+  // actually answered in a timed round, which is what `answeredCount` is for.
+  const answersAmount =
+    session === null
+      ? 0
+      : session.roundMode === 'timed'
+      ? answeredCount(session.score, session.wrong.length)
+      : session.questions.length;
 
-  useEffect(() => {
-    if (selectedQuiz && randomizedQuestions[currentQuestionIndex]) {
-      // If noShuffle is true (e.g., for experiment tutorials), keep answer order too
-      if (selectedQuiz.noShuffle) {
-        setRandomizedAnswers(randomizedQuestions[currentQuestionIndex].answers);
-      } else {
-        setRandomizedAnswers(
-          shuffleArray(randomizedQuestions[currentQuestionIndex].answers),
-        );
+  // What a finished round hands the app: the counters, the XP and the score
+  // screen. One place for the four ways a round can end, so their records
+  // cannot drift apart. The two counters arrive from the caller's closure, so
+  // each caller adds to what it read at the moment it dispatched, as before.
+  const recordFinished = useCallback(
+    (
+      effect: FinishedEffect,
+      elapsedSeconds: number,
+      wonBefore: number,
+      lostBefore: number,
+    ) => {
+      // The flashcard carousel only raises the score screen: no win, no loss,
+      // no XP, which is why this reason has no branch.
+      if (effect.reason === 'flashcards') return;
+      if (effect.reason === 'count-timer') {
+        setTotalLostGames(lostBefore + 1);
+        setSelectedQuizName(null);
+        return;
       }
-    }
-  }, [currentQuestionIndex, randomizedQuestions]);
+      if (effect.reason === 'timed-round-end') {
+        // An empty round is not a finished round: no XP, no streak, no win, so
+        // a child who starts a timer and walks away gains nothing.
+        if (effect.attempts > 0) {
+          setTotalWonGames(wonBefore + 1);
+          onQuizCompleteRef.current(effect.score, effect.total, elapsedSeconds);
+        }
+        setSelectedQuizName(null);
+        return;
+      }
+      onQuizCompleteRef.current(effect.score, effect.total, elapsedSeconds);
+      if (effect.won) {
+        setTotalWonGames(wonBefore + 1);
+      } else {
+        setTotalLostGames(lostBefore + 1);
+      }
+      setSelectedQuizName(null);
+    },
+    [setSelectedQuizName, setTotalLostGames, setTotalWonGames],
+  );
 
   const startQuiz = (
     quiz: Quiz,
@@ -211,34 +196,33 @@ export default function TabOneScreen() {
           }
         : match;
 
-    setSelectedQuiz(selectedQuiz);
-    setSelectedQuizAnswersAmount(selectedQuiz?.questions.length ?? 0);
-    setCurrentQuestionIndex(0);
-    setScore(0);
-    setScoreVisible(false);
     setSelectedQuizName(quiz.name);
     setLastPlayedQuizName(quiz.name);
-    setExplanationMode(false);
-    setTimeExpired(false);
-    setRoundMode(round.mode);
-    setRoundMinutes(round.minutes);
-    timedRoundEnded.current = false;
-    setRoundDeadline(
-      round.mode === 'timed'
-        ? computeDeadline(round.minutes, Date.now())
-        : null,
-    );
-
-    // The count-mode timer only runs in count mode; a timed round owns its own
-    // deadline and must not start the global countdown.
-    setTimerActive(round.mode === 'count' && timerEnabled);
-
+    setLastAnswerCorrect(false);
     // If reader mode is enabled, show the reader instead of the quiz
-    if (readerModeEnabled) {
-      setShowReader(true);
-    } else {
-      setShowReader(false);
+    setShowReader(readerModeEnabled);
+
+    if (!selectedQuiz) {
+      // The list entry this round was asked for is gone, so there is nothing to
+      // deal. Clearing the session is what the screen used to do by setting an
+      // undefined quiz.
+      reset();
+      return;
     }
+
+    dispatch({
+      type: 'start',
+      quiz: selectedQuiz,
+      questions: dealQuestions(selectedQuiz),
+      deal: (question) => dealAnswers(selectedQuiz, question),
+      roundMode: round.mode,
+      roundMinutes: round.minutes,
+      roundDeadline:
+        round.mode === 'timed'
+          ? computeDeadline(round.minutes, Date.now())
+          : null,
+      timerEnabled,
+    });
   };
 
   const handleQuizSelection = (quiz: Quiz) => {
@@ -252,235 +236,161 @@ export default function TabOneScreen() {
   };
 
   const handleAnswerSelection = (answer: string) => {
-    if (selectedQuiz) {
-      setExplanationMode(true);
-      const question = randomizedQuestions[currentQuestionIndex];
-      // The same rule the answer card animated with, so the score and the tick
-      // cannot disagree.
-      const isCorrect = judgeAnswer(question.answer, answer);
-      if (isCorrect) {
-        setAnswerIsCorrect(true);
-        setTotalCorrectAnswers(totalCorrectAnswers + 1);
-        setScore(score + 1);
-        // Award XP for correct answer
-        onCorrectAnswer();
+    if (session === null) return;
+    const transition = dispatch({ type: 'answer', answer });
+    if (transition.effect.kind !== 'answered') return;
 
-        // Check if this was a learning todo question and record correct answer
-        const todoItem = getTodoByQuestion(question.question);
-        if (todoItem) {
-          recordCorrectAnswer(todoItem.id);
-        }
-      } else {
-        setTotalWrongAnswers(totalWrongAnswers + 1);
-        setAnswerIsCorrect(false);
+    const { correct, ref, source } = transition.effect;
+    setLastAnswerCorrect(correct);
+    if (correct) {
+      setTotalCorrectAnswers(totalCorrectAnswers + 1);
+      // Award XP for correct answer
+      onCorrectAnswer();
 
-        // Track wrong answer for this session
-        setWrongAnswersThisQuiz((prev) => [
-          ...prev,
-          {
-            question: question.question,
-            correctAnswer: question.answer,
-            userAnswer: answer,
-            explanation: question.explanation,
-          },
-        ]);
-
-        // Add to learning todos (persistent)
-        addWrongAnswer(
-          question.question,
-          question.answer,
-          answer,
-          selectedQuiz.name,
-          question.explanation,
-        );
+      // Check if this was a learning todo question and record correct answer
+      const todoItem = getTodoByQuestion(source.question);
+      if (todoItem) {
+        recordCorrectAnswer(todoItem.id);
       }
-      // One answer, one review. The card fires this once per tap and the call
-      // never rejects, so nothing here waits for the schedule to be written.
-      void recordQuizAnswer(selectedQuiz.name, question, isCorrect);
-      if (!showExplanation) {
-        handleNext();
-      }
+    } else {
+      setTotalWrongAnswers(totalWrongAnswers + 1);
+
+      // Add to learning todos (persistent)
+      addWrongAnswer(
+        source.question,
+        source.answer,
+        answer,
+        ref.quizName,
+        source.explanation,
+      );
+    }
+    // One answer, one review. The card fires this once per tap and the call
+    // never rejects, so nothing here waits for the schedule to be written.
+    void recordQuizAnswer(ref.quizName, source, correct);
+    if (!showExplanation) {
+      // The verdict travels with the call: this advance happens before the
+      // state the answer just set is visible, and the round reports the score
+      // it read at that moment.
+      handleNext(correct);
     }
   };
 
   const handleBack = () => {
     stopTTS();
 
-    setSelectedQuiz(undefined);
+    reset();
     setSelectedQuizName(null);
-    setCurrentQuestionIndex(0);
-    setScoreVisible(false);
-    setAnswerIsCorrect(false);
+    setLastAnswerCorrect(false);
     setShowReader(false);
-    setTimerActive(false);
-    setRoundMode('count');
-    setRoundDeadline(null);
-    setTimeExpired(false);
-    setWrongAnswersThisQuiz([]);
     setIsRetryMode(false);
     setSelectedEssay(null);
   };
 
   // Handle time up - end the quiz
-  const handleTimeUp = useCallback(() => {
-    setTimerActive(false);
-    setTimeExpired(true);
-    setTotalLostGames(totalLostGames + 1);
-
-    setScoreVisible(true);
-    setSelectedQuiz(undefined);
-    setSelectedQuizName(null);
-    setCurrentQuestionIndex(0);
-    setExplanationMode(false);
-  }, [
-    totalLostGames,
-    setTotalLostGames,
-    setSelectedQuizName,
-    score,
-    selectedQuizAnswersAmount,
-  ]);
+  const handleTimeUp = () => {
+    const transition = dispatch({ type: 'timeUp' });
+    if (transition.effect.kind === 'finished') {
+      recordFinished(transition.effect, 0, totalWonGames, totalLostGames);
+    }
+  };
 
   // End a timed round: a finished round, not a loss (D1). Reachable only from
   // the deadline interval below and the deadline QuizTimer.
   const handleTimedRoundEnd = useCallback(() => {
-    if (timedRoundEnded.current) return;
-    timedRoundEnded.current = true;
-    setRoundDeadline(null);
-    // An empty round is not a finished round: no XP, no streak, no win, so a
-    // child who starts a timer and walks away gains nothing.
-    if (scoreRef.current + wrongCountRef.current > 0) {
-      setTotalWonGames(totalWonGamesRef.current + 1);
-      onQuizCompleteRef.current(
-        scoreRef.current,
-        answeredCount(scoreRef.current, wrongCountRef.current),
-        roundMinutesRef.current * 60,
+    const transition = dispatch({ type: 'tick', now: Date.now() });
+    if (transition.effect.kind === 'finished') {
+      recordFinished(
+        transition.effect,
+        // A timed round reports the length it ran for, not the seconds spent.
+        roundMinutes * 60,
+        totalWonGamesRef.current,
+        totalLostGames,
       );
     }
-    setTimeExpired(true);
-    setScoreVisible(true);
-    setSelectedQuiz(undefined);
-    setSelectedQuizName(null);
-    setCurrentQuestionIndex(0);
-    setExplanationMode(false);
-  }, [setSelectedQuizName]);
+  }, [dispatch, recordFinished, roundMinutes, totalLostGames]);
 
   // A timed round ends when its deadline passes. QuizTimer re-renders itself
   // once a second in deadline mode, so the screen only has to watch for the
   // end. Skipped while the reader is open: nobody played for that score screen.
   useEffect(() => {
-    if (roundDeadline === null || showReader) return;
+    if (!timedRoundRunning || showReader) return;
     const interval = setInterval(() => {
-      if (remainingSeconds(roundDeadline, Date.now()) === 0) {
-        handleTimedRoundEnd();
-      }
+      handleTimedRoundEnd();
     }, 1000);
     return () => clearInterval(interval);
-  }, [roundDeadline, showReader, handleTimedRoundEnd]);
+  }, [timedRoundRunning, showReader, handleTimedRoundEnd]);
 
-  const handleNext = () => {
-    setAnswerIsCorrect(false);
-    setExplanationMode(false);
-    if (roundMode === 'timed') {
-      // Rolling append (D7): a timed round has no end-of-list branch, and the
-      // appended batch goes in before the index advances.
-      if (currentQuestionIndex >= randomizedQuestions.length - 1) {
-        setRandomizedQuestions((prev) => [
-          ...prev,
-          ...generateMultiplicationQuestions({
-            minFactor: multiplicationRange.from,
-            maxFactor: multiplicationRange.to,
-          }),
-        ]);
-      }
-      setCurrentQuestionIndex((prev) => prev + 1);
-      return;
-    }
-    if (currentQuestionIndex < (selectedQuiz?.questions.length ?? 0) - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-    } else {
-      // Quiz completed - stop timer
-      setTimerActive(false);
-      const finalScore = score + (answerIsCorrect ? 1 : 0); // Include current answer
-      const totalQuestions = selectedQuiz?.questions.length || 0;
-      const timeElapsed = Math.round(
-        (Date.now() - quizStartTime.current) / 1000,
+  const handleNext = (verdict: boolean = lastAnswerCorrect) => {
+    setLastAnswerCorrect(false);
+    if (session === null) return;
+    const transition = dispatch({
+      type: 'advance',
+      deal: (question) => dealAnswers(session.quiz, question),
+      append:
+        session.roundMode === 'timed'
+          ? () =>
+              sessionQuestions(
+                session.quiz.name,
+                generateMultiplicationQuestions({
+                  minFactor: multiplicationRange.from,
+                  maxFactor: multiplicationRange.to,
+                }),
+                session.questions.length,
+              )
+          : undefined,
+      lastAnswerCorrect: verdict,
+      // With the panel open the advance arrives from its tap a render later;
+      // with it off this runs inside the answer handler. Slice 2 deletes this.
+      batchedWithAnswer: !showExplanation,
+    });
+    if (transition.effect.kind === 'finished') {
+      recordFinished(
+        transition.effect,
+        Math.round((Date.now() - quizStartTime.current) / 1000),
+        totalWonGames,
+        totalLostGames,
       );
-
-      // Track gamification
-      onQuizComplete(finalScore, totalQuestions, timeElapsed);
-
-      if (score === selectedQuiz?.questions.length) {
-        setTotalWonGames(totalWonGames + 1);
-      } else {
-        setTotalLostGames(totalLostGames + 1);
-      }
-      setScoreVisible(true);
-      setSelectedQuiz(undefined);
-      setSelectedQuizName(null);
-      setCurrentQuestionIndex(0);
     }
+  };
+
+  const handleFinishFlashcards = () => {
+    dispatch({ type: 'finish' });
   };
 
   // Handle retry of wrong answers
   const handleRetryWrongAnswers = () => {
-    if (wrongAnswersThisQuiz.length === 0) return;
+    if (session === null || session.wrong.length === 0) return;
 
-    // Create new questions from wrong answers
-    const retryQuestions: QuizQuestion[] = wrongAnswersThisQuiz.map((wa) => ({
-      question: wa.question,
-      answer: wa.correctAnswer,
-      answers: [], // Will be filled with actual answers below
-      explanation: wa.explanation || '',
-    }));
-
-    // We need to find the original question to get all answers
-    // For now, we'll create a simple retry quiz
+    // A retry is a fixed list of missed sums from the quiz that was last played:
+    // `selectedQuizName` is null by now, so the name carries the identity.
+    const retried = retryQuiz(session.wrong, quizzes, lastPlayedQuizName);
     setIsRetryMode(true);
-    setWrongAnswersThisQuiz([]);
-    // A retry is a fixed list of missed sums: always a count-mode round (D12).
-    setRoundMode('count');
-    setRoundDeadline(null);
-    setTimeExpired(false);
-    setScore(0);
-    setScoreVisible(false);
-    setCurrentQuestionIndex(0);
 
-    // Find the original quiz to get full answer options
-    // Use lastPlayedQuizName since selectedQuizName is null after quiz ends
-    const originalQuiz = quizzes.find(
-      (q: Quiz) => q.name === lastPlayedQuizName,
-    );
-
-    if (originalQuiz) {
-      const questionsWithAnswers = retryQuestions.map((rq) => {
-        const originalQ = originalQuiz.questions.find(
-          (oq) => oq.question === rq.question,
-        );
-        return originalQ || rq;
-      });
-
-      // Create a temporary quiz with only the wrong questions
-      const retryQuiz: Quiz = {
-        name: `${lastPlayedQuizName} (Retry)`,
-        questions: questionsWithAnswers,
-        // Keep typed-answer quizzes (e.g. multiplication tables) in input mode.
-        inputMode: originalQuiz.inputMode,
-      };
-
-      setSelectedQuiz(retryQuiz);
-      setSelectedQuizName(retryQuiz.name);
-      setSelectedQuizAnswersAmount(questionsWithAnswers.length);
-      setRandomizedQuestions(shuffleArray(questionsWithAnswers));
+    if (!retried) {
+      // The bank is gone, so there is nothing to retry. Clearing the session is
+      // the half-cleared state the screen used to leave behind, which showed the
+      // selection screen.
+      reset();
+      setSelectedQuizName(null);
+      return;
     }
+
+    dispatch({
+      type: 'retry',
+      quiz: retried,
+      questions: dealQuestions(retried),
+      deal: (question) => dealAnswers(retried, question),
+    });
+    setSelectedQuizName(retried.name);
   };
 
-  const quizQuestions = randomizedQuestions.map((value, index) => {
+  const quizQuestions = (session?.questions ?? []).map((question, index) => {
     return {
       id: index.toString(),
-      question: value.question || '',
-      answers: value.answers || [],
-      correctAnswer: value.answer || '',
-      explanation: value.explanation || '',
+      question: question.ref.text || '',
+      answers: question.source.answers || [],
+      correctAnswer: question.source.answer || '',
+      explanation: question.source.explanation || '',
     };
   });
 
@@ -491,7 +401,7 @@ export default function TabOneScreen() {
         style={styles.safeArea}
       >
         <View style={styles.container}>
-          {!selectedQuiz && !scoreVisible && !selectedEssay && (
+          {session === null && !selectedEssay && (
             <>
               {/* Gamification Header - Streak and XP */}
               <View style={styles.gamificationHeader}>
@@ -521,7 +431,7 @@ export default function TabOneScreen() {
               </Entrance>
             </>
           )}
-          {!selectedQuiz && !scoreVisible && !selectedEssay && (
+          {session === null && !selectedEssay && (
             <QuizSelection
               quizzes={quizzes}
               handleQuizSelection={handleQuizSelection}
@@ -545,7 +455,7 @@ export default function TabOneScreen() {
           )}
 
           {/* Show Essay Reader */}
-          {selectedEssay && !selectedQuiz && !scoreVisible && (
+          {selectedEssay && session === null && (
             <EssayReader
               essay={selectedEssay}
               onBack={() => setSelectedEssay(null)}
@@ -561,93 +471,87 @@ export default function TabOneScreen() {
           )}
 
           {/* Show Reader when reader mode is enabled and a quiz is selected */}
-          {selectedQuiz && showReader && (
-            <Reader quiz={selectedQuiz} onBack={handleBack} />
+          {session !== null && showReader && session.phase !== 'finished' && (
+            <Reader quiz={session.quiz} onBack={handleBack} />
           )}
 
           {showExplanation &&
-            explanationMode &&
-            selectedQuiz &&
+            session !== null &&
+            session.phase === 'reviewing' &&
             !showReader && (
               <Explanation
-                answerIsCorrect={answerIsCorrect}
+                answerIsCorrect={lastAnswerCorrect}
                 explanation={
-                  randomizedQuestions[currentQuestionIndex].explanation
+                  session.questions[session.index].source.explanation
                 }
-                currentQuestionIndex={currentQuestionIndex}
-                selectedQuizAnswersAmount={selectedQuizAnswersAmount}
+                currentQuestionIndex={session.index}
+                selectedQuizAnswersAmount={answersAmount}
                 handleNext={handleNext}
-                showTotal={roundMode !== 'timed'}
+                showTotal={session.roundMode !== 'timed'}
               />
             )}
 
-          {selectedQuiz && !explanationMode && !showReader && (
+          {session !== null && session.phase !== 'reviewing' && !showReader && (
             <>
               {/* Quiz Timer: a timed round owns the clock, count mode keeps the
                   global timer. */}
-              {roundMode === 'timed' && roundDeadline !== null && (
-                <QuizTimer
-                  durationMinutes={roundMinutes}
-                  onTimeUp={handleTimedRoundEnd}
-                  isActive
-                  deadline={roundDeadline}
-                />
-              )}
-              {timerEnabled && roundMode === 'count' && (
+              {session.roundMode === 'timed' &&
+                session.roundDeadline !== null &&
+                session.phase !== 'finished' && (
+                  <QuizTimer
+                    durationMinutes={session.roundMinutes}
+                    onTimeUp={handleTimedRoundEnd}
+                    isActive
+                    deadline={session.roundDeadline}
+                  />
+                )}
+              {timerEnabled && session.roundMode === 'count' && (
                 <QuizTimer
                   durationMinutes={timerDuration}
                   onTimeUp={handleTimeUp}
-                  isActive={timerActive}
+                  isActive={session.timerActive}
                 />
               )}
               {flashcardsEnabled &&
-                selectedQuiz.inputMode !== 'text' &&
-                !scoreVisible && (
+                session.quiz.inputMode !== 'text' &&
+                session.phase !== 'finished' && (
                   <FlashcardCarousel
                     questions={quizQuestions}
-                    handlerOnfinish={() => setScoreVisible(true)}
+                    handlerOnfinish={handleFinishFlashcards}
                     itemWidth={400}
                   />
                 )}
-              {(!flashcardsEnabled || selectedQuiz.inputMode === 'text') &&
-                !scoreVisible && (
+              {(!flashcardsEnabled || session.quiz.inputMode === 'text') &&
+                session.phase !== 'finished' && (
                   <Question
-                    question={
-                      randomizedQuestions[currentQuestionIndex]?.question || ''
-                    }
+                    question={session.questions[session.index]?.ref.text || ''}
                     correctAnswer={
-                      randomizedQuestions[currentQuestionIndex]?.answer || ''
+                      session.questions[session.index]?.source.answer || ''
                     }
-                    answers={randomizedAnswers}
-                    currentQuestionIndex={currentQuestionIndex}
-                    selectedQuizAnswersAmount={selectedQuizAnswersAmount}
+                    answers={session.answers}
+                    currentQuestionIndex={session.index}
+                    selectedQuizAnswersAmount={answersAmount}
                     handleAnswerSelection={handleAnswerSelection}
-                    forceTextInput={selectedQuiz.inputMode === 'text'}
-                    showTotal={roundMode !== 'timed'}
+                    forceTextInput={session.quiz.inputMode === 'text'}
+                    showTotal={session.roundMode !== 'timed'}
                   />
                 )}
             </>
           )}
 
-          {scoreVisible && (
+          {session !== null && session.phase === 'finished' && (
             <Score
-              score={score}
-              selectedQuizAnswersAmount={
-                roundMode === 'timed'
-                  ? answeredCount(score, wrongAnswersThisQuiz.length)
-                  : selectedQuizAnswersAmount
-              }
-              timeExpired={timeExpired}
-              wrongAnswerCount={wrongAnswersThisQuiz.length}
+              score={session.score}
+              selectedQuizAnswersAmount={answersAmount}
+              timeExpired={session.timeExpired}
+              wrongAnswerCount={session.wrong.length}
               onRetryWrongAnswers={
-                wrongAnswersThisQuiz.length > 0
-                  ? handleRetryWrongAnswers
-                  : undefined
+                session.wrong.length > 0 ? handleRetryWrongAnswers : undefined
               }
             />
           )}
         </View>
-        {(selectedQuiz || scoreVisible) && !showReader && (
+        {session !== null && !showReader && (
           <View style={styles.bottomBar}>
             <TouchableOpacity onPress={handleBack} style={{ marginLeft: 18 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>

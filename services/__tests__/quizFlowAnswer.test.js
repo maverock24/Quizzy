@@ -7,11 +7,14 @@
  * `recordAnswer` here would leave the seam the quiz screen actually uses
  * unexercised.
  *
- * The last block reads the two screens as text. Neither can be rendered in this
- * repo (no `@testing-library/react-native`, and both mount timers, TTS and the
- * quiz context), so the one thing worth pinning about them is the thing that
- * broke before: the animation decision and the host's score came from two
- * written-out comparisons, and only one of them knew about `007`.
+ * The last block still reads the answer card as text: `components/Question.tsx`
+ * cannot be rendered in this repo (no `@testing-library/react-native`, and it
+ * mounts timers, TTS and the quiz context), so the one thing worth pinning about
+ * it is the thing that broke before, a written-out comparison that did not know
+ * about `007`. The quiz screen is no longer read as text. It renders
+ * `services/quizSession.ts`, so what it hands the review is checked on that
+ * value instead, where moving a line cannot break the test and reading the
+ * source is not mistaken for checking the behaviour.
  */
 import fs from 'fs';
 import path from 'path';
@@ -20,6 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SRS from '../../components/learning/SRSManager';
 import { judgeAnswer } from '../answerMode';
 import { recordQuizAnswer } from '../quizFlowAnswer';
+import { reduce, sessionQuestions } from '../quizSession';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -147,21 +151,45 @@ describe('recordQuizAnswer', () => {
 describe('the quiz screen and the host judge the same way', () => {
   const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
 
-  it('both screens decide with judgeAnswer and hold no comparison of their own', () => {
-    const screen = read('app/(tabs)/index.tsx');
+  it('the session hands the review the quiz name, the bank record and its verdict', async () => {
+    // This used to read `app/(tabs)/index.tsx` as text for two claims: that it
+    // judged with `judgeAnswer`, and that it passed `selectedQuiz.name` and the
+    // question to `recordQuizAnswer`. Both are properties of the answered
+    // effect now, so they are checked on the value the screen renders.
+    const board = { name: QUIZ, questions: [question('7')] };
+    const started = reduce(null, {
+      type: 'start',
+      quiz: board,
+      questions: sessionQuestions(board.name, board.questions),
+      deal: () => [],
+      roundMode: 'count',
+      roundMinutes: 3,
+      roundDeadline: null,
+      timerEnabled: false,
+    });
+    const { effect } = reduce(started.session, {
+      type: 'answer',
+      answer: '007',
+    });
+
+    expect(effect).toMatchObject({ kind: 'answered', correct: true });
+
+    await recordQuizAnswer(effect.ref.quizName, effect.source, effect.correct);
+
+    const rows = Object.values(await stored());
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ quizName: QUIZ, grade: SRS.GRADE_CORRECT });
+  });
+
+  it('the answer card decides with judgeAnswer and holds no comparison of its own', () => {
     const card = read('components/Question.tsx');
 
-    expect(screen).toContain('judgeAnswer(question.answer, answer)');
-    expect(screen).toContain(
-      'recordQuizAnswer(selectedQuiz.name, question, isCorrect)',
-    );
     expect(card).toContain('judgeAnswer(correctAnswer, answer)');
     expect(card).toContain('judgeAnswer(correctAnswer, textInputValue)');
 
-    // The three hand-written comparisons that disagreed on `007`. The option
-    // index lookup at `components/Question.tsx:331` stays an equality check: it
-    // finds which button to highlight, it does not judge a submission.
-    expect(screen).not.toContain('question.answer === answer');
+    // The hand-written comparison that disagreed on `007`. The option index
+    // lookup at `components/Question.tsx:331` stays an equality check: it finds
+    // which button to highlight, it does not judge a submission.
     expect(card).not.toContain('const isCorrect = answer === correctAnswer');
     expect(card).not.toContain('normalizedInput === normalizedCorrect');
   });
