@@ -15,8 +15,8 @@ import {
   getDueQuestions,
   recordAnswer,
   getSRSStats,
-  GRADE_CORRECT,
-  GRADE_INCORRECT,
+  GRADE_AGAIN,
+  GRADE_GOOD,
   SRSReviewQuestion,
 } from './SRSManager';
 import { judgeAnswer } from '@/services/answerMode';
@@ -106,7 +106,7 @@ export const SRSDailyWarmup: React.FC<SRSDailyWarmupProps> = ({ onBack }) => {
       currentQuestion.quizName,
       currentQuestion.question,
       currentQuestion.correctAnswer,
-      isCorrect ? GRADE_CORRECT : GRADE_INCORRECT,
+      isCorrect ? GRADE_GOOD : GRADE_AGAIN,
     );
   };
 

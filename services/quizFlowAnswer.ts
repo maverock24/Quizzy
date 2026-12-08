@@ -19,17 +19,22 @@
  */
 import { QuizQuestion } from '../components/types';
 import {
-  GRADE_CORRECT,
-  GRADE_INCORRECT,
+  GRADE_AGAIN,
+  GRADE_GOOD,
   recordAnswer,
 } from '../components/learning/SRSManager';
+import type { ReviewGrade } from '../components/learning/SRSManager';
+
+/** What one quiz answer is worth as a review: right is Good, wrong is Again. */
+export function gradeForQuizAnswer(correct: boolean): ReviewGrade {
+  return correct ? GRADE_GOOD : GRADE_AGAIN;
+}
 
 export async function recordQuizAnswer(
   quizName: string,
   question: QuizQuestion,
-  wasCorrect: boolean,
+  grade: ReviewGrade,
 ): Promise<void> {
-  const grade = wasCorrect ? GRADE_CORRECT : GRADE_INCORRECT;
   try {
     await recordAnswer(quizName, question.question, question.answer, grade);
   } catch (error) {

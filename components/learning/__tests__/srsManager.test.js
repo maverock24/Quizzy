@@ -20,8 +20,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import fs from 'fs';
 import path from 'path';
 import {
-  GRADE_CORRECT,
-  GRADE_INCORRECT,
+  GRADE_AGAIN,
+  GRADE_GOOD,
+  GRADE_HARD,
   calculateNextReview,
   findSRSRecord,
   generateLegacyQuestionId,
@@ -366,24 +367,24 @@ describe('migrating a legacy row', () => {
 });
 
 describe('grading a real answer', () => {
-  it('a correct answer stores grade 4 and v 2', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+  it('a correct answer stores grade 5 and v 2', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
 
     const [row] = Object.values(await stored());
 
-    expect(row.grade).toBe(4);
+    expect(row.grade).toBe(5);
     expect(row.v).toBe(2);
     expect(row.interval).toBe(1);
     expect(row.repetitions).toBe(1);
     expect('gradeSource' in row).toBe(false);
   });
 
-  it('a wrong answer stores grade 1', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_INCORRECT);
+  it('a wrong answer stores grade 2', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_AGAIN);
 
     const [row] = Object.values(await stored());
 
-    expect(row.grade).toBe(1);
+    expect(row.grade).toBe(2);
     expect(row.v).toBe(2);
     expect(row.repetitions).toBe(0);
     expect(row.nextReviewDate).toBeGreaterThan(Date.now());
@@ -393,13 +394,13 @@ describe('grading a real answer', () => {
     const legacyKey = generateLegacyQuestionId(QUIZ, QUESTION);
     await seed({ [legacyKey]: legacyRow({ questionId: legacyKey }) });
 
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
 
     const rows = Object.values(await stored());
 
     expect(rows).toHaveLength(1);
     expect(rows[0].v).toBe(2);
-    expect(rows[0].grade).toBe(4);
+    expect(rows[0].grade).toBe(5);
     expect('gradeSource' in rows[0]).toBe(false);
   });
 
@@ -409,6 +410,73 @@ describe('grading a real answer', () => {
     const [row] = Object.values(await stored());
 
     expect(row.grade).toBe(5);
+  });
+
+  it('a grade 2 stores a lapse: interval 0, repetitions 0, ease 2.18, back in ten minutes', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_AGAIN);
+
+    const [row] = Object.values(await stored());
+
+    expect(row.grade).toBe(2);
+    expect(row.interval).toBe(0);
+    expect(row.repetitions).toBe(0);
+    expect(row.easeFactor).toBeCloseTo(2.18);
+    // A lapse comes back in ten minutes rather than tomorrow.
+    expect(
+      Math.abs(row.nextReviewDate - (Date.now() + 10 * 60 * 1000)),
+    ).toBeLessThan(1000);
+  });
+
+  it('a grade 3 stores a success: interval 1, repetitions 1, ease 2.36', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_HARD);
+
+    const [row] = Object.values(await stored());
+
+    expect(row.grade).toBe(3);
+    expect(row.interval).toBe(1);
+    expect(row.repetitions).toBe(1);
+    expect(row.easeFactor).toBeCloseTo(2.36);
+  });
+
+  it('a grade 5 stores a success: interval 1, repetitions 1, ease 2.60', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
+
+    const [row] = Object.values(await stored());
+
+    expect(row.grade).toBe(5);
+    expect(row.interval).toBe(1);
+    expect(row.repetitions).toBe(1);
+    expect(row.easeFactor).toBeCloseTo(2.6);
+  });
+
+  it('from an earned interval, 3 and 5 differ only in ease', async () => {
+    // The same card on either side of the Hard/Good split: the interval is the
+    // one the card already earned, so only the ease can move.
+    const earned = () =>
+      legacyRow({
+        v: 2,
+        grade: 3,
+        questionId: generateQuestionId(QUIZ, QUESTION, ANSWER),
+        interval: 6,
+        easeFactor: 2.5,
+        repetitions: 2,
+      });
+
+    await seed({ [earned().questionId]: earned() });
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_HARD);
+    const [hard] = Object.values(await stored());
+
+    await AsyncStorage.clear();
+    await seed({ [earned().questionId]: earned() });
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
+    const [good] = Object.values(await stored());
+
+    expect(hard.grade).toBe(3);
+    expect(good.grade).toBe(5);
+    expect(hard.interval).toBe(15);
+    expect(good.interval).toBe(15);
+    expect(hard.easeFactor).toBeCloseTo(2.36);
+    expect(good.easeFactor).toBeCloseTo(2.6);
   });
 });
 
@@ -423,7 +491,7 @@ describe('adopting a card written under the old id', () => {
       }),
     });
 
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
 
     const rows = await stored();
     const keys = Object.keys(rows);
@@ -468,8 +536,8 @@ describe('adopting a card written under the old id', () => {
   });
 
   it('a retry-named answer adopts the base card', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
-    await recordAnswer(`${QUIZ} (Retry)`, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
+    await recordAnswer(`${QUIZ} (Retry)`, QUESTION, ANSWER, GRADE_GOOD);
 
     const rows = await stored();
 
@@ -502,8 +570,8 @@ describe('adopting a card written under the old id', () => {
 describe('write ordering', () => {
   it('two overlapping recordAnswer calls both land', async () => {
     await Promise.all([
-      recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT),
-      recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT),
+      recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD),
+      recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD),
     ]);
 
     const rows = await stored();
@@ -613,7 +681,7 @@ describe('the delayed recall probe', () => {
   // millisecond either side of a boundary rather than racing a real clock.
   it('calculateNextReview carries the probe fields through unchanged', () => {
     const row = probeRow();
-    const reviewed = calculateNextReview(row, GRADE_CORRECT, PROBE_T + 6 * DAY);
+    const reviewed = calculateNextReview(row, GRADE_GOOD, PROBE_T + 6 * DAY);
 
     expect(reviewed.firstCorrectAt).toBe(row.firstCorrectAt);
     expect(reviewed.probeDueAt).toBe(row.probeDueAt);
@@ -624,7 +692,7 @@ describe('the delayed recall probe', () => {
   it('calculateNextReview gives a bare card no probe key at all', () => {
     const reviewed = calculateNextReview(
       legacyRow({ v: 2, grade: 4 }),
-      GRADE_CORRECT,
+      GRADE_GOOD,
       PROBE_T,
     );
 
@@ -641,7 +709,7 @@ describe('the delayed recall probe', () => {
   });
 
   it('a correct review anchors a probe a week out', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
 
     const [row] = Object.values(await stored());
 
@@ -655,7 +723,7 @@ describe('the delayed recall probe', () => {
   });
 
   it('a wrong review anchors nothing', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_INCORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_AGAIN);
 
     const [row] = Object.values(await stored());
 
@@ -670,7 +738,7 @@ describe('the delayed recall probe', () => {
     const row = probeRow({ probeDueAt: PROBE_T });
     await seed({ [row.questionId]: row });
 
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
     const [after] = Object.values(await stored());
 
     expect(Math.abs(after.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
@@ -684,7 +752,7 @@ describe('the delayed recall probe', () => {
     const row = probeRow({ probeDueAt: PROBE_T, nextReviewDate: PROBE_T });
     await seed({ [row.questionId]: row });
 
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_INCORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_AGAIN);
     const [after] = Object.values(await stored());
 
     // The scheduler re-asks in ten minutes; the probe, which measures what is
@@ -699,7 +767,7 @@ describe('the delayed recall probe', () => {
   });
 
   it('is not due an hour after the review that re-exposed it', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_GOOD);
     const now = Date.now();
 
     const [row] = Object.values(await stored());

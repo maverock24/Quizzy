@@ -35,7 +35,10 @@ import {
   roundDeadline as computeDeadline,
 } from '@/services/timedRound';
 import type { RoundMode } from '@/services/timedRound';
-import { recordQuizAnswer } from '@/services/quizFlowAnswer';
+import {
+  gradeForQuizAnswer,
+  recordQuizAnswer,
+} from '@/services/quizFlowAnswer';
 import {
   dealAnswers,
   dealQuestions,
@@ -266,7 +269,7 @@ export default function TabOneScreen() {
     }
     // One answer, one review. The card fires this once per tap and the call
     // never rejects, so nothing here waits for the schedule to be written.
-    void recordQuizAnswer(ref.quizName, source, correct);
+    void recordQuizAnswer(ref.quizName, source, gradeForQuizAnswer(correct));
     if (!showExplanation) {
       // Dispatched straight after the answer. The session's own dispatch ref is
       // what lets the advance see the score that answer just recorded.

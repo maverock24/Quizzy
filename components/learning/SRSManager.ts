@@ -20,14 +20,25 @@ const MAX_EASE_FACTOR = 5;
 const RETRY_SUFFIX = ' (Retry)';
 const LEGACY_GRADE_SOURCE = 'legacy-binary';
 const LEGACY_LAPSE_GRADE = 2;
+// The migration's own inferred success. It is not one of the grades below
+// because it was never measured, and keeping the old value means no stored row
+// changes meaning when the vocabulary moves.
+const LEGACY_SURVIVED_GRADE = 4;
 
 /**
- * The only two grades the app can produce today: an answered question is right
- * or wrong. A three-grade review UI passes 3 or 5 through the same argument,
- * which is why `recordAnswer` takes a number instead of a boolean.
+ * The three grades a measured review can carry: Again, Hard and Good. A wrong
+ * answer is Again, and a correct one asks how hard the recall was. The
+ * `ReviewGrade` union sits on the quiz seam rather than on `recordAnswer`,
+ * because the migration passes its own inferred grade and the probe suites pass
+ * plain numbers.
  */
-export const GRADE_CORRECT = 4;
-export const GRADE_INCORRECT = 1;
+export const GRADE_AGAIN = 2;
+export const GRADE_HARD = 3;
+export const GRADE_GOOD = 5;
+export type ReviewGrade =
+  | typeof GRADE_AGAIN
+  | typeof GRADE_HARD
+  | typeof GRADE_GOOD;
 
 export interface SRSReviewQuestion {
   questionId: string;
@@ -204,7 +215,9 @@ export const migrateSRSRecord = (
   // everything else is treated as a lapse that comes back soon. `gradeSource`
   // says the value is inferred, so a report never presents it as measured.
   const grade =
-    repetitions > 0 && interval > 0 ? GRADE_CORRECT : LEGACY_LAPSE_GRADE;
+    repetitions > 0 && interval > 0
+      ? LEGACY_SURVIVED_GRADE
+      : LEGACY_LAPSE_GRADE;
 
   return {
     questionId:

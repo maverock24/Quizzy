@@ -22,7 +22,7 @@ import path from 'path';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SRS from '../../components/learning/SRSManager';
 import { judgeAnswer } from '../answerMode';
-import { recordQuizAnswer } from '../quizFlowAnswer';
+import { gradeForQuizAnswer, recordQuizAnswer } from '../quizFlowAnswer';
 import { reduce, sessionQuestions } from '../quizSession';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -50,8 +50,8 @@ beforeEach(async () => {
 });
 
 describe('recordQuizAnswer', () => {
-  it('records a correct answer as grade 4', async () => {
-    await recordQuizAnswer(QUIZ, question(), true);
+  it('records a correct answer as grade 5', async () => {
+    await recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD);
 
     const cards = await stored();
     const rows = Object.values(cards);
@@ -59,22 +59,32 @@ describe('recordQuizAnswer', () => {
     expect(rows[0]).toMatchObject({
       quizName: QUIZ,
       v: 2,
-      grade: SRS.GRADE_CORRECT,
+      grade: SRS.GRADE_GOOD,
       repetitions: 1,
       interval: 1,
     });
   });
 
-  it('records a wrong answer as grade 1', async () => {
-    await recordQuizAnswer(QUIZ, question(), false);
+  it('a correct quiz answer is scheduled as Good', async () => {
+    await recordQuizAnswer(QUIZ, question(), gradeForQuizAnswer(true));
+
+    const rows = Object.values(await stored());
+    expect(rows).toHaveLength(1);
+    expect(rows[0].grade).toBe(5);
+    expect(rows[0].easeFactor).toBeCloseTo(2.6);
+  });
+
+  it('a wrong quiz answer is scheduled as Again', async () => {
+    await recordQuizAnswer(QUIZ, question(), gradeForQuizAnswer(false));
 
     const rows = Object.values(await stored());
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      grade: SRS.GRADE_INCORRECT,
+      grade: SRS.GRADE_AGAIN,
       repetitions: 0,
       interval: 0,
     });
+    expect(rows[0].easeFactor).toBeCloseTo(2.18);
     // A lapse comes back in ten minutes rather than tomorrow.
     expect(rows[0].nextReviewDate).toBeLessThanOrEqual(
       Date.now() + 10 * 60 * 1000,
@@ -82,9 +92,9 @@ describe('recordQuizAnswer', () => {
   });
 
   it('a retry round updates the same card', async () => {
-    await recordQuizAnswer(QUIZ, question(), true);
+    await recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD);
 
-    await recordQuizAnswer(`${QUIZ} (Retry)`, question(), true);
+    await recordQuizAnswer(`${QUIZ} (Retry)`, question(), SRS.GRADE_GOOD);
 
     const cards = await stored();
     expect(Object.keys(cards)).toHaveLength(1);
@@ -95,9 +105,13 @@ describe('recordQuizAnswer', () => {
   });
 
   it('a retry of a retry still updates the same card', async () => {
-    await recordQuizAnswer(QUIZ, question(), true);
+    await recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD);
 
-    await recordQuizAnswer(`${QUIZ} (Retry) (Retry)`, question(), false);
+    await recordQuizAnswer(
+      `${QUIZ} (Retry) (Retry)`,
+      question(),
+      SRS.GRADE_AGAIN,
+    );
 
     const cards = await stored();
     expect(Object.keys(cards)).toHaveLength(1);
@@ -105,7 +119,7 @@ describe('recordQuizAnswer', () => {
     // lands on the card the first round created and resets its schedule.
     expect(Object.values(cards)[0]).toMatchObject({
       quizName: QUIZ,
-      grade: SRS.GRADE_INCORRECT,
+      grade: SRS.GRADE_AGAIN,
       repetitions: 0,
     });
   });
@@ -116,9 +130,9 @@ describe('recordQuizAnswer', () => {
       .spyOn(AsyncStorage, 'setItem')
       .mockRejectedValueOnce(new Error('disk full'));
 
-    await expect(recordQuizAnswer(QUIZ, question(), true)).resolves.toBe(
-      undefined,
-    );
+    await expect(
+      recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD),
+    ).resolves.toBe(undefined);
   });
 
   it('a failure raised by the recorder itself does not reject', async () => {
@@ -127,9 +141,9 @@ describe('recordQuizAnswer', () => {
       .spyOn(SRS, 'recordAnswer')
       .mockRejectedValueOnce(new Error('scheduler unavailable'));
 
-    await expect(recordQuizAnswer(QUIZ, question(), true)).resolves.toBe(
-      undefined,
-    );
+    await expect(
+      recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD),
+    ).resolves.toBe(undefined);
     // Proves the spy really was the call the seam made, so this case cannot
     // pass just because the real recorder happens to resolve.
     expect(SRS.recordAnswer).toHaveBeenCalledTimes(1);
@@ -139,12 +153,19 @@ describe('recordQuizAnswer', () => {
     await AsyncStorage.setItem(STORAGE_KEY, 'null');
 
     await expect(
-      recordQuizAnswer(QUIZ, question(), true),
+      recordQuizAnswer(QUIZ, question(), SRS.GRADE_GOOD),
     ).resolves.toBeUndefined();
 
     const cards = await stored();
     expect(Object.keys(cards)).toHaveLength(1);
-    expect(Object.values(cards)[0]).toMatchObject({ grade: SRS.GRADE_CORRECT });
+    expect(Object.values(cards)[0]).toMatchObject({ grade: SRS.GRADE_GOOD });
+  });
+});
+
+describe('gradeForQuizAnswer', () => {
+  it('gradeForQuizAnswer maps a correct answer to 5 and a wrong one to 2', () => {
+    expect(gradeForQuizAnswer(true)).toBe(5);
+    expect(gradeForQuizAnswer(false)).toBe(2);
   });
 });
 
@@ -174,11 +195,15 @@ describe('the quiz screen and the host judge the same way', () => {
 
     expect(effect).toMatchObject({ kind: 'answered', correct: true });
 
-    await recordQuizAnswer(effect.ref.quizName, effect.source, effect.correct);
+    await recordQuizAnswer(
+      effect.ref.quizName,
+      effect.source,
+      gradeForQuizAnswer(effect.correct),
+    );
 
     const rows = Object.values(await stored());
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ quizName: QUIZ, grade: SRS.GRADE_CORRECT });
+    expect(rows[0]).toMatchObject({ quizName: QUIZ, grade: SRS.GRADE_GOOD });
   });
 
   it('the answer card decides with judgeAnswer and holds no comparison of its own', () => {
@@ -199,10 +224,10 @@ describe('the quiz screen and the host judge the same way', () => {
     const isCorrect = judgeAnswer('7', '007');
     expect(isCorrect).toBe(true);
 
-    await recordQuizAnswer(QUIZ, question('7'), isCorrect);
+    await recordQuizAnswer(QUIZ, question('7'), gradeForQuizAnswer(isCorrect));
 
     const rows = Object.values(await stored());
-    expect(rows[0]).toMatchObject({ grade: SRS.GRADE_CORRECT });
+    expect(rows[0]).toMatchObject({ grade: SRS.GRADE_GOOD });
   });
 
   it('the parent is handed the answer the child judged, so the two cannot disagree', () => {
@@ -211,5 +236,40 @@ describe('the quiz screen and the host judge the same way', () => {
     expect(read('components/Question.tsx')).toContain(
       'handleAnswerSelection(isCorrect ? correctAnswer : textInputValue)',
     );
+  });
+});
+
+describe('the grade vocabulary', () => {
+  it('no production source still names the boolean grades', () => {
+    const offenders = [];
+    for (const dir of ['app', 'components', 'services']) {
+      const files = fs.readdirSync(path.join(ROOT, dir), { recursive: true });
+      for (const file of files) {
+        const full = path.join(ROOT, dir, String(file));
+        if (!/\.(ts|tsx|js|jsx)$/.test(full)) continue;
+        if (path.relative(ROOT, full).split(path.sep).includes('__tests__')) {
+          continue;
+        }
+        const source = fs.readFileSync(full, 'utf8');
+        if (
+          source.includes('GRADE_CORRECT') ||
+          source.includes('GRADE_INCORRECT')
+        ) {
+          offenders.push(path.relative(ROOT, full));
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('recordQuizAnswer takes a grade, not a boolean', () => {
+    const seam = fs.readFileSync(
+      path.join(ROOT, 'services', 'quizFlowAnswer.ts'),
+      'utf8',
+    );
+
+    expect(seam).toContain('grade: ReviewGrade');
+    expect(seam).not.toContain('wasCorrect');
   });
 });
