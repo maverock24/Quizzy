@@ -1,6 +1,6 @@
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { decode } from 'html-entities';
 import {
   Animated,
@@ -315,6 +315,28 @@ export const Question: React.FC<QuestionProps> = ({
   // next question.
   const answerDispatchedRef = useRef(false);
 
+  // The answer is handed up from a timeout, and a timeout outlives the card that
+  // scheduled it: a finish unmounts this card (the screen renders the score
+  // instead) and a retry mounts a fresh one, so a timer left running would
+  // answer question 1 of the retry round, which nobody tapped. The session's own
+  // finished guard cannot catch that, because the retry has already put the
+  // session back into `answering`.
+  const pendingDispatchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelPendingDispatch = useCallback(() => {
+    if (pendingDispatchRef.current !== null) {
+      clearTimeout(pendingDispatchRef.current);
+      pendingDispatchRef.current = null;
+    }
+  }, []);
+
+  // Unmount is the round ending as far as this card can see, and it is the only
+  // point the retry window opens from, so it clears here.
+  useEffect(() => {
+    return () => {
+      cancelPendingDispatch();
+    };
+  }, [cancelPendingDispatch]);
+
   // Confetti state for celebration
   const [showConfetti, setShowConfetti] = useState(false);
   const [confettiPosition, setConfettiPosition] = useState({ x: 0, y: 0 });
@@ -334,6 +356,9 @@ export const Question: React.FC<QuestionProps> = ({
 
   // Initialize animation arrays when answers change
   useEffect(() => {
+    // A new question dealt means the pending answer belongs to the one before
+    // it; dispatching it now would score the question nobody answered.
+    cancelPendingDispatch();
     // Create fresh animation values for new question
     setFadeOutAnim(answers.map(() => new Animated.Value(1)));
     setButtonSlideAnims(answers.map(() => new Animated.Value(50)));
@@ -350,7 +375,7 @@ export const Question: React.FC<QuestionProps> = ({
     setTextInputValue('');
     setTextInputSubmitted(false);
     answerDispatchedRef.current = false;
-  }, [answers, currentQuestionIndex]);
+  }, [answers, currentQuestionIndex, cancelPendingDispatch]);
 
   // Question entrance animation - run after animation arrays are created
   useEffect(() => {
@@ -693,7 +718,8 @@ export const Question: React.FC<QuestionProps> = ({
     // Kids mode gets extra time for celebration overload animation
     const switchDelay = kidsMode ? 2800 : 1400;
 
-    setTimeout(() => {
+    pendingDispatchRef.current = setTimeout(() => {
+      pendingDispatchRef.current = null;
       handleAnswerSelection(answer);
       answerDispatchedRef.current = false;
       setAnswerSelected(false); // Reset to false instead of toggling
@@ -750,7 +776,8 @@ export const Question: React.FC<QuestionProps> = ({
       }
     }, 400);
 
-    setTimeout(() => {
+    pendingDispatchRef.current = setTimeout(() => {
+      pendingDispatchRef.current = null;
       handleAnswerSelection(isCorrect ? correctAnswer : textInputValue);
       answerDispatchedRef.current = false;
       setTextInputSubmitted(false);

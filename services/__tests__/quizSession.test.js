@@ -273,6 +273,32 @@ describe('advance', () => {
     });
   });
 
+  it('a count round whose last answer was wrong reports the attempts, the score and a loss', () => {
+    // The win is the score against the dealt length. `attempts` counts the
+    // wrong answer too, so this round has a full house of attempts and still
+    // did not win; a rule that reads the played count instead of the score
+    // reports a win here while a perfect round still passes it.
+    const atLast = {
+      ...startOf().session,
+      index: 2,
+      score: 2,
+      wrong: [
+        missed({ question: 'The capital of Italy is?', correctAnswer: 'Rome' }),
+      ],
+    };
+
+    const finished = reduce(atLast, { type: 'advance', deal });
+
+    expect(finished.effect).toMatchObject({
+      kind: 'finished',
+      reason: 'completed',
+      score: 2,
+      attempts: 3,
+      total: 3,
+      won: false,
+    });
+  });
+
   it('the flashcard carousel finishing shows the score without recording a result', () => {
     // app/(tabs)/index.tsx:608: the carousel only raises the score screen, and
     // the screen records no win, loss or XP for it.
@@ -293,6 +319,26 @@ describe('advance', () => {
     });
     expect(finished.session.phase).toBe('finished');
     expect(finished.session.score).toBe(2);
+  });
+
+  it('a finish after a finish is ignored', () => {
+    // The screen pays the result out per `finished` effect it is handed, so a
+    // carousel that raises its end twice must not record the round twice.
+    const first = reduce(
+      { ...startOf().session, score: 2 },
+      {
+        type: 'finish',
+      },
+    );
+    const again = reduce(first.session, { type: 'finish' });
+
+    expect(first.effect).toMatchObject({
+      kind: 'finished',
+      reason: 'flashcards',
+      score: 2,
+    });
+    expect(again.session).toBe(first.session);
+    expect(again.effect).toEqual({ kind: 'ignored' });
   });
 });
 
@@ -382,6 +428,29 @@ describe('the clock', () => {
     });
     expect(finished.session.timerActive).toBe(false);
     expect(finished.session.phase).toBe('finished');
+  });
+
+  it('two timeUp events record one finish and one set of effects', () => {
+    // Two clock callbacks can reach zero for one round. The screen increments
+    // the played counter and pays the XP for each `finished` effect, so the
+    // second event has to give it nothing to record.
+    const played = {
+      ...startOf({ timerEnabled: true }).session,
+      index: 1,
+      score: 1,
+    };
+    const first = reduce(played, { type: 'timeUp' });
+    const second = reduce(first.session, { type: 'timeUp' });
+
+    expect(first.effect).toMatchObject({
+      kind: 'finished',
+      reason: 'count-timer',
+      score: 1,
+      attempts: 1,
+      won: false,
+    });
+    expect(second.session).toBe(first.session);
+    expect(second.effect).toEqual({ kind: 'ignored' });
   });
 
   it('an answer that arrives after the clock fired gives no score and no review', () => {
@@ -494,13 +563,15 @@ describe('retry', () => {
 
   it('a retry keeps the round length and the clock flag it had', () => {
     // app/(tabs)/index.tsx:440-448 resets neither `roundMinutes` nor
-    // `timerActive`, so a retry after a count round starts with the clock
-    // stopped. That is today's behaviour and it is preserved, not tidied.
+    // `timerActive`, so a retry after a count round with its clock running
+    // starts with the clock still running. That is today's behaviour and it is
+    // preserved, not tidied. The fixture is a count round for that reason: a
+    // timed round in this setting is always `false`, and the carry-over would
+    // be indistinguishable from a reset.
     const played = startOf({
-      roundMode: 'timed',
+      roundMode: 'count',
       roundMinutes: 7,
-      roundDeadline: 9000,
-      timerEnabled: false,
+      timerEnabled: true,
     }).session;
     const retried = reduce(played, {
       type: 'retry',
@@ -509,8 +580,9 @@ describe('retry', () => {
       deal,
     });
 
+    expect(played.timerActive).toBe(true);
     expect(retried.session.roundMinutes).toBe(7);
-    expect(retried.session.timerActive).toBe(played.timerActive);
+    expect(retried.session.timerActive).toBe(true);
   });
 });
 

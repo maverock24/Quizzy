@@ -189,6 +189,22 @@ test.describe('Quiz round trip', () => {
   };
 
   /**
+   * The win and loss counters as the app persists them. On web
+   * `@react-native-async-storage/async-storage` is `window.localStorage` under
+   * the plain key names, and `recordFinished` (`app/(tabs)/index.tsx:141`)
+   * writes one of these two when a round ends. An absent key reads as 0, which
+   * is also what `loadCounters` gives a fresh install.
+   */
+  const readCounters = async (): Promise<{ won: number; lost: number }> => {
+    const stored = await page.evaluate(() => ({
+      won: window.localStorage.getItem('totalWonGames'),
+      lost: window.localStorage.getItem('totalLostGames'),
+    }));
+    const toNumber = (raw: string | null): number => Number(raw ?? 0);
+    return { won: toNumber(stored.won), lost: toNumber(stored.lost) };
+  };
+
+  /**
    * Taps the option whose text is the bank's correct answer. The deal shuffles
    * the options, so the position is read off the screen and never assumed.
    */
@@ -205,8 +221,12 @@ test.describe('Quiz round trip', () => {
     throw new Error(`the correct option is not on screen: ${question.answer}`);
   };
 
-  test('answers every question correctly and reports a win', async () => {
+  test('answers every question correctly and records a win', async () => {
     await page.goto('/');
+
+    // Read before the round starts: the finish path adds to the stored value,
+    // so the pair is the only evidence of which outcome the app recorded.
+    const before = await readCounters();
 
     // The list is a virtualised SectionList, so a category is not in the DOM
     // until the list has scrolled to it. Scroll until the header exists rather
@@ -233,6 +253,22 @@ test.describe('Quiz round trip', () => {
     // The card is gone, so the round ended at the score screen.
     await expect(page.getByTestId('quiz-question')).toHaveCount(0);
 
+    // The recorded outcome. This is the assertion that fails on the old
+    // behaviour, where a perfect run still incremented `totalLostGames`; the
+    // screen looked right either way. Polled because the write goes through
+    // AsyncStorage's promise, which settles after the finish dispatch.
+    await expect
+      .poll(() => readCounters().then((counters) => counters.won), {
+        timeout: 10_000,
+      })
+      .toBe(before.won + 1);
+    expect((await readCounters()).lost).toBe(before.lost);
+
+    // Everything below reads the screen, and the screen cannot see the fix:
+    // `components/Score.tsx:180` derives `isWinner` from the two numbers it is
+    // given, which were always right. These assertions catch a wrong score or
+    // a broken win branch, not a wrong recorded outcome.
+
     // The counter animates up from zero, so this waits for the number to land.
     await expect(page.getByTestId('quiz-score')).toHaveText(
       `${total} / ${total}`,
@@ -243,8 +279,8 @@ test.describe('Quiz round trip', () => {
     await expect(page.getByTestId('quiz-score-heading')).toContainText(
       en.score_well_done,
     );
-    // And the loss wording is nowhere on the screen: a perfect run reported as
-    // a loss is the defect the previous commit fixed.
+    // The loss wording is absent from a screen told the score is perfect, which
+    // is all this line can prove.
     await expect(page.getByText(en.score_try_again)).toHaveCount(0);
 
     // The percent line only renders on the winner branch, so its presence

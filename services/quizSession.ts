@@ -8,11 +8,12 @@
  * pure function of `(session, event)`: `now`, the deal and the append callback
  * are inputs, so a test runs a whole round with no React, no storage, no timers.
  *
- * A finished round is inert: `answer` and `advance` are ignored once `phase` is
- * `finished`. The answer card dispatches from a timeout that was built before the
- * clock fired, and every side effect (score, totals, XP, the SRS review) hangs
- * off the effect those two return, so the guard is what stops a round that has
- * already been recorded from being written to again.
+ * A finished round is inert: `answer`, `advance`, `timeUp` and `finish` all
+ * return `ignored` once `phase` is `finished`. The answer card dispatches from a
+ * timeout that was built before the clock fired, and every side effect (score,
+ * totals, XP, the SRS review) hangs off the effect the transition returns, so
+ * the guard is what stops a round that has already been recorded from being
+ * written to again.
  */
 import type { Answer, Quiz, QuizQuestion } from '../components/types';
 import { judgeAnswer } from './answerMode';
@@ -312,6 +313,11 @@ export function reduce(
     }
 
     case 'timeUp': {
+      // The clock that raises this can go off more than once for one round, and
+      // the screen increments the played counter and pays the XP for every
+      // `finished` effect it is handed, so a second one would be recorded as a
+      // second round.
+      if (session.phase === 'finished') return ignored(session);
       return {
         session: {
           ...session,
@@ -332,6 +338,10 @@ export function reduce(
     }
 
     case 'finish': {
+      // The carousel can raise its end more than once (a second swipe past the
+      // last card, a re-render that replays it), and the same double record
+      // applies as for `timeUp`.
+      if (session.phase === 'finished') return ignored(session);
       return {
         session: { ...session, phase: 'finished' },
         effect: {
