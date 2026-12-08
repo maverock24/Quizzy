@@ -731,6 +731,24 @@ describe('the delayed recall probe', () => {
     expect('firstCorrectAt' in row).toBe(false);
   });
 
+  it('a Hard first answer anchors a probe a week out, like any success', async () => {
+    // 3 is the gate itself (`grade >= 3`), not just a value above it: the cases
+    // around this one use 5 and 2, so only this one sits on the boundary.
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_HARD);
+
+    const [row] = Object.values(await stored());
+
+    expect(typeof row.firstCorrectAt).toBe('number');
+    expect(Math.abs(row.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
+      1000,
+    );
+    expect(row.probeStage).toBe(1);
+    // A 3 is a success to the scheduler too, so a red here means a lapse or a
+    // missing anchor rather than a different grade.
+    expect(row.interval).toBe(1);
+    expect(row.repetitions).toBe(1);
+  });
+
   it('a second review moves the probe a week past that review, not past the anchor', async () => {
     // The anchor is a stored instant so the case cannot pass on two clock reads
     // landing in the same millisecond, which is how the old version of this
@@ -746,6 +764,20 @@ describe('the delayed recall probe', () => {
     );
     expect(after.firstCorrectAt).toBe(PROBE_T);
     expect(after.repetitions).toBe(3);
+  });
+
+  it('a Hard review moves a pending probe a week past that review', async () => {
+    const row = probeRow({ probeDueAt: PROBE_T });
+    await seed({ [row.questionId]: row });
+
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_HARD);
+    const [after] = Object.values(await stored());
+
+    expect(after.probeDueAt).toBeGreaterThan(row.probeDueAt);
+    expect(Math.abs(after.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
+      1000,
+    );
+    expect(after.firstCorrectAt).toBe(PROBE_T);
   });
 
   it('a lapse pushes the probe a week past the lapse too', async () => {
