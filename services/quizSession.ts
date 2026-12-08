@@ -8,12 +8,11 @@
  * pure function of `(session, event)`: `now`, the deal and the append callback
  * are inputs, so a test runs a whole round with no React, no storage, no timers.
  *
- * The `batchedWithAnswer` field on `advance` is a copy of a defect, not a rule.
- * With the explanation panel off, `app/(tabs)/index.tsx` advanced the round in
- * the same handler that recorded the answer, so the finished round reported the
- * score from before that answer; with the panel on, the advance came a render
- * later and the round reported one more than it scored. A pure reducer cannot
- * see a render, so the lag arrives as an input. Slice 2 deletes it.
+ * A finished round is inert: `answer` and `advance` are ignored once `phase` is
+ * `finished`. The answer card dispatches from a timeout that was built before the
+ * clock fired, and every side effect (score, totals, XP, the SRS review) hangs
+ * off the effect those two return, so the guard is what stops a round that has
+ * already been recorded from being written to again.
  */
 import type { Answer, Quiz, QuizQuestion } from '../components/types';
 import { judgeAnswer } from './answerMode';
@@ -106,9 +105,6 @@ export type SessionEvent =
       type: 'advance';
       deal: SessionDeal;
       append?: () => SessionQuestion[];
-      lastAnswerCorrect: boolean;
-      /** Slice 1 only: pins the stale read at `index.tsx:403-415`. Slice 2 deletes it. */
-      batchedWithAnswer: boolean;
     }
   | { type: 'tick'; now: number }
   | { type: 'timeUp' }
@@ -193,6 +189,10 @@ export function reduce(
 
   switch (event.type) {
     case 'answer': {
+      // A late dispatch from the answer card arrives here after the clock has
+      // ended the round; refusing it is what keeps the totals, the XP and the
+      // review from moving on a round that is already recorded.
+      if (session.phase === 'finished') return ignored(session);
       // The answer card already refuses a second tap per question; this is the
       // same rule where the round lives, so a second submission cannot score.
       if (session.phase === 'reviewing') return ignored(session);
@@ -227,6 +227,10 @@ export function reduce(
 
     case 'advance': {
       const { questions, index } = session;
+      // The advance that follows a refused answer would otherwise deal the next
+      // question back into a round that has ended, and it would put the score
+      // screen away. Same guard, same reason as `answer`.
+      if (session.phase === 'finished') return ignored(session);
       if (session.roundMode === 'timed') {
         // A timed round has no end-of-list branch: it deals another batch and
         // moves on, so it ends only when its clock does.
@@ -258,14 +262,12 @@ export function reduce(
           effect: { kind: 'ignored' },
         };
       }
-      // The defect this slice pins: the batched path reports one short of the
-      // score and calls a perfect run a loss; the panel path reports one over.
-      const reported = event.batchedWithAnswer
-        ? session.score - (event.lastAnswerCorrect ? 1 : 0)
-        : session.score + (event.lastAnswerCorrect ? 1 : 0);
-      const won = event.batchedWithAnswer
-        ? reported === questions.length
-        : session.score === questions.length;
+      // The score to report is the one the answer already recorded. With the
+      // explanation panel off the screen dispatches answer and advance in one
+      // handler, so a score read off the last render is one answer behind; the
+      // win is that same number against the dealt length.
+      const reported = session.score;
+      const won = session.score === questions.length;
       return {
         session: { ...session, phase: 'finished', timerActive: false },
         effect: {

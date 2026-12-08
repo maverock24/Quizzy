@@ -6,11 +6,10 @@
  * nothing" is a claim the suite can check rather than a claim about intent.
  * No React, no storage and no timers: `now`, the deal and the append are inputs.
  *
- * Three cases are marked PINS A DEFECT. They assert today's wrong behaviour on
- * purpose, because a neutral extraction has to be provably neutral, including
- * where the behaviour is wrong: if the old expectation did not run red first,
- * slice 2's fix could not be shown to be a fix. Slice 2 flips exactly these
- * three, each with a comment saying the expectation changed and why.
+ * Three cases were marked PINS A DEFECT by slice 1 and flipped by slice 2: 13,
+ * 20 and 21 assert the fixed behaviour, and each says which commit pinned the
+ * old expectation and why it changed. The remaining cases are still the
+ * extraction's claim that the rewire changed nothing.
  */
 import {
   dealAnswers,
@@ -117,8 +116,6 @@ describe('starting a round', () => {
       reduce(null, {
         type: 'advance',
         deal,
-        lastAnswerCorrect: true,
-        batchedWithAnswer: true,
       }).session,
     ).toBeNull();
     expect(reduce(null, { type: 'timeUp' }).session).toBeNull();
@@ -207,8 +204,6 @@ describe('advance', () => {
     const advanced = reduce(answered, {
       type: 'advance',
       deal,
-      lastAnswerCorrect: true,
-      batchedWithAnswer: false,
     });
 
     expect(advanced.session.index).toBe(1);
@@ -226,8 +221,6 @@ describe('advance', () => {
     const advanced = reduce(atLast, {
       type: 'advance',
       deal,
-      lastAnswerCorrect: true,
-      batchedWithAnswer: false,
       append: () =>
         sessionQuestions('Sums', [bank('One?', '1'), bank('Two?', '2')], 3),
     });
@@ -249,8 +242,6 @@ describe('advance', () => {
     const finished = reduce(atLast, {
       type: 'advance',
       deal,
-      lastAnswerCorrect: false,
-      batchedWithAnswer: false,
     });
 
     expect(finished.effect).toMatchObject({
@@ -263,30 +254,23 @@ describe('advance', () => {
     expect(finished.session.timerActive).toBe(false);
   });
 
-  it('a perfect count round is reported as a loss one short of its score', () => {
-    // PINS A DEFECT, flipped by slice 2.
-    // app/(tabs)/index.tsx:403 adds the current answer to `finalScore`, while
-    // :412 compares the `score` from before it, so a perfect run with the
-    // explanation panel off is reported one short and recorded as a loss. With
-    // the panel on the advance lands a render later, `score` is fresh and the
-    // same line counts the last answer twice.
+  it('a perfect count round is reported as a win with its full score', () => {
+    // Behaviour change, slice 2 of phase3-session-value: the old expectation
+    // pinned commit 0ddf7fb, whose reducer copied app/(tabs)/index.tsx:403-415
+    // and so reported the score from before the last answer (a loss, one short)
+    // with the explanation panel off, and counted that answer twice with it on.
+    // The round now reports the score its own answer recorded, so the two
+    // dispatch timings the old case had to tell apart send the same event.
     const perfect = { ...startOf().session, index: 2, score: 3 };
 
-    const batched = reduce(perfect, {
-      type: 'advance',
-      deal,
-      lastAnswerCorrect: true,
-      batchedWithAnswer: true,
-    });
-    expect(batched.effect).toMatchObject({ score: 2, total: 3, won: false });
+    const finished = reduce(perfect, { type: 'advance', deal });
 
-    const panelOpen = reduce(perfect, {
-      type: 'advance',
-      deal,
-      lastAnswerCorrect: true,
-      batchedWithAnswer: false,
+    expect(finished.effect).toMatchObject({
+      score: 3,
+      attempts: 3,
+      total: 3,
+      won: true,
     });
-    expect(panelOpen.effect).toMatchObject({ score: 4, total: 3, won: true });
   });
 
   it('the flashcard carousel finishing shows the score without recording a result', () => {
@@ -400,25 +384,28 @@ describe('the clock', () => {
     expect(finished.session.phase).toBe('finished');
   });
 
-  it('an answer that arrives after the clock fired still scores and still reports a review', () => {
-    // PINS A DEFECT, flipped by slice 2.
-    // app/(tabs)/index.tsx:325-341 ends the session, but the 1400 ms dispatch in
-    // components/Question.tsx:694-714 still arrives through a stale `selectedQuiz`
-    // at :255, so the score, the XP and the review record all move after the
-    // round is over.
+  it('an answer that arrives after the clock fired gives no score and no review', () => {
+    // Behaviour change, slice 2 of phase3-session-value: the old expectation
+    // pinned commit 0ddf7fb, which copied app/(tabs)/index.tsx:325-341 and let
+    // the 1400 ms dispatch in components/Question.tsx:694-714 through: it
+    // arrived after `handleTimeUp` had ended the round and still scored, still
+    // moved the totals and still wrote the SRS review.
     const ended = reduce(startOf({ timerEnabled: true }).session, {
       type: 'timeUp',
     }).session;
     const late = reduce(ended, { type: 'answer', answer: 'Paris' });
 
-    expect(late.session.score).toBe(1);
-    expect(late.session.phase).toBe('reviewing');
-    expect(late.effect).toMatchObject({ kind: 'answered', correct: true });
+    expect(late.session).toBe(ended);
+    expect(late.session.score).toBe(0);
+    expect(late.session.wrong).toEqual([]);
+    expect(late.session.phase).toBe('finished');
+    expect(late.effect).toEqual({ kind: 'ignored' });
   });
 
-  it('the advance that follows that answer still moves the index of the finished round', () => {
-    // PINS A DEFECT, flipped by slice 2: the same stale dispatch then advances,
-    // which is how a finished round starts taking questions again.
+  it('the advance that follows that answer does not move the finished round', () => {
+    // Behaviour change, slice 2 of phase3-session-value: the old expectation
+    // pinned commit 0ddf7fb, where the same stale dispatch advanced a round
+    // that had already finished, which is how it started dealing questions again.
     const ended = reduce(startOf({ timerEnabled: true }).session, {
       type: 'timeUp',
     }).session;
@@ -426,12 +413,12 @@ describe('the clock', () => {
     const advanced = reduce(late, {
       type: 'advance',
       deal,
-      lastAnswerCorrect: true,
-      batchedWithAnswer: true,
     });
 
-    expect(advanced.session.index).toBe(1);
-    expect(advanced.session.phase).toBe('answering');
+    expect(advanced.session).toBe(ended);
+    expect(advanced.session.index).toBe(0);
+    expect(advanced.session.phase).toBe('finished');
+    expect(advanced.effect).toEqual({ kind: 'ignored' });
   });
 });
 

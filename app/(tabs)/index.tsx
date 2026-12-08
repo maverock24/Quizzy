@@ -268,10 +268,9 @@ export default function TabOneScreen() {
     // never rejects, so nothing here waits for the schedule to be written.
     void recordQuizAnswer(ref.quizName, source, correct);
     if (!showExplanation) {
-      // The verdict travels with the call: this advance happens before the
-      // state the answer just set is visible, and the round reports the score
-      // it read at that moment.
-      handleNext(correct);
+      // Dispatched straight after the answer. The session's own dispatch ref is
+      // what lets the advance see the score that answer just recorded.
+      handleNext();
     }
   };
 
@@ -320,7 +319,7 @@ export default function TabOneScreen() {
     return () => clearInterval(interval);
   }, [timedRoundRunning, showReader, handleTimedRoundEnd]);
 
-  const handleNext = (verdict: boolean = lastAnswerCorrect) => {
+  const handleNext = () => {
     setLastAnswerCorrect(false);
     if (session === null) return;
     const transition = dispatch({
@@ -338,10 +337,6 @@ export default function TabOneScreen() {
                 session.questions.length,
               )
           : undefined,
-      lastAnswerCorrect: verdict,
-      // With the panel open the advance arrives from its tap a render later;
-      // with it off this runs inside the answer handler. Slice 2 deletes this.
-      batchedWithAnswer: !showExplanation,
     });
     if (transition.effect.kind === 'finished') {
       recordFinished(
