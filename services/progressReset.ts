@@ -20,6 +20,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { RANDOM_SEED_STORAGE_KEY } from './random';
+
 /**
  * Every key the reset removes. The settings keys are owned by
  * `components/Quizprovider.tsx`, the five `total*` counters likewise.
@@ -34,6 +36,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * `resetGamification` (`components/gamification/GamificationProvider.tsx:582`),
  * which also resets the streak and XP held in memory. The screen calls it
  * alongside this function.
+ *
+ * The random seed is here for the opposite reason: nothing in the app writes
+ * it, a spec or a debugger does, and while it exists every shuffle in the
+ * profile is fixed. Removing it is the only way a seeded profile gets its own
+ * deals back.
  */
 export const PROGRESS_STORAGE_KEYS: readonly string[] = [
   // Settings written by the provider's own setters.
@@ -61,6 +68,10 @@ export const PROGRESS_STORAGE_KEYS: readonly string[] = [
   // Progress owned by other modules, cleared through this list.
   'quizzy_kids_games',
   '@quizzy_srs_data',
+  // A seed pins every shuffle in the profile, so a reset is the one way a user
+  // gets the unpinned app back. Imported rather than copied: the key belongs to
+  // `services/random.ts:12`, which is the module that reads it.
+  RANDOM_SEED_STORAGE_KEY,
 ];
 
 /** The five stat counters, in the order the provider exposes them. */
@@ -86,7 +97,7 @@ export async function clearProgressStorage(): Promise<void> {
     console.error('Failed to clear stored progress in one call', error);
   }
 
-  // One unreadable key must not keep the other 21 in storage, and a multiRemove
+  // One unreadable key must not keep the other 22 in storage, and a multiRemove
   // that fails as a unit removes nothing. Each key gets its own attempt.
   await Promise.all(
     PROGRESS_STORAGE_KEYS.map(async (key) => {

@@ -11,6 +11,7 @@
 import {
   PROBE_MONTH_MS,
   PROBE_WEEK_MS,
+  anchorProbeToLastReview,
   answerProbe,
   isProbeDue,
   probeFields,
@@ -54,6 +55,111 @@ describe('scheduling the first probe', () => {
     expect(twice.firstCorrectAt).toBe(T);
     expect(twice.probeDueAt).toBe(T + 7 * DAY);
     expect(twice.probeStage).toBe(1);
+  });
+});
+
+describe('anchoring a pending probe to the last exposure', () => {
+  // The finding the first version shipped with: reviewing a card re-exposes
+  // the answer, so a probe due from the first correct answer could be answered
+  // seconds after the user read that answer.
+  it('a review on day 6 pushes the probe to day 13', () => {
+    const reviewed = anchorProbeToLastReview(anchored(), T + 6 * DAY);
+
+    expect(reviewed.probeDueAt).toBe(T + 13 * DAY);
+    expect(reviewed.firstCorrectAt).toBe(T);
+    expect(reviewed.probeStage).toBe(1);
+  });
+
+  it('a review a minute after the anchor moves the date a week past that review', () => {
+    const reviewAt = T + 60_000;
+    const reviewed = anchorProbeToLastReview(anchored(), reviewAt);
+
+    expect(reviewed.probeDueAt).toBe(reviewAt + 7 * DAY);
+  });
+
+  it('is never due an hour after the review that re-exposed it', () => {
+    const reviewAt = T + 6 * DAY;
+    const reviewed = anchorProbeToLastReview(anchored(), reviewAt);
+
+    expect(isProbeDue(reviewed, reviewAt + 60 * 60 * 1000)).toBe(false);
+    expect(isProbeDue(reviewed, reviewAt + 7 * DAY - 1)).toBe(false);
+    expect(isProbeDue(reviewed, reviewAt + 7 * DAY)).toBe(true);
+  });
+
+  it('does not pull the 30-day probe nearer than the probe result set it', () => {
+    const second = answerProbe(anchored(), true, T + 7 * DAY);
+    const reviewed = anchorProbeToLastReview(second, T + 8 * DAY);
+
+    expect(reviewed.probeDueAt).toBe(T + 7 * DAY + PROBE_MONTH_MS);
+    expect(reviewed.probeStage).toBe(2);
+  });
+
+  it('leaves a finished check and an unanchored card alone', () => {
+    const second = answerProbe(anchored(), true, T + 7 * DAY);
+    const done = answerProbe(second, true, second.probeDueAt);
+
+    expect(anchorProbeToLastReview(done, T + 90 * DAY)).toBe(done);
+    expect(anchorProbeToLastReview(card(), T)).toEqual(card());
+  });
+
+  it('moves an overdue probe a week past the review', () => {
+    const overdue = anchored();
+    const reviewed = anchorProbeToLastReview(overdue, T + 30 * DAY);
+
+    expect(reviewed.probeDueAt).toBe(T + 37 * DAY);
+  });
+
+  it('never touches the review schedule', () => {
+    const before = anchored();
+    const reviewed = anchorProbeToLastReview(before, T + 6 * DAY);
+
+    for (const key of [
+      'nextReviewDate',
+      'interval',
+      'easeFactor',
+      'repetitions',
+      'grade',
+    ]) {
+      expect(reviewed[key]).toBe(before[key]);
+    }
+  });
+});
+
+describe('a hand-edited result list', () => {
+  // A synced or hand-edited blob can carry anything under the key. Spreading a
+  // non-iterable throws, and the queued write rejects with the answer lost; a
+  // string is spread into single characters, which looks like a history.
+  it('treats a non-iterable object as empty instead of throwing', () => {
+    const handEdited = { ...anchored(), probeResults: { 0: 'nope' } };
+
+    expect(() => answerProbe(handEdited, false, T + 7 * DAY)).not.toThrow();
+
+    const answered = answerProbe(handEdited, false, T + 7 * DAY);
+
+    expect(answered.probeResults).toEqual([
+      { stage: 1, correct: false, answeredAt: T + 7 * DAY },
+    ]);
+  });
+
+  it('treats a string as empty rather than as a list of characters', () => {
+    const handEdited = { ...anchored(), probeResults: 'abc' };
+    const answered = answerProbe(handEdited, true, T + 7 * DAY);
+
+    expect(answered.probeResults).toEqual([
+      { stage: 1, correct: true, answeredAt: T + 7 * DAY },
+    ]);
+  });
+
+  it('keeps a real list and appends to it', () => {
+    const answeredOnce = answerProbe(anchored(), true, T + 7 * DAY);
+    const answeredTwice = answerProbe(
+      answeredOnce,
+      false,
+      answeredOnce.probeDueAt,
+    );
+
+    expect(answeredTwice.probeResults).toHaveLength(2);
+    expect(answeredTwice.probeResults[0].correct).toBe(true);
   });
 });
 

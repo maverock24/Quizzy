@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SRSQuestionData, QuizQuestion } from '../types';
 import {
+  anchorProbeToLastReview,
   answerProbe,
   isProbeDue,
   probeFields,
@@ -497,6 +498,10 @@ export const getDueProbes = async (
 ): Promise<RecallProbeQuestion[]> => {
   const allSRSData = await loadSRSData();
   const dueProbes: RecallProbeQuestion[] = [];
+  // Two identical questions in one quiz resolve to one card, and asking both
+  // would spend both probe stages on a single question. First occurrence wins,
+  // which is also the order the quiz itself presents.
+  const seen = new Set<string>();
 
   for (const quiz of quizzes) {
     for (const question of quiz.questions) {
@@ -507,6 +512,8 @@ export const getDueProbes = async (
         question.answer,
       );
       if (!found || !isProbeDue(found.record, now)) continue;
+      if (seen.has(found.record.questionId)) continue;
+      seen.add(found.record.questionId);
 
       dueProbes.push({
         questionId: found.record.questionId,
@@ -551,9 +558,12 @@ const doRecordAnswer = async (
   const now = Date.now();
   const reviewed = calculateNextReview(srsData, grade, now);
   // A probe is anchored by the first correct answer, so a card a user has just
-  // failed is not probed: there is nothing retained to check yet.
-  const updatedSRSData =
-    grade >= 3 ? scheduleFirstProbe(reviewed, now) : reviewed;
+  // failed is not newly probed: there is nothing retained to check yet.
+  const anchored = grade >= 3 ? scheduleFirstProbe(reviewed, now) : reviewed;
+  // Every review, lapse included, shows the answer, so a pending probe moves a
+  // week past it. Without this the day-7 warmup and the day-7 probe landed on
+  // the same instant and the check measured seconds rather than a week.
+  const updatedSRSData = anchorProbeToLastReview(anchored, now);
   allSRSData[updatedSRSData.questionId] = updatedSRSData;
 
   // The new id carries the schedule now, so the old key has to go or the same

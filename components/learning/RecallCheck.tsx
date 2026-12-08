@@ -33,10 +33,14 @@ import { judgeAnswer } from '@/services/answerMode';
 export const PROBES_PER_RUN = 10;
 
 /**
- * The hub card counts the whole backlog, so it takes no cap. `Infinity` is what
- * `slice` reads as "to the end", which is the only thing `max` is used for.
+ * What the hub card counts with. The card used to count the whole backlog and
+ * promise 23 while the run asked 10, so it now counts with the run's own cap:
+ * a number the run cannot honour is a number the user will notice.
+ *
+ * The name is the one the hub imports (`app/(tabs)/learn.tsx:22`); the value is
+ * the cap, not infinity.
  */
-export const ALL_PROBES = Number.POSITIVE_INFINITY;
+export const ALL_PROBES = PROBES_PER_RUN;
 
 /**
  * What the hub card has to say: nothing until the store has answered, then
@@ -68,6 +72,69 @@ export function summariseRecallRun(answers: boolean[]): RecallRunSummary {
     stuck: answers.filter((answer) => answer).length,
     total: answers.length,
   };
+}
+
+/**
+ * Which of the four screens is showing, in the order the render asks: a load
+ * that has not answered outranks an empty backlog, and an empty backlog
+ * outranks a finished run.
+ */
+export type RecallPhase = 'loading' | 'empty' | 'summary' | 'asking';
+
+export function recallPhase(
+  loading: boolean,
+  probeCount: number,
+  completed: boolean,
+): RecallPhase {
+  if (loading) return 'loading';
+  if (probeCount === 0) return 'empty';
+  return completed ? 'summary' : 'asking';
+}
+
+/**
+ * Whether a tap may record an answer. A run is one measurement per probe, so a
+ * second tap after the verdict is showing is a mis-tap and must not write a
+ * second probe result; so must a tap with no probe loaded.
+ *
+ * A type predicate so the caller's guard also narrows the probe away from
+ * `undefined`.
+ */
+export function canAcceptAnswer<T>(
+  showResult: boolean,
+  probe: T | null | undefined,
+): probe is T {
+  return !showResult && probe !== null && probe !== undefined;
+}
+
+/** One line of the end screen's schedule card. */
+export type RecallScheduleRow = {
+  verdictKey: 'warmup_wrong' | 'warmup_correct';
+  horizonKey: string;
+  count: number;
+};
+
+/**
+ * The end screen's two rows, in the order they are shown.
+ *
+ * Two rows, because the schedule is the point: a miss comes back for the weekly
+ * check, a recall for the monthly one. A zero is printed rather than hidden so
+ * the pair reads as a schedule and not as a result of one row. The misses are
+ * derived from the summary, so a row cannot disagree with the headline count.
+ */
+export function recallScheduleRows(answers: boolean[]): RecallScheduleRow[] {
+  const summary = summariseRecallRun(answers);
+  return [
+    {
+      verdictKey: 'warmup_wrong',
+      horizonKey: recallHorizonKey(1),
+      count: summary.total - summary.stuck,
+    },
+    {
+      verdictKey: 'warmup_correct',
+      horizonKey: recallHorizonKey(2),
+      count: summary.stuck,
+    },
+  ];
 }
 
 interface RecallCheckProps {
@@ -110,7 +177,7 @@ export const RecallCheck: React.FC<RecallCheckProps> = ({ onBack }) => {
   const currentProbe = probes[currentIndex];
 
   const handleAnswerSelect = async (answer: string) => {
-    if (showResult || !currentProbe) return;
+    if (!canAcceptAnswer(showResult, currentProbe)) return;
 
     const correct = judgeAnswer(currentProbe.correctAnswer, answer);
     setSelectedAnswer(answer);
@@ -136,7 +203,11 @@ export const RecallCheck: React.FC<RecallCheckProps> = ({ onBack }) => {
     }
   };
 
-  if (loading) {
+  // Every screen the component can show, decided by a function the tests can
+  // call without a render tree (see `recallPhase`).
+  const phase = recallPhase(loading, probes.length, completed);
+
+  if (phase === 'loading') {
     return (
       <View style={styles.container}>
         <ActivityIndicator size="large" color="#4FC3F7" />
@@ -145,7 +216,7 @@ export const RecallCheck: React.FC<RecallCheckProps> = ({ onBack }) => {
     );
   }
 
-  if (probes.length === 0) {
+  if (phase === 'empty') {
     return (
       <View style={styles.container}>
         <View style={styles.emptyState}>
@@ -161,12 +232,9 @@ export const RecallCheck: React.FC<RecallCheckProps> = ({ onBack }) => {
     );
   }
 
-  if (completed) {
+  if (phase === 'summary') {
     const summary = summariseRecallRun(answers);
-    const missed = summary.total - summary.stuck;
-    // Two rows, because the schedule is the point: a miss comes back for a
-    // weekly check, a recall for the monthly one. A zero is printed rather than
-    // hidden so the pair reads as a schedule and not as a result of one row.
+    const rows = recallScheduleRows(answers);
     return (
       <View style={styles.container}>
         <View style={styles.completedState}>
@@ -181,32 +249,29 @@ export const RecallCheck: React.FC<RecallCheckProps> = ({ onBack }) => {
             })}
           </Text>
           <View style={styles.scheduleCard}>
-            <View style={styles.scheduleRow}>
-              <Ionicons name="close-circle" size={20} color="#f44336" />
-              <Text style={styles.scheduleVerdict}>{t('warmup_wrong')}</Text>
-              <Ionicons
-                name="arrow-forward"
-                size={16}
-                color="rgba(255,255,255,0.5)"
-              />
-              <Text style={styles.scheduleHorizon}>
-                {t(recallHorizonKey(1))}
-              </Text>
-              <Text style={styles.scheduleCount}>{missed}</Text>
-            </View>
-            <View style={styles.scheduleRow}>
-              <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
-              <Text style={styles.scheduleVerdict}>{t('warmup_correct')}</Text>
-              <Ionicons
-                name="arrow-forward"
-                size={16}
-                color="rgba(255,255,255,0.5)"
-              />
-              <Text style={styles.scheduleHorizon}>
-                {t(recallHorizonKey(2))}
-              </Text>
-              <Text style={styles.scheduleCount}>{summary.stuck}</Text>
-            </View>
+            {rows.map((row) => (
+              <View style={styles.scheduleRow} key={row.horizonKey}>
+                <Ionicons
+                  name={
+                    row.verdictKey === 'warmup_wrong'
+                      ? 'close-circle'
+                      : 'checkmark-circle'
+                  }
+                  size={20}
+                  color={
+                    row.verdictKey === 'warmup_wrong' ? '#f44336' : '#4CAF50'
+                  }
+                />
+                <Text style={styles.scheduleVerdict}>{t(row.verdictKey)}</Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={16}
+                  color="rgba(255,255,255,0.5)"
+                />
+                <Text style={styles.scheduleHorizon}>{t(row.horizonKey)}</Text>
+                <Text style={styles.scheduleCount}>{row.count}</Text>
+              </View>
+            ))}
           </View>
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
             <Ionicons name="arrow-back" size={20} color="white" />

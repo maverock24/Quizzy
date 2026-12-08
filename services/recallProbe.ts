@@ -10,6 +10,12 @@
  * leaves a card overdue; that is a lapse of attention, not evidence about
  * memory, so there is no expiry and no penalty.
  *
+ * A probe is a gap since the last time the user saw the answer, not since the
+ * card was first learned. Reviewing a card re-exposes it, so an answer given
+ * minutes after a review measures the review rather than the memory; the delay
+ * is therefore counted from whichever came last, the exposure or the probe
+ * result.
+ *
  * A card written before this feature carries no probe fields at all. It is not
  * stale, it is a card whose first correct answer predates the probe; it becomes
  * probe-eligible on its next correct review answer. Back-filling from
@@ -49,9 +55,9 @@ export function isProbeDue(record: SRSQuestionData, now: number): boolean {
 /**
  * Anchor the first probe a week out.
  *
- * Idempotent on `firstCorrectAt`, so a card reviewed correctly a hundred times
- * keeps the one anchor: the probe measures recall a week after the card was
- * first learned, not a week after it was last seen.
+ * Idempotent on `firstCorrectAt`, so the anchor is the first correct answer and
+ * never moves again; how far the pending probe then sits is decided by
+ * `anchorProbeToLastReview`, not by this function.
  */
 export function scheduleFirstProbe(
   record: SRSQuestionData,
@@ -66,6 +72,29 @@ export function scheduleFirstProbe(
     probeDueAt: now + PROBE_WEEK_MS,
     probeStage: 1,
   };
+}
+
+/**
+ * Push a pending probe so it is never closer than a week to the last exposure.
+ *
+ * Called after every review, because answering a review shows the user the
+ * answer: a probe due in the same session would be answered from what is still
+ * on screen. The date only ever moves later, so the 30-day wait set by a
+ * recalled probe stays 30 days and a review cannot shorten it; a finished check
+ * (`probeDueAt: null`) and a card with no probe are returned untouched.
+ */
+export function anchorProbeToLastReview(
+  record: SRSQuestionData,
+  now: number,
+): SRSQuestionData {
+  if (typeof record.probeDueAt !== 'number') {
+    return record;
+  }
+  const earliestAfterReview = now + PROBE_WEEK_MS;
+  if (record.probeDueAt >= earliestAfterReview) {
+    return record;
+  }
+  return { ...record, probeDueAt: earliestAfterReview };
 }
 
 /**
@@ -100,9 +129,13 @@ export function answerProbe(
 ): SRSQuestionData {
   const stage: 1 | 2 = record.probeStage === 2 ? 2 : 1;
   const answered: SRSProbeResult = { stage, correct, answeredAt: now };
-  const probeResults = [...(record.probeResults ?? []), answered].slice(
-    -MAX_PROBE_RESULTS,
-  );
+  // A stored blob can be hand-edited or synced from an older build, so the key
+  // is not trusted to hold a list: a spread of anything else either throws and
+  // loses the answer or shreds a string into fake results.
+  const previous = Array.isArray(record.probeResults)
+    ? record.probeResults
+    : [];
+  const probeResults = [...previous, answered].slice(-MAX_PROBE_RESULTS);
 
   if (!correct) {
     return { ...record, probeDueAt: now + PROBE_WEEK_MS, probeResults };

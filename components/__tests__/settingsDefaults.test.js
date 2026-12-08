@@ -26,6 +26,7 @@ import {
   COUNTER_KEYS,
   PROGRESS_STORAGE_KEYS,
 } from '../../services/progressReset';
+import { RANDOM_SEED_STORAGE_KEY } from '../../services/random';
 import { readFreshSettings, readSettings } from '../Quizprovider';
 
 const readFromStorage = () => readSettings((key) => AsyncStorage.getItem(key));
@@ -112,13 +113,17 @@ describe('stored settings', () => {
 describe('coverage of the reset key list', () => {
   // Keys the reset removes but the settings snapshot deliberately leaves out:
   // the voice is restored from storage by its own effect, the counters have
-  // their own loader, and two keys belong to other modules.
+  // their own loader, and three keys belong to other modules.
   const NOT_A_SETTING = [
     ...COUNTER_KEYS,
     'selectedVoiceName',
     'selectedVoiceLang',
     'quizzy_kids_games',
     '@quizzy_srs_data',
+    // A seed pin has no fresh-install value: the fresh install is the absence
+    // of the key, which is what the reset restores and what `random.ts` draws
+    // from when it finds nothing.
+    RANDOM_SEED_STORAGE_KEY,
   ];
 
   it('has a fresh-install value for every setting the reset removes', async () => {

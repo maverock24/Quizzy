@@ -4,7 +4,9 @@
  * The point of the module is negative: with no seed the app must draw exactly
  * as it did before, which is why the unpinned cases stub `Math.random` instead
  * of asserting that two draws differ. The point of the seeded cases is that one
- * seed fixes a real deal in `services/quizSession.ts`, not just a helper.
+ * seed fixes a real deal in `services/quizSession.ts`, not just a helper. The
+ * seeded cases also pin the two ways a seed must stop applying: a shipped build
+ * ignores the stored key, and clearing the seed removes it.
  */
 import {
   RANDOM_SEED_STORAGE_KEY,
@@ -37,6 +39,29 @@ const QUIZ = {
 };
 
 const texts = (deal) => deal.map((dealt) => dealt.ref.text);
+
+const expectedOrder = (seed) =>
+  shuffleArray(
+    QUIZ.questions.map((question) => question.question),
+    randomFromSeed(seed),
+  );
+
+/**
+ * A stand-in for `window.localStorage` that answers like the real one. A fresh
+ * map per call, so one case's key cannot leak into the next, and `written` is
+ * how a case checks what the module removed rather than what it read.
+ */
+const fakeStorage = (entries = []) => {
+  const written = new Map(entries);
+  return {
+    written,
+    localStorage: {
+      getItem: (key) => (written.has(key) ? written.get(key) : null),
+      setItem: (key, value) => written.set(key, String(value)),
+      removeItem: (key) => written.delete(key),
+    },
+  };
+};
 
 const originalWindow = global.window;
 
@@ -121,52 +146,63 @@ describe('the seed reaches the deal', () => {
   });
 
   it('reads a seed the page wrote before the first draw', () => {
-    const written = new Map([[RANDOM_SEED_STORAGE_KEY, '42']]);
-    global.window = {
-      localStorage: {
-        getItem: (key) => (written.has(key) ? written.get(key) : null),
-        setItem: (key, value) => written.set(key, String(value)),
-      },
-    };
-
-    // Nothing pinned the module, so this draw resolves from the store alone.
+    // Unpin first: the store the module will read is the one installed after
+    // this call, which is the state of a page that wrote the key before the
+    // bundle ran.
     setRandomSeed(null);
-    const fromStore = texts(dealQuestions(QUIZ));
+    global.window = fakeStorage([[RANDOM_SEED_STORAGE_KEY, '42']]);
 
-    expect(fromStore).toEqual(
-      shuffleArray(
-        QUIZ.questions.map((question) => question.question),
-        randomFromSeed(42),
-      ),
-    );
+    expect(texts(dealQuestions(QUIZ))).toEqual(expectedOrder(42));
+  });
+
+  it('ignores a stored seed in a production build', () => {
+    // A key in a shipped profile pins every shuffle forever and the user has no
+    // way to see it, so the store is read in development only. Dev runs against
+    // this file with `__DEV__` true, which is why the case has to unset it.
+    const originalDev = global.__DEV__;
+    global.__DEV__ = false;
+    try {
+      setRandomSeed(null);
+      global.window = fakeStorage([[RANDOM_SEED_STORAGE_KEY, '42']]);
+      jest.spyOn(Math, 'random').mockReturnValue(0.75);
+
+      expect(random()).toBe(0.75);
+    } finally {
+      global.__DEV__ = originalDev;
+    }
   });
 
   it('prefers a set seed over the stored one', () => {
-    const written = new Map([[RANDOM_SEED_STORAGE_KEY, '42']]);
-    global.window = {
-      localStorage: {
-        getItem: (key) => (written.has(key) ? written.get(key) : null),
-      },
-    };
-
     setRandomSeed(43);
+    global.window = fakeStorage([[RANDOM_SEED_STORAGE_KEY, '42']]);
 
-    expect(texts(dealQuestions(QUIZ))).toEqual(
-      shuffleArray(
-        QUIZ.questions.map((question) => question.question),
-        randomFromSeed(43),
-      ),
-    );
+    expect(texts(dealQuestions(QUIZ))).toEqual(expectedOrder(43));
   });
 
   it('treats a stored value that is not a number as no seed', () => {
-    const written = new Map([[RANDOM_SEED_STORAGE_KEY, 'not a number']]);
-    global.window = {
-      localStorage: {
-        getItem: (key) => (written.has(key) ? written.get(key) : null),
-      },
-    };
+    setRandomSeed(null);
+    global.window = fakeStorage([[RANDOM_SEED_STORAGE_KEY, 'not a number']]);
     jest.spyOn(Math, 'random').mockReturnValue(0.75);
+
+    expect(random()).toBe(0.75);
+  });
+
+  it('drops the stored key when the seed is cleared', () => {
+    const store = fakeStorage([[RANDOM_SEED_STORAGE_KEY, '42']]);
+    global.window = store;
+
+    setRandomSeed(null);
+
+    expect(store.written.has(RANDOM_SEED_STORAGE_KEY)).toBe(false);
+  });
+
+  it('draws from Math.random after the seed is cleared, not from the key it dropped', () => {
+    // The old clear forgot the resolved source but re-read the key, so the app
+    // stayed pinned through the one call that was meant to free it.
+    setRandomSeed(42);
+    global.window = fakeStorage([[RANDOM_SEED_STORAGE_KEY, '42']]);
+    jest.spyOn(Math, 'random').mockReturnValue(0.75);
+
     setRandomSeed(null);
 
     expect(random()).toBe(0.75);

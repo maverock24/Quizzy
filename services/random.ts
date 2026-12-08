@@ -5,7 +5,9 @@
  * without a call site changing, and with no seed every draw is `Math.random`.
  *
  * No imports, no React, no storage library: a spec seeds it by writing a key
- * before the page loads, and the module reads that key on its first draw.
+ * before the page loads, and a dev build reads that key on its first draw. A
+ * shipped build ignores the key, because a stored seed pins every shuffle in
+ * the profile and a user has no way to notice or undo it.
  */
 
 /** The key a spec writes before the page loads. Not read by any app screen. */
@@ -34,10 +36,17 @@ function toSeed(seed: string | number | null | undefined): number | null {
 }
 
 /**
- * `null` on native, where there is no window, and on blocked or private-mode
- * storage, which can throw on access. Both mean no seed rather than an error.
+ * The seed a page wrote before this load, and only in a dev build.
+ *
+ * `null` on native, where there is no window, on blocked or private-mode
+ * storage, which can throw on access, and in a shipped build, where a key left
+ * behind would pin every deal for the life of the profile with no way out.
+ * Both mean no seed rather than an error.
  */
 function storedSeed(): number | null {
+  if (!__DEV__) {
+    return null;
+  }
   try {
     if (typeof window === 'undefined' || !window.localStorage) {
       return null;
@@ -45,6 +54,22 @@ function storedSeed(): number | null {
     return toSeed(window.localStorage.getItem(RANDOM_SEED_STORAGE_KEY));
   } catch (e) {
     return null;
+  }
+}
+
+/**
+ * Drop the stored key. A store that refuses the removal still leaves this load
+ * unpinned, and the next load is the one the reset button clears.
+ */
+function clearStoredSeed(): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    window.localStorage.removeItem(RANDOM_SEED_STORAGE_KEY);
+  } catch (e) {
+    // Nothing to do: the memory pin is already gone, which is the part the app
+    // can still honour.
   }
 }
 
@@ -63,13 +88,19 @@ export function random(): number {
 }
 
 /**
- * Pin the source to `seed`, or clear it with `null`. Clearing also forgets the
- * resolved source, so the next draw re-reads storage: that is what a test's
- * `afterEach` needs to get the unpinned app back.
+ * Pin the source to `seed`, or unpin it with `null`.
+ *
+ * Clearing forgets the resolved source *and* removes the stored key, so the
+ * next draw falls back to `Math.random` instead of resolving the seed it just
+ * dropped. Re-reading storage here is what made a stray key permanent: no call
+ * could free the app while the key existed.
  */
 export function setRandomSeed(seed: string | number | null): void {
   pendingSeed = toSeed(seed);
   resolvedSource = null;
+  if (pendingSeed === null) {
+    clearStoredSeed();
+  }
 }
 
 /**

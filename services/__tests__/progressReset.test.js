@@ -24,6 +24,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { KIDS_GAMES_STORAGE_KEY } from '../../hooks/useGameProgress';
+import { RANDOM_SEED_STORAGE_KEY } from '../random';
 import {
   COUNTER_KEYS,
   PROGRESS_STORAGE_KEYS,
@@ -111,6 +112,19 @@ describe('clearProgressStorage', () => {
       if (fields.length > 0) carriers.push({ key, fields });
     }
     expect(carriers).toEqual([]);
+  });
+
+  it('removes the random seed, so a reset unpins the deal', async () => {
+    // Nothing in the app writes this key; a spec or a debugger does. While it
+    // exists every shuffle in the profile is fixed, so the reset is the one way
+    // out. A dev build reads the key on its first draw, which is why removing it
+    // is enough to make the next load draw from Math.random again.
+    await AsyncStorage.setItem(RANDOM_SEED_STORAGE_KEY, '42');
+    expect(await AsyncStorage.getItem(RANDOM_SEED_STORAGE_KEY)).toBe('42');
+
+    await clearProgressStorage();
+
+    expect(await AsyncStorage.getItem(RANDOM_SEED_STORAGE_KEY)).toBeNull();
   });
 
   it('resolves on an empty store', async () => {
@@ -222,6 +236,10 @@ describe('the key list', () => {
 
     expect(declaration).not.toBeNull();
     expect(PROGRESS_STORAGE_KEYS).toContain(declaration[1]);
+  });
+
+  it('names the random seed key the random module exports', () => {
+    expect(PROGRESS_STORAGE_KEYS).toContain(RANDOM_SEED_STORAGE_KEY);
   });
 
   it('removes every counter it reads back', () => {

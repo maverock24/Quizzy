@@ -663,16 +663,53 @@ describe('the delayed recall probe', () => {
     expect('firstCorrectAt' in row).toBe(false);
   });
 
-  it('two correct reviews do not move the probe date', async () => {
-    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
-    const [first] = Object.values(await stored());
+  it('a second review moves the probe a week past that review, not past the anchor', async () => {
+    // The anchor is a stored instant so the case cannot pass on two clock reads
+    // landing in the same millisecond, which is how the old version of this
+    // case survived the bug it was meant to catch.
+    const row = probeRow({ probeDueAt: PROBE_T });
+    await seed({ [row.questionId]: row });
 
     await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
-    const [second] = Object.values(await stored());
+    const [after] = Object.values(await stored());
 
-    expect(second.probeDueAt).toBe(first.probeDueAt);
-    expect(second.firstCorrectAt).toBe(first.firstCorrectAt);
-    expect(second.repetitions).toBe(2);
+    expect(Math.abs(after.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
+      1000,
+    );
+    expect(after.firstCorrectAt).toBe(PROBE_T);
+    expect(after.repetitions).toBe(3);
+  });
+
+  it('a lapse pushes the probe a week past the lapse too', async () => {
+    const row = probeRow({ probeDueAt: PROBE_T, nextReviewDate: PROBE_T });
+    await seed({ [row.questionId]: row });
+
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_INCORRECT);
+    const [after] = Object.values(await stored());
+
+    // The scheduler re-asks in ten minutes; the probe, which measures what is
+    // left a week later, starts again from that re-exposure.
+    expect(
+      Math.abs(after.nextReviewDate - (Date.now() + 10 * 60 * 1000)),
+    ).toBeLessThan(1000);
+    expect(Math.abs(after.probeDueAt - (Date.now() + 7 * DAY))).toBeLessThan(
+      1000,
+    );
+    expect(after.firstCorrectAt).toBe(PROBE_T);
+  });
+
+  it('is not due an hour after the review that re-exposed it', async () => {
+    await recordAnswer(QUIZ, QUESTION, ANSWER, GRADE_CORRECT);
+    const now = Date.now();
+
+    const [row] = Object.values(await stored());
+    const probes = await getDueProbes(
+      liveQuiz([liveQuestion(QUESTION, ANSWER)]),
+      now + 60 * 60 * 1000,
+    );
+
+    expect(row.probeDueAt).toBeGreaterThan(now + 60 * 60 * 1000);
+    expect(probes).toHaveLength(0);
   });
 
   it('a probe answer never touches the review schedule', async () => {
@@ -759,6 +796,48 @@ describe('the delayed recall probe', () => {
     expect(
       (await getDueProbes(liveQuiz([due, future]), PROBE_T, 10)).length,
     ).toBe(1);
+  });
+
+  it('getDueProbes asks a duplicated live question once', async () => {
+    const duplicate = liveQuestion('The capital of France is?', 'Paris');
+    await seed({
+      [generateQuestionId(QUIZ, duplicate.question, duplicate.answer)]:
+        probeRow({
+          questionId: generateQuestionId(
+            QUIZ,
+            duplicate.question,
+            duplicate.answer,
+          ),
+          probeDueAt: PROBE_T,
+        }),
+    });
+
+    const probes = await getDueProbes(
+      liveQuiz([duplicate, duplicate]),
+      PROBE_T,
+    );
+
+    // Both entries resolve to one card, so asking twice would spend stage 1 and
+    // stage 2 on a single question.
+    expect(probes).toHaveLength(1);
+    expect(probes[0].questionId).toBe(
+      generateQuestionId(QUIZ, duplicate.question, duplicate.answer),
+    );
+  });
+
+  it('a hand-edited probeResults cannot swallow the answer', async () => {
+    for (const bad of [{ 0: 'nope' }, 'abc']) {
+      const row = probeRow({ probeResults: bad });
+      await seed({ [row.questionId]: row });
+
+      await recordProbeAnswer(QUIZ, QUESTION, ANSWER, false);
+      const [after] = Object.values(await stored());
+
+      expect(after.probeResults).toEqual([
+        { stage: 1, correct: false, answeredAt: expect.any(Number) },
+      ]);
+      expect(after.probeStage).toBe(1);
+    }
   });
 
   it('a probe record survives a save and load round trip', async () => {
