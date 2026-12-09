@@ -104,6 +104,7 @@ export const Explanation: React.FC<ExplanationProps> = ({
       </ScrollView>
       <TouchableOpacity
         onPress={handlerNextQuestion}
+        testID="explanation-next"
         style={{ marginBottom: 20, paddingBottom: 10 }}
       >
         <View

@@ -296,7 +296,7 @@ test.describe('Confidence row on a miss', () => {
   });
 
   test('a sure miss opens the explanation instead of advancing', async () => {
-    await miss();
+    const shown = await miss();
 
     await page.getByTestId('confidence-3').click();
 
@@ -317,11 +317,11 @@ test.describe('Confidence row on a miss', () => {
     await expect(page.getByTestId('quiz-question')).toHaveCount(0);
     await expect(page.getByTestId('quiz-score')).toHaveCount(0);
 
-    // The panel's own Next is NOT asserted here. It is a `TouchableOpacity`
-    // with no `testID`, no `accessibilityLabel`, and its text label commented
-    // out (`components/Explanation.tsx:105-124`), so the only handles on it are
-    // its position in the panel and an icon glyph. Nothing in app code was
-    // changed to give it one.
+    // The panel's own Next is the only way forward here, so it is the advance
+    // that has to work.
+    await page.getByTestId('explanation-next').click();
+    await waitForCardToChange(page, shown);
+    await expect(page.getByTestId('quiz-question')).toHaveCount(1);
   });
 
   test('a correct answer advances with no confidence prompt at all', async () => {
