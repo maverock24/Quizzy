@@ -87,7 +87,8 @@ type ScreenName =
   | 'grammar'
   | 'dame'
   | 'dame-capture'
-  | 'skat';
+  | 'skat'
+  | 'romme';
 
 type Screen = {
   name: ScreenName;
@@ -264,6 +265,15 @@ const ROWS: Row[] = [
   // Skat as it opens: the seat names, HUD lines, hand controls and table.
   { screen: 'skat', selector: 'body', kind: 'text' },
   { screen: 'skat', selector: '[data-testid="skat-turn"]', kind: 'text' },
+
+  // Rommé as it opens: the seat picker, HUD lines, hint and table.
+  { screen: 'romme', selector: 'body', kind: 'text' },
+  { screen: 'romme', selector: '[data-testid="romme-turn"]', kind: 'text' },
+  {
+    screen: 'romme',
+    selector: '[data-testid="romme-seat-2"]',
+    kind: 'text',
+  },
 ];
 
 /**
@@ -287,6 +297,7 @@ const SCREENS: Screen[] = [
     layout: false,
   },
   { name: 'skat', path: '/games/skat' },
+  { name: 'romme', path: '/games/romme' },
 ];
 
 /**
@@ -1126,6 +1137,7 @@ const FIT_BOARDS: Record<string, string> = {
   grammar: 'grammar-board',
   dame: 'dame-board',
   skat: 'skat-table',
+  romme: 'romme-table',
 };
 
 /* -------------------------------------------------------------------- tests */

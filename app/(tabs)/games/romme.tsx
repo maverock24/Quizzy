@@ -1,0 +1,662 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+
+import { Entrance } from '@/components/Entrance';
+import { CardHand } from '@/components/games/cards/CardHand';
+import { CardTable } from '@/components/games/cards/CardTable';
+import type { SeatView } from '@/components/games/cards/CardTable';
+import { GameResultPanel } from '@/components/games/GameResultPanel';
+import type { GameResultLine } from '@/components/games/GameResultPanel';
+import { GamesScreenShell } from '@/components/games/GamesScreenShell';
+import {
+  ACCENTS,
+  BACK_ROW_HEIGHT,
+  BEST_TEXT,
+  CONTROL_BORDER,
+  OVERLAY_PANEL,
+  RADIUS,
+  SECONDARY_TEXT,
+  SPACING,
+  SURFACE,
+  TYPE,
+  boardSideFor,
+  contentWidth,
+  withAlpha,
+} from '@/components/games/theme';
+import { useGamification } from '@/components/gamification';
+import { useFeedback } from '@/hooks/useFeedback';
+import { useGameProgress } from '@/hooks/useGameProgress';
+import { CARD_ASPECT, liftFor } from '@/services/games/cardLayout';
+import { isJoker, rankOf, suitOf } from '@/services/games/cardDeck';
+import type { Card, Suit } from '@/services/games/cardDeck';
+import { rewardFor } from '@/services/games/gameRewards';
+import {
+  applyMove,
+  botMove,
+  dealRomme,
+  isValidMeld,
+  legalLayoffs,
+  meldValue,
+  scoreRound,
+} from '@/services/games/rommeRules';
+import type { RommeSeat, RommeState } from '@/services/games/rommeRules';
+
+/** How long a bot thinks, so the human sees their own move land first. */
+const BOT_DELAY_MS = 700;
+
+/** This device's seat; every other seat is a bot. */
+const HUMAN: RommeSeat = 0;
+
+/**
+ * The opening dealer. Vorhand is the next seat clockwise, so dealer seat 3
+ * opens the first four-seat deal with the human on turn.
+ */
+const FIRST_DEALER: RommeSeat = 3;
+
+/** The seat counts the picker offers, the default first in the row's middle. */
+const SEAT_COUNTS: readonly (2 | 3 | 4)[] = [2, 3, 4];
+const DEFAULT_SEATS: 2 | 3 | 4 = 4;
+
+/**
+ * The card width the hand keeps after the deck shrinks: a wider card fills the
+ * page and a single leftover card would otherwise be as tall as the table.
+ */
+const HAND_CARD_MAX = 56;
+/** The gap `cardLayout` holds between two visible cards in a row. */
+const HAND_GAP = 6;
+
+/** The largest height the hand container can take, from `cardLayout`'s formula. */
+function handHeightFor(cardWidth: number): number {
+  const cardHeight = Math.max(Math.round(cardWidth / CARD_ASPECT), 1);
+  return cardHeight + liftFor(cardWidth) + Math.ceil(cardWidth * 0.12);
+}
+const HAND_MAX_HEIGHT = handHeightFor(HAND_CARD_MAX);
+
+/** The 44 pt control floor every pressable on this screen clears. */
+const CONTROL_HEIGHT = 44;
+
+/** A chip row's gap. */
+const CONTROL_GAP = 8;
+
+/** The rules line at its worst: two 18 px lines and the gap under them. */
+const RULES_HEIGHT = 18 * 2 + SPACING.section;
+/** The seat picker row and its gap. */
+const SEAT_ROW_HEIGHT = CONTROL_HEIGHT + SPACING.section;
+/** The HUD row's 20 px line and its gap. */
+const HUD_ROW_HEIGHT = 20 + SPACING.section;
+/** The hint line's held 20 px and its gap. */
+const HINT_HEIGHT = 20 + SPACING.section;
+
+/**
+ * What the table does not get: the shell's back row, this screen's own rules,
+ * seat picker, HUD and hint lines, the largest hand the layout can draw, and
+ * the control row.
+ */
+const ROMME_CHROME =
+  BACK_ROW_HEIGHT +
+  RULES_HEIGHT +
+  SEAT_ROW_HEIGHT +
+  HUD_ROW_HEIGHT +
+  HINT_HEIGHT +
+  HAND_MAX_HEIGHT +
+  SPACING.section +
+  SPACING.section +
+  CONTROL_HEIGHT;
+
+type HintKind = 'wait' | 'drawFirst' | null;
+type ActionKind = 'draw' | 'meld' | 'layoff' | 'discard';
+
+/** The card orders the hand display reads; rules stay in `rommeRules`. */
+const SUIT_ORDER: readonly Suit[] = ['C', 'S', 'H', 'D'];
+const DISPLAY_RANKS = [
+  'A',
+  'K',
+  'Q',
+  'J',
+  '10',
+  '9',
+  '8',
+  '7',
+  '6',
+  '5',
+  '4',
+  '3',
+  '2',
+];
+
+function orderIndex(order: readonly string[], value: string | null): number {
+  if (value === null) {
+    return order.length;
+  }
+  const index = order.indexOf(value);
+  return index < 0 ? order.length : index;
+}
+
+/**
+ * Sort keys for the display order. The rules module decides what is a meld,
+ * what is a legal layoff and what wins; this only decides which card sits on
+ * the left of the fan.
+ */
+function displayKey(card: Card): [number, number] {
+  if (isJoker(card.face)) {
+    return [SUIT_ORDER.length, 0];
+  }
+  const suit = suitOf(card.face);
+  const rank = rankOf(card.face);
+  return [
+    suit === null ? SUIT_ORDER.length : SUIT_ORDER.indexOf(suit),
+    orderIndex(DISPLAY_RANKS, rank),
+  ];
+}
+
+function sortForDisplay(cards: readonly Card[]): Card[] {
+  return [...cards].sort((left, right) => {
+    const [suitA, rankA] = displayKey(left);
+    const [suitB, rankB] = displayKey(right);
+    return (
+      suitA - suitB ||
+      rankA - rankB ||
+      (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+    );
+  });
+}
+
+/** The hand's width for a count: never wider than the page or the card cap. */
+function handWidthFor(availableWidth: number, count: number): number {
+  if (count <= 0) {
+    return availableWidth;
+  }
+  const capped = HAND_CARD_MAX * count + HAND_GAP * (count - 1);
+  return Math.min(availableWidth, capped);
+}
+
+/**
+ * Rommé against one to three bots on the felt table: pick the seat count, draw,
+ * meld sets or runs worth at least 40 points on the first meld, lay off, then
+ * discard. Every state change goes through `applyMove` or `botMove`; the screen
+ * only holds the seat picker, the multi-card selection and the hint line. One
+ * deal is one round, settled once through `useGameProgress` under `tries`.
+ */
+export default function RommeScreen() {
+  const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
+  const { awardGameXp } = useGamification();
+  const { record, progress } = useGameProgress();
+  const { tap } = useFeedback();
+
+  const [seatCount, setSeatCount] = useState<2 | 3 | 4>(DEFAULT_SEATS);
+  const [state, setState] = useState<RommeState>(() =>
+    dealRomme(DEFAULT_SEATS, FIRST_DEALER),
+  );
+  /** The cards picked for the current meld, layoff or discard. */
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [hint, setHint] = useState<HintKind>(null);
+
+  const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A finished round records and pays out once, however many renders follow. */
+  const settled = useRef(false);
+
+  const clearBotTimer = useCallback(() => {
+    if (botTimer.current !== null) {
+      clearTimeout(botTimer.current);
+      botTimer.current = null;
+    }
+  }, []);
+
+  // One bot step at a time, for whichever bot seat holds the turn. The updater
+  // recomputes the seat from the state it is handed, so a stale timer can never
+  // act for a seat that has already moved.
+  useEffect(() => {
+    if (state.phase === 'scored' || state.turn === HUMAN) {
+      return;
+    }
+    if (botTimer.current !== null) {
+      return;
+    }
+    botTimer.current = setTimeout(() => {
+      botTimer.current = null;
+      setState((current) => {
+        if (current.phase === 'scored' || current.turn === HUMAN) {
+          return current;
+        }
+        const move = botMove(current, current.turn);
+        return move === null ? current : applyMove(current, current.turn, move);
+      });
+    }, BOT_DELAY_MS);
+  }, [state]);
+
+  // Leaving the screen drops a pending bot turn.
+  useEffect(() => {
+    return () => {
+      clearBotTimer();
+    };
+  }, [clearBotTimer]);
+
+  // One finished deal: one recorded penalty, one payout, once.
+  useEffect(() => {
+    if (state.phase !== 'scored' || settled.current) {
+      return;
+    }
+    settled.current = true;
+    clearBotTimer();
+    const scored = scoreRound(state);
+    const improved = record('romme', { tries: scored.humanPenalty });
+    awardGameXp(rewardFor(improved));
+  }, [state, record, awardGameXp, clearBotTimer]);
+
+  const humanTurn = state.phase !== 'scored' && state.turn === HUMAN;
+  const humanHand = state.hands[HUMAN] ?? [];
+  const sortedHand = sortForDisplay(humanHand);
+  const needsFirstMeld = state.hasMelded[HUMAN] !== true;
+  const humanLayoffs =
+    humanTurn && state.phase === 'play' ? legalLayoffs(state, HUMAN) : [];
+  const selectedCards = selectedIds
+    .map((id) => humanHand.find((card) => card.id === id))
+    .filter((card): card is Card => card !== undefined);
+  const meldReady =
+    selectedCards.length >= 3 &&
+    isValidMeld(selectedCards) &&
+    (!needsFirstMeld || meldValue(selectedCards) >= 40);
+
+  let actionKind: ActionKind | null = null;
+  let layoffTarget: { card: Card; meld: number } | null = null;
+  if (humanTurn && state.phase === 'draw') {
+    actionKind = 'draw';
+  } else if (humanTurn && state.phase === 'play') {
+    if (meldReady) {
+      actionKind = 'meld';
+    } else if (selectedCards.length === 1) {
+      const [card] = selectedCards;
+      const fit = humanLayoffs.find(
+        (entry) => entry.card.id === card.id && entry.card.face === card.face,
+      );
+      if (fit !== undefined) {
+        actionKind = 'layoff';
+        layoffTarget = fit;
+      } else {
+        actionKind = 'discard';
+      }
+    }
+  }
+
+  const actionLabel =
+    actionKind === 'draw'
+      ? t('kids_game_romme_draw')
+      : actionKind === 'meld'
+      ? t('kids_game_romme_meld')
+      : actionKind === 'layoff'
+      ? t('kids_game_romme_layoff')
+      : actionKind === 'discard'
+      ? t('kids_game_romme_discard')
+      : '';
+
+  const invalidMeldHint =
+    humanTurn && state.phase === 'play' && selectedCards.length >= 3
+      ? !isValidMeld(selectedCards)
+        ? t('kids_game_romme_hint_invalid_meld')
+        : needsFirstMeld && meldValue(selectedCards) < 40
+        ? t('kids_game_romme_hint_first_meld')
+        : ''
+      : '';
+  const baseHint = !humanTurn
+    ? ''
+    : state.phase === 'draw'
+    ? t('kids_game_romme_prompt_draw')
+    : needsFirstMeld
+    ? t('kids_game_romme_prompt_first_meld')
+    : t('kids_game_romme_prompt_play');
+  const hintText =
+    hint === 'wait'
+      ? t('kids_game_romme_hint_wait')
+      : hint === 'drawFirst'
+      ? t('kids_game_romme_hint_draw_first')
+      : invalidMeldHint !== ''
+      ? invalidMeldHint
+      : baseHint;
+
+  const tableSide = boardSideFor(width, height, ROMME_CHROME);
+  const handWidth = handWidthFor(
+    contentWidth(width),
+    Math.max(humanHand.length, 1),
+  );
+
+  const applyHumanMove = (next: RommeState) => {
+    if (next === state) {
+      return;
+    }
+    setState(next);
+    setSelectedIds([]);
+    setHint(null);
+    tap();
+  };
+
+  const handleAction = () => {
+    if (actionKind === 'draw') {
+      applyHumanMove(applyMove(state, HUMAN, { kind: 'draw' }));
+      return;
+    }
+    if (actionKind === 'meld') {
+      applyHumanMove(
+        applyMove(state, HUMAN, { kind: 'meld', cards: selectedCards }),
+      );
+      return;
+    }
+    if (actionKind === 'layoff' && layoffTarget !== null) {
+      applyHumanMove(
+        applyMove(state, HUMAN, {
+          kind: 'layoff',
+          card: layoffTarget.card,
+          meld: layoffTarget.meld,
+        }),
+      );
+      return;
+    }
+    if (actionKind === 'discard' && selectedCards.length === 1) {
+      applyHumanMove(
+        applyMove(state, HUMAN, { kind: 'discard', card: selectedCards[0] }),
+      );
+    }
+  };
+
+  const handleCardPress = (id: string) => {
+    if (state.phase === 'scored') {
+      return;
+    }
+    if (!humanTurn) {
+      setHint('wait');
+      return;
+    }
+    if (state.phase === 'draw') {
+      setHint('drawFirst');
+      return;
+    }
+    setHint(null);
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((entry) => entry !== id)
+        : [...current, id],
+    );
+    tap();
+  };
+
+  const newRound = () => {
+    clearBotTimer();
+    settled.current = false;
+    setState((current) => {
+      const nextDealer = ((current.dealer + 1) %
+        current.seatCount) as RommeSeat;
+      return dealRomme(current.seatCount, nextDealer);
+    });
+    setSelectedIds([]);
+    setHint(null);
+  };
+
+  const changeSeatCount = (next: 2 | 3 | 4) => {
+    if (next === seatCount) {
+      return;
+    }
+    clearBotTimer();
+    settled.current = false;
+    setSeatCount(next);
+    setState((current) => dealRomme(next, current.dealer));
+    setSelectedIds([]);
+    setHint(null);
+    tap();
+  };
+
+  const seatName = (seat: RommeSeat): string =>
+    seat === HUMAN
+      ? t('kids_game_romme_seat_you')
+      : t('kids_game_romme_seat_bot', { seat: seat + 1 });
+
+  const suitLabel = (suit: Suit): string =>
+    suit === 'C'
+      ? t('kids_game_romme_suit_c')
+      : suit === 'S'
+      ? t('kids_game_romme_suit_s')
+      : suit === 'H'
+      ? t('kids_game_romme_suit_h')
+      : t('kids_game_romme_suit_d');
+
+  const cardLabel = (card: Card): string => {
+    if (isJoker(card.face)) {
+      return t('kids_game_romme_joker');
+    }
+    const rank = rankOf(card.face);
+    const suit = suitOf(card.face);
+    const parts = [rank ?? '', suit === null ? '' : suitLabel(suit)];
+    return parts.filter((part) => part !== '').join(' ');
+  };
+
+  const turnText =
+    state.turn === HUMAN
+      ? t('kids_game_romme_turn_you')
+      : t('kids_game_romme_turn_bot', { seat: seatName(state.turn) });
+
+  const seats: SeatView[] = Array.from(
+    { length: state.seatCount },
+    (_unused, seat) => ({
+      seat,
+      name: seatName(seat as RommeSeat),
+      cardCount: state.hands[seat]?.length ?? 0,
+      isHuman: seat === HUMAN,
+      role:
+        state.hasMelded[seat] === true
+          ? t('kids_game_romme_melded')
+          : undefined,
+    }),
+  );
+
+  const scored = state.phase === 'scored' ? scoreRound(state) : null;
+  const bestPenalty = progress.romme.bestTries;
+
+  const resultLines: GameResultLine[] = [];
+  if (scored !== null) {
+    resultLines.push({
+      text: t('kids_game_romme_result_penalty', {
+        points: scored.humanPenalty,
+      }),
+    });
+  }
+  if (bestPenalty !== undefined) {
+    resultLines.push({
+      text: t('kids_game_best_penalty', { points: bestPenalty }),
+      accent: true,
+    });
+  }
+
+  const resultTitle =
+    scored === null
+      ? ''
+      : scored.winner === HUMAN
+      ? t('kids_game_romme_result_win')
+      : scored.winner === null
+      ? t('kids_game_romme_result_talon')
+      : t('kids_game_romme_result_lose', { seat: seatName(scored.winner) });
+
+  const resultPanel =
+    scored !== null ? (
+      <GameResultPanel
+        title={resultTitle}
+        lines={resultLines}
+        actionLabel={t('kids_game_next_round')}
+        accent={ACCENTS.romme}
+        testID="romme-result"
+        actionTestID="romme-next"
+        style={OVERLAY_PANEL}
+        onAction={newRound}
+      />
+    ) : undefined;
+
+  return (
+    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+      <Text style={styles.rules}>{t('kids_game_romme_rules')}</Text>
+
+      <View style={styles.seatRow} testID="romme-seats">
+        {SEAT_COUNTS.map((count) => {
+          const active = seatCount === count;
+          const label = t('kids_game_romme_players', { count });
+          return (
+            <Pressable
+              key={count}
+              onPress={() => changeSeatCount(count)}
+              style={[styles.chip, active ? styles.chipOn : null]}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              aria-pressed={active}
+              testID={`romme-seat-${count}`}
+            >
+              <Text style={styles.controlLabel}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.hud}>
+        <Text style={styles.turn} testID="romme-turn">
+          {turnText}
+        </Text>
+        <Text style={styles.hudText} testID="romme-talon">
+          {t('kids_game_romme_talon_line', { count: state.talon.length })}
+        </Text>
+      </View>
+
+      <Text style={styles.hint} testID="romme-hint">
+        {hintText}
+      </Text>
+
+      <Entrance index={4}>
+        <CardTable
+          seats={seats}
+          tricks={[]}
+          trick={[]}
+          lastTrick={null}
+          side={tableSide}
+          turnSeat={state.turn}
+          opponentsFaceDown
+          testID="romme-table"
+        />
+      </Entrance>
+
+      <View style={styles.handArea}>
+        {humanHand.length > 0 ? (
+          <CardHand
+            cards={sortedHand}
+            selectedId={
+              selectedIds.length > 0
+                ? selectedIds[selectedIds.length - 1]
+                : null
+            }
+            playableIds={selectedIds}
+            availableWidth={handWidth}
+            labelFor={cardLabel}
+            onCardPress={handleCardPress}
+            testIDPrefix="romme"
+          />
+        ) : null}
+      </View>
+
+      <View style={styles.controls}>
+        {actionKind !== null ? (
+          <Pressable
+            onPress={handleAction}
+            style={[styles.control, styles.primary]}
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            testID="romme-action"
+          >
+            <Text style={styles.controlLabel}>{actionLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </GamesScreenShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  rules: {
+    marginBottom: SPACING.section,
+    fontSize: 13,
+    lineHeight: 18,
+    color: SECONDARY_TEXT,
+  },
+  seatRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: CONTROL_GAP,
+    marginBottom: SPACING.section,
+  },
+  hud: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: SPACING.section,
+    marginBottom: SPACING.section,
+  },
+  turn: {
+    ...TYPE.label,
+    lineHeight: 20,
+  },
+  hudText: {
+    ...TYPE.hud,
+    lineHeight: 20,
+  },
+  hint: {
+    minHeight: 20,
+    marginBottom: SPACING.section,
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: BEST_TEXT,
+  },
+  handArea: {
+    marginTop: SPACING.section,
+  },
+  controls: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: CONTROL_GAP,
+    marginTop: SPACING.section,
+  },
+  control: {
+    minHeight: CONTROL_HEIGHT,
+    paddingVertical: SPACING.buttonY,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.chip,
+    borderWidth: 1,
+    borderColor: CONTROL_BORDER,
+    backgroundColor: SURFACE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primary: {
+    borderColor: CONTROL_BORDER,
+  },
+  chip: {
+    minHeight: CONTROL_HEIGHT,
+    paddingVertical: SPACING.buttonY,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.chip,
+    borderWidth: 1,
+    borderColor: CONTROL_BORDER,
+    backgroundColor: SURFACE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipOn: {
+    backgroundColor: withAlpha(ACCENTS.romme, 0.14),
+  },
+  controlLabel: {
+    ...TYPE.label,
+    fontSize: 14,
+  },
+});

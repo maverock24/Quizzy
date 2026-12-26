@@ -34,7 +34,8 @@ type GameRoute =
   | '/games/spelling'
   | '/games/listening'
   | '/games/grammar'
-  | '/games/skat';
+  | '/games/skat'
+  | '/games/romme';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -64,7 +65,7 @@ type GameEntry = {
    * How a finished round is counted, which decides the shape of the best line.
    * `hints`, `misses` and `right` arrive with the games that store them.
    */
-  metric: 'moves' | 'hints' | 'misses' | 'right' | 'points';
+  metric: 'moves' | 'hints' | 'misses' | 'right' | 'points' | 'penalty';
   group: GameGroupId;
   /** A node, not a string: the well holds a glyph today and art later. */
   icon: React.ReactNode;
@@ -183,6 +184,32 @@ const GAMES: GameEntry[] = [
     accent: ACCENTS.skat,
     route: '/games/skat',
   },
+  {
+    id: 'romme',
+    titleKey: 'kids_game_romme_title',
+    descKey: 'kids_game_romme_desc',
+    bestKey: 'kids_game_best_penalty',
+    metric: 'penalty',
+    group: 'cards',
+    icon: (
+      <View style={cardDiscs}>
+        <CardFace
+          face="AD"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="A♦"
+        />
+        <CardFace
+          face="1J"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="Joker"
+        />
+      </View>
+    ),
+    accent: ACCENTS.romme,
+    route: '/games/romme',
+  },
 ];
 
 /**
@@ -239,6 +266,10 @@ export default function GamesHubScreen() {
       case 'points':
         return result.bestPoints !== undefined
           ? t(game.bestKey, { points: result.bestPoints })
+          : undefined;
+      case 'penalty':
+        return result.bestTries !== undefined
+          ? t(game.bestKey, { points: result.bestTries })
           : undefined;
     }
   };

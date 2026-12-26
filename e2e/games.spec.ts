@@ -42,6 +42,7 @@ const GAME_CARDS: GameCardCase[] = [
   },
   { id: 'grammar', path: '/games/grammar', boardTestId: 'grammar-board' },
   { id: 'skat', path: '/games/skat', boardTestId: 'skat-table' },
+  { id: 'romme', path: '/games/romme', boardTestId: 'romme-table' },
 ];
 
 /**
@@ -611,7 +612,7 @@ test.describe('games', () => {
     await context.close();
   });
 
-  test('the hub shows eight game cards and each opens its own screen', async () => {
+  test('the hub shows nine game cards and each opens its own screen', async () => {
     for (const card of GAME_CARDS) {
       await expect(page.getByTestId(`game-card-${card.id}`)).toBeVisible();
     }
@@ -627,7 +628,7 @@ test.describe('games', () => {
     );
     await expect(cards).toHaveCount(GAME_CARDS.length);
 
-    // The three group headings, and the three-four-one split no count can see:
+    // The three group headings, and the three-four-two split no count can see:
     // each card's nearest ancestor holding a group heading is its group.
     await expect(page.getByTestId('games-group-classics')).toBeVisible();
     await expect(page.getByTestId('games-group-english')).toBeVisible();
@@ -654,6 +655,7 @@ test.describe('games', () => {
       'games-group-english',
       'games-group-english',
       'games-group-english',
+      'games-group-cards',
       'games-group-cards',
     ]);
 

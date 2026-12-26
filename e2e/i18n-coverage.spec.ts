@@ -395,6 +395,7 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'games-puzzle', path: '/games/puzzle' },
     { name: 'games-dame', path: '/games/dame' },
     { name: 'games-skat', path: '/games/skat' },
+    { name: 'games-romme', path: '/games/romme' },
     { name: 'games-words', path: '/games/words' },
     {
       name: 'games:words-playing',
