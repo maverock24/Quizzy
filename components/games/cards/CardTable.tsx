@@ -145,6 +145,7 @@ export function CardTable({
               width={trickCardWidth}
               height={trickCardHeight}
               label={`${seat.name} ${cardIndex + 1}`}
+              testID={`${testID}-back-${seat.seat}-${cardIndex}`}
             />
           </View>
         ));

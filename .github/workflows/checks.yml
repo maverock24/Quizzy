@@ -66,6 +66,9 @@ jobs:
       - name: The games themselves
         run: npx playwright test e2e/games.spec.ts --project=chromium --workers=1
 
+      - name: The card tables
+        run: npx playwright test e2e/cards.spec.ts --project=chromium --workers=1
+
       - name: Upload the report when it fails
         if: failure()
         uses: actions/upload-artifact@v4
