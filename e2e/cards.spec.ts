@@ -37,6 +37,38 @@ const HUB_CARDS = [
   { id: 'doppelkopf', path: '/games/doppelkopf', table: 'doppelkopf-table' },
 ] as const;
 
+/** The four hands whose rendered card boxes the readability test measures. */
+const HAND_CASES = [
+  { id: 'skat', path: '/games/skat', table: 'skat-table', prefix: 'skat-hand' },
+  { id: 'romme', path: '/games/romme', table: 'romme-table', prefix: 'romme' },
+  {
+    id: 'doppelkopf',
+    path: '/games/doppelkopf',
+    table: 'doppelkopf-table',
+    prefix: 'doppelkopf',
+  },
+  {
+    id: 'maumau',
+    path: '/games/maumau',
+    table: 'maumau-table',
+    prefix: 'maumau-hand',
+  },
+] as const;
+
+/** The two phone shapes the rendered hand is held to. */
+const HAND_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 375, height: 667 },
+] as const;
+
+/** The guide's four entries, each reachable from the hub and its game screen. */
+const GUIDE_CASES = [
+  { id: 'skat', path: '/games/skat', table: 'skat-table' },
+  { id: 'romme', path: '/games/romme', table: 'romme-table' },
+  { id: 'doppelkopf', path: '/games/doppelkopf', table: 'doppelkopf-table' },
+  { id: 'maumau', path: '/games/maumau', table: 'maumau-table' },
+] as const;
+
 /**
  * An onboarded English child at the layout the card screens are designed for,
  * with the app's random source pinned before the first draw. Copied from
@@ -492,6 +524,215 @@ test.describe('cards', () => {
       await page.getByTestId('doppelkopf-next').click({ force: true });
       await expect(result).toHaveCount(0);
       await expect(hand).toHaveCount(12);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('each card game hand is readable at 390x844 and 375x667', async ({
+    browser,
+  }) => {
+    const context = await seedContext(browser);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    try {
+      for (const viewport of HAND_VIEWPORTS) {
+        await page.setViewportSize(viewport);
+        for (const entry of HAND_CASES) {
+          const where = `${entry.id} at ${viewport.width}x${viewport.height}`;
+          await page.goto(entry.path, { waitUntil: 'domcontentloaded' });
+          await expect(page.getByTestId(entry.table)).toBeVisible();
+          const cards = page.locator(`[data-testid^="${entry.prefix}-card-"]`);
+          const count = await cards.count();
+          expect(count, `${where}: no hand cards were drawn`).toBeGreaterThan(
+            0,
+          );
+          const boxes = await cards.evaluateAll((nodes) =>
+            nodes.map((node) => {
+              const box = node.getBoundingClientRect();
+              return {
+                x: box.x,
+                y: box.y,
+                width: box.width,
+                height: box.height,
+              };
+            }),
+          );
+          const viewportWidth = await page.evaluate(() => window.innerWidth);
+          for (const box of boxes) {
+            expect(
+              box.width,
+              `${where}: a card is ${box.width} px wide, under the 64 px floor`,
+            ).toBeGreaterThanOrEqual(64);
+            expect(
+              box.x + box.width,
+              `${where}: a card ends at x=${box.x + box.width}, past the ` +
+                `${viewportWidth} px viewport`,
+            ).toBeLessThanOrEqual(viewportWidth + 1);
+          }
+
+          // Cards in one row share a centre y; two rows are the most a hand
+          // may use. A quarter card height absorbs the fan rotation.
+          const bands: Array<{ refY: number; boxes: typeof boxes }> = [];
+          const byCentreY = [...boxes].sort(
+            (a, b) => a.y + a.height / 2 - (b.y + b.height / 2),
+          );
+          for (const box of byCentreY) {
+            const centreY = box.y + box.height / 2;
+            const rounded = Math.round(centreY);
+            const last = bands[bands.length - 1];
+            if (
+              last !== undefined &&
+              Math.abs(last.refY - rounded) <= box.height / 4
+            ) {
+              last.boxes.push(box);
+            } else {
+              bands.push({ refY: rounded, boxes: [box] });
+            }
+          }
+          expect(
+            bands.length,
+            `${where}: the hand wraps into ${bands.length} rows, more than 2`,
+          ).toBeLessThanOrEqual(2);
+
+          for (const band of bands) {
+            const byX = [...band.boxes].sort((a, b) => a.x - b.x);
+            for (let index = 0; index + 1 < byX.length; index += 1) {
+              const left = byX[index];
+              const right = byX[index + 1];
+              const dx = right.x - left.x;
+              const cardWidth = Math.min(left.width, right.width);
+              expect(
+                dx,
+                `${where}: two cards are ${dx} px apart, under 0.6 of a ` +
+                  `${cardWidth} px card, so the corner strip is unreadable`,
+              ).toBeGreaterThanOrEqual(Math.floor(cardWidth * 0.6) - 1);
+            }
+          }
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('status text changes across turns', async ({ browser }) => {
+    const context = await seedContext(browser);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    try {
+      await page.goto('/games/skat', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('skat-table')).toBeVisible();
+      const turn = page.getByTestId('skat-turn');
+      await expect(turn).toBeVisible();
+      const firstTurn = (await turn.innerText()).trim();
+      expect(firstTurn).not.toBe('');
+
+      await expect(page.getByTestId('skat-pass')).toBeVisible();
+      await page.getByTestId('skat-pass').click({ force: true });
+      await expect
+        .poll(async () => (await turn.innerText().catch(() => '')).trim(), {
+          timeout: 30000,
+        })
+        .not.toBe(firstTurn);
+      await expect
+        .poll(
+          async () =>
+            (
+              await page
+                .getByTestId('skat-event')
+                .innerText()
+                .catch(() => '')
+            ).trim(),
+          { timeout: 30000 },
+        )
+        .not.toBe('');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('the enlarge peek shows a card without selecting or playing', async ({
+    browser,
+  }) => {
+    const context = await seedContext(browser);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    try {
+      await page.goto('/games/skat', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('skat-table')).toBeVisible();
+      await expect(page.getByTestId('skat-pass')).toBeVisible();
+      await page.getByTestId('skat-pass').click({ force: true });
+      await waitForHumanTurnOrResult(page, 'skat-table', [1, 2], 'skat-result');
+      expect(await isVisible(page, 'skat-result')).toBe(false);
+
+      const id = skatHumanPlays(SEED)[0];
+      expect(id).toBeTruthy();
+      const hand = page.locator('[data-testid^="skat-hand-card-"]');
+      const before = await hand.count();
+      const card = page.getByTestId(`skat-hand-card-${id}`);
+      await card.click({ force: true });
+      const peekOpen = page.getByTestId('skat-peek-open');
+      await expect(peekOpen).toBeVisible();
+      await expect(card).toHaveAttribute('aria-selected', 'true');
+
+      await peekOpen.click({ force: true });
+      await expect(page.getByTestId('card-peek')).toBeVisible();
+      await expect(page.getByTestId('card-peek-face')).toBeVisible();
+      await expect(page.getByTestId('card-peek-close')).toBeVisible();
+      await expect(card).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('skat-action')).toBeVisible();
+      await expect(hand).toHaveCount(before);
+
+      await page.getByTestId('card-peek-close').click({ force: true });
+      await expect(page.getByTestId('card-peek')).toBeHidden();
+      await expect(card).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('the guide opens from the hub card and the game screen', async ({
+    browser,
+  }) => {
+    const context = await seedContext(browser);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    try {
+      for (const game of GUIDE_CASES) {
+        await page.goto('/games', { waitUntil: 'domcontentloaded' });
+        const hubGuide = page.getByTestId(`game-guide-${game.id}`);
+        await expect(hubGuide).toBeVisible();
+        await hubGuide.click({ force: true });
+        await expect(page).toHaveURL(
+          new RegExp(`/games/guide\\?game=${game.id}`),
+        );
+        await expect(page.getByTestId('guide-screen')).toBeVisible();
+        await expect(page.getByTestId('guide-title')).toBeVisible();
+
+        await page.goto(game.path, { waitUntil: 'domcontentloaded' });
+        await expect(page.getByTestId(game.table)).toBeVisible();
+        await page.getByTestId(`${game.id}-guide`).click({ force: true });
+        await expect(page).toHaveURL(
+          new RegExp(`/games/guide\\?game=${game.id}`),
+        );
+        await expect(page.getByTestId('guide-screen')).toBeVisible();
+        await expect(page.getByTestId('guide-title')).toBeVisible();
+
+        // The shell history returns to the game when the stack kept it; a
+        // direct URL has no history, so only assert the table if it is there.
+        if (game.id === 'skat') {
+          await page.goBack({ waitUntil: 'domcontentloaded' });
+          await expect
+            .poll(async () => page.url().includes('/games/guide'), {
+              timeout: 10000,
+            })
+            .toBe(false);
+          if (await isVisible(page, game.table)) {
+            await expect(page).toHaveURL(/\/games\/skat(\?|$)/);
+          }
+        }
+      }
     } finally {
       await context.close();
     }

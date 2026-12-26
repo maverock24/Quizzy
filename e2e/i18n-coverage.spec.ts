@@ -99,6 +99,7 @@ const ROUTE_NAMES = [
   'spelling',
   'listening',
   'grammar',
+  'guide',
 ];
 
 /** A raw `lower_snake` token on screen means a missing key, not a translation. */
@@ -398,6 +399,10 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'games-romme', path: '/games/romme' },
     { name: 'games-doppelkopf', path: '/games/doppelkopf' },
     { name: 'games-maumau', path: '/games/maumau' },
+    { name: 'games-guide-skat', path: '/games/guide?game=skat' },
+    { name: 'games-guide-romme', path: '/games/guide?game=romme' },
+    { name: 'games-guide-doppelkopf', path: '/games/guide?game=doppelkopf' },
+    { name: 'games-guide-maumau', path: '/games/guide?game=maumau' },
     { name: 'games-kniffel', path: '/games/kniffel' },
     { name: 'games-mensch', path: '/games/mensch' },
     { name: 'games-stadtlandfluss', path: '/games/stadtlandfluss' },

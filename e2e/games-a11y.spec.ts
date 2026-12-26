@@ -95,7 +95,11 @@ type ScreenName =
   | 'mensch'
   | 'stadtlandfluss'
   | 'galgenmaennchen'
-  | 'galgenmaennchen-guessed';
+  | 'galgenmaennchen-guessed'
+  | 'guide-skat'
+  | 'guide-romme'
+  | 'guide-doppelkopf'
+  | 'guide-maumau';
 
 type Screen = {
   name: ScreenName;
@@ -135,6 +139,7 @@ const ROWS: Row[] = [
   { screen: 'hub', selector: 'body', kind: 'text' },
   { screen: 'hub', selector: '[data-testid^="game-card-"]', kind: 'text' },
   { screen: 'hub', selector: '[role="tablist"]', kind: 'text' },
+  { screen: 'hub', selector: '[data-testid^="game-guide-"]', kind: 'border' },
 
   // Memory, after one pair is found: those two cards are the disabled controls
   // this screen has, and the rest are face down.
@@ -272,6 +277,11 @@ const ROWS: Row[] = [
   // Skat as it opens: the seat names, HUD lines, hand controls and table.
   { screen: 'skat', selector: 'body', kind: 'text' },
   { screen: 'skat', selector: '[data-testid="skat-turn"]', kind: 'text' },
+  {
+    screen: 'skat',
+    selector: '[data-testid="skat-guide"]',
+    kind: 'border',
+  },
 
   // Rommé as it opens: the seat picker, HUD lines, hint and table.
   { screen: 'romme', selector: 'body', kind: 'text' },
@@ -281,6 +291,11 @@ const ROWS: Row[] = [
     selector: '[data-testid="romme-seat-2"]',
     kind: 'text',
   },
+  {
+    screen: 'romme',
+    selector: '[data-testid="romme-guide"]',
+    kind: 'border',
+  },
 
   // Doppelkopf as it opens: the announcement chips, HUD lines, hint and table.
   { screen: 'doppelkopf', selector: 'body', kind: 'text' },
@@ -288,6 +303,11 @@ const ROWS: Row[] = [
     screen: 'doppelkopf',
     selector: '[data-testid="doppelkopf-turn"]',
     kind: 'text',
+  },
+  {
+    screen: 'doppelkopf',
+    selector: '[data-testid="doppelkopf-guide"]',
+    kind: 'border',
   },
 
   // Mau-Mau as it opens: the seat names, HUD lines, hint, hand controls and
@@ -304,6 +324,39 @@ const ROWS: Row[] = [
     screen: 'maumau',
     selector: '[data-testid="maumau-mau"]',
     kind: 'border',
+  },
+  {
+    screen: 'maumau',
+    selector: '[data-testid="maumau-guide"]',
+    kind: 'border',
+  },
+
+  // The four card guides as they open: every paragraph and heading, and the
+  // bordered example box. Each guide scrolls, so its body is a scrolling list,
+  // which is why the fit test skips the `guide-` prefix like the hub.
+  { screen: 'guide-skat', selector: 'body', kind: 'text' },
+  {
+    screen: 'guide-skat',
+    selector: '[data-testid="guide-example"]',
+    kind: 'text',
+  },
+  { screen: 'guide-romme', selector: 'body', kind: 'text' },
+  {
+    screen: 'guide-romme',
+    selector: '[data-testid="guide-example"]',
+    kind: 'text',
+  },
+  { screen: 'guide-doppelkopf', selector: 'body', kind: 'text' },
+  {
+    screen: 'guide-doppelkopf',
+    selector: '[data-testid="guide-example"]',
+    kind: 'text',
+  },
+  { screen: 'guide-maumau', selector: 'body', kind: 'text' },
+  {
+    screen: 'guide-maumau',
+    selector: '[data-testid="guide-example"]',
+    kind: 'text',
   },
 
   // Kniffel as it opens: the HUD lines, the five die faces, the roll control
@@ -374,7 +427,8 @@ const ROWS: Row[] = [
 ];
 
 /**
- * The hub and the fifteen games. Every route exists under `app/(tabs)/games/`.
+ * The hub, the fifteen games and the four card guides. Every route exists under
+ * `app/(tabs)/games/`.
  * `dame-capture` is the same route driven to a position where the board offers a
  * capture, because a dot and a ring do not both exist in the opening position.
  */
@@ -397,6 +451,14 @@ const SCREENS: Screen[] = [
   { name: 'romme', path: '/games/romme' },
   { name: 'doppelkopf', path: '/games/doppelkopf' },
   { name: 'maumau', path: '/games/maumau' },
+  { name: 'guide-skat', path: '/games/guide?game=skat' },
+  { name: 'guide-romme', path: '/games/guide?game=romme', layout: false },
+  {
+    name: 'guide-doppelkopf',
+    path: '/games/guide?game=doppelkopf',
+    layout: false,
+  },
+  { name: 'guide-maumau', path: '/games/guide?game=maumau', layout: false },
   { name: 'kniffel', path: '/games/kniffel' },
   { name: 'mensch', path: '/games/mensch' },
   { name: 'stadtlandfluss', path: '/games/stadtlandfluss' },
@@ -1448,11 +1510,12 @@ test.describe('games accessibility', () => {
       }
     });
 
-    // The hub is fifteen cards in a list and is meant to scroll, so it is the one
-    // entry here the fit test says nothing about. `dame-capture` never reaches
-    // this point: the `layout: false` guard above continued the loop, because it
-    // drives the `dame` route and has no layout of its own.
-    if (screen.name === 'hub') continue;
+    // The hub is fifteen cards in a list and is meant to scroll, and the four
+    // guides are long scrolling pages, so these are the entries the fit test
+    // says nothing about. `dame-capture` never reaches this point: the
+    // `layout: false` guard above continued the loop, because it drives the
+    // `dame` route and has no layout of its own.
+    if (screen.name === 'hub' || screen.name.startsWith('guide-')) continue;
 
     test(`${screen.name}: fits the window without a scroll`, async ({
       browser,
