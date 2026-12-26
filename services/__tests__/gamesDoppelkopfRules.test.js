@@ -5,9 +5,11 @@ import {
   cardPoints,
   dealDoppelkopf,
   dokoDeck,
+  drainBotAnnouncements,
   isTrump,
   legalAnnouncements,
   legalCards,
+  pendingBotAnnouncement,
   scoreRound,
   trickWinner,
   trumpRank,
@@ -723,8 +725,108 @@ describe('doppelkopfRules', () => {
         { seat: 0, card: card('AS') },
       ],
       hands: [[], [card('10S'), card('9S', 1), card('KH')], [], []],
+      announcements: announcementsOf({ re: true }),
     });
     expect(botMove(dump, 1)).toEqual({ kind: 'play', card: card('10S') });
+  });
+
+  it('treats a partner as known only once its side has announced Re or Kontra', () => {
+    const reTrick = {
+      parties: ['re', 're', 'kontra', 'kontra'],
+      turn: 1,
+      leader: 3,
+      trick: [
+        { seat: 3, card: card('9S') },
+        { seat: 0, card: card('AS') },
+      ],
+      hands: [[], [card('10S'), card('9S', 1), card('KH')], [], []],
+    };
+    const reHidden = stateOf(reTrick);
+    expect(botMove(reHidden, 1)).toEqual({
+      kind: 'play',
+      card: card('9S', 1),
+    });
+    const reAnnounced = stateOf({
+      ...reTrick,
+      announcements: announcementsOf({ re: true }),
+    });
+    expect(botMove(reAnnounced, 1)).toEqual({
+      kind: 'play',
+      card: card('10S'),
+    });
+
+    const kontraTrick = {
+      parties: ['re', 're', 'kontra', 'kontra'],
+      turn: 2,
+      leader: 3,
+      trick: [
+        { seat: 3, card: card('AS') },
+        { seat: 0, card: card('9S') },
+      ],
+      hands: [[], [], [card('10S'), card('9S', 1)], []],
+    };
+    const kontraHidden = stateOf(kontraTrick);
+    expect(botMove(kontraHidden, 2)).toEqual({
+      kind: 'play',
+      card: card('9S', 1),
+    });
+    const kontraAnnounced = stateOf({
+      ...kontraTrick,
+      announcements: announcementsOf({ kontra: true }),
+    });
+    expect(botMove(kontraAnnounced, 2)).toEqual({
+      kind: 'play',
+      card: card('10S'),
+    });
+  });
+
+  it('drains every pending bot announcement before play starts', () => {
+    const strongHand = [
+      card('QC'),
+      card('10H'),
+      card('10H', 1),
+      card('QS'),
+      card('QH'),
+      card('QD'),
+      card('JC'),
+      card('JS'),
+      card('AS'),
+      card('AH'),
+      card('AC'),
+      card('KS'),
+    ];
+    const kontraHand = [
+      card('QS'),
+      card('QH'),
+      card('JC'),
+      card('JD'),
+      card('AS'),
+      card('AH'),
+      card('AC'),
+      card('KS'),
+      card('KH'),
+      card('KC'),
+      card('9S'),
+      card('9H'),
+    ];
+    const state = stateOf({
+      phase: 'announce',
+      parties: ['re', 're', 'kontra', 'kontra'],
+      hands: [[], strongHand, kontraHand, []],
+    });
+    const drained = drainBotAnnouncements(state);
+    expect(drained).not.toBe(state);
+    expect(drained.phase).toBe('announce');
+    expect(drained.announcements.re).toBe(true);
+    expect(drained.announcements.kontra).toBe(true);
+    expect(drained.announcements.no90).toBe('re');
+    expect(pendingBotAnnouncement(drained)).toBeNull();
+
+    const started = applyMove(drained, 0, { kind: 'continue' });
+    expect(started.phase).toBe('play');
+    expect(started.turn).toBe(0);
+    expect(started.announcements).toEqual(drained.announcements);
+    expect(pendingBotAnnouncement(started)).toBeNull();
   });
 
   it('never mutates the state it was given', () => {

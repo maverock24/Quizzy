@@ -41,15 +41,16 @@ import {
   applyMove,
   botMove,
   dealDoppelkopf,
+  drainBotAnnouncements,
   isTrump,
   legalAnnouncements,
   legalCards,
+  pendingBotAnnouncement,
   scoreRound,
   trumpRank,
 } from '@/services/games/doppelkopfRules';
 import type {
   DokoAnnouncement,
-  DokoMove,
   DokoSeat,
   DokoSide,
   DokoState,
@@ -60,7 +61,6 @@ const BOT_DELAY_MS = 700;
 
 /** This device's seat, Vorhand; the three bots sit at 1, 2 and 3. */
 const HUMAN: DokoSeat = 0;
-const BOT_SEATS: readonly DokoSeat[] = [1, 2, 3];
 const ALL_SEATS: readonly DokoSeat[] = [0, 1, 2, 3];
 
 /**
@@ -157,30 +157,6 @@ function sortHand(cards: readonly Card[], mode: SortMode): Card[] {
   });
 }
 
-/**
- * The next bot announcement to apply, or null when no bot has one left. The
- * helper only asks the pure `botMove` and probes the result with `applyMove`,
- * so a bot that announces now and a second announcement later are both found.
- */
-function nextBotAnnouncement(
-  state: DokoState,
-): { seat: DokoSeat; move: DokoMove } | null {
-  if (state.phase !== 'announce') {
-    return null;
-  }
-  for (const seat of BOT_SEATS) {
-    const move = botMove(state, seat);
-    if (move === null || move.kind !== 'announce') {
-      continue;
-    }
-    const next = applyMove(state, seat, move);
-    if (next !== state) {
-      return { seat, move };
-    }
-  }
-  return null;
-}
-
 /** The hand's width for a count: never wider than the page or the card cap. */
 function handWidthFor(availableWidth: number, count: number): number {
   if (count <= 0) {
@@ -192,10 +168,11 @@ function handWidthFor(availableWidth: number, count: number): number {
 
 /**
  * Doppelkopf against three bots on the felt table: announce Re/Kontra and the
- * Absagen, then play tricks with two-tap confirm while the party badge sits on
- * every seat. Every state change goes through `applyMove` or `botMove`; the
- * screen only holds selection, sort order, the announcement draft and the hint
- * line. One deal is one round, settled once through `useGameProgress`.
+ * Absagen, then play tricks with two-tap confirm while the party badge shows
+ * only the human's own seat and the side that announced. Every state change
+ * goes through `applyMove` or `botMove`; the screen only holds selection, sort
+ * order, the announcement draft and the hint line. One deal is one round,
+ * settled once through `useGameProgress`.
  */
 export default function DoppelkopfScreen() {
   const { t } = useTranslation();
@@ -232,7 +209,7 @@ export default function DoppelkopfScreen() {
     if (state.phase === 'scored') {
       return;
     }
-    if (state.phase === 'announce' && nextBotAnnouncement(state) === null) {
+    if (state.phase === 'announce' && pendingBotAnnouncement(state) === null) {
       return;
     }
     if (state.phase === 'play' && state.turn === HUMAN) {
@@ -245,7 +222,7 @@ export default function DoppelkopfScreen() {
       botTimer.current = null;
       setState((current) => {
         if (current.phase === 'announce') {
-          const pending = nextBotAnnouncement(current);
+          const pending = pendingBotAnnouncement(current);
           return pending === null
             ? current
             : applyMove(current, pending.seat, pending.move);
@@ -345,8 +322,11 @@ export default function DoppelkopfScreen() {
       if (current.phase !== 'announce') {
         return current;
       }
-      const legal = legalAnnouncements(current, HUMAN);
-      let next = current;
+      // Drain pending bot announcements first so a quick Continue cannot
+      // cancel one the bots already decided on.
+      const drained = drainBotAnnouncements(current);
+      const legal = legalAnnouncements(drained, HUMAN);
+      let next = drained;
       for (const announcement of pickedAnnouncements) {
         if (legal.includes(announcement)) {
           next = applyMove(next, HUMAN, { kind: 'announce', announcement });
@@ -469,17 +449,26 @@ export default function DoppelkopfScreen() {
       ? t('kids_game_doppelkopf_hint_illegal')
       : baseHint;
 
-  // The human's own party is on the HUD from the deal; the badges on the other
-  // seats appear once the announcement phase has settled who plays Re and who
-  // plays Kontra (D16).
-  const showSeatParties = state.phase !== 'announce';
-  const seats: SeatView[] = ALL_SEATS.map((seat) => ({
-    seat,
-    name: seatName(seat),
-    cardCount: state.hands[seat]?.length ?? 0,
-    isHuman: seat === HUMAN,
-    role: showSeatParties ? partyLabel(state.parties[seat]) : undefined,
-  }));
+  // The human's own party is on the HUD from the deal. Another seat's party
+  // badge appears only once its side has announced Re or Kontra; an
+  // unannounced seat stays hidden until the result panel.
+  const announcedSide: DokoSide | null = state.announcements.re
+    ? 're'
+    : state.announcements.kontra
+    ? 'kontra'
+    : null;
+  const seats: SeatView[] = ALL_SEATS.map((seat) => {
+    const partyVisible =
+      seat === HUMAN ||
+      (announcedSide !== null && state.parties[seat] === announcedSide);
+    return {
+      seat,
+      name: seatName(seat),
+      cardCount: state.hands[seat]?.length ?? 0,
+      isHuman: seat === HUMAN,
+      role: partyVisible ? partyLabel(state.parties[seat]) : undefined,
+    };
+  });
 
   const scored = state.phase === 'scored' ? scoreRound(state) : null;
   const bestPoints = progress.doppelkopf.bestPoints;

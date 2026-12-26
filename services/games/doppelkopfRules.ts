@@ -27,7 +27,9 @@
  * - Parties: a seat holding at least one Kreuz-Dame is 're', every other
  *   seat is 'kontra'. Holding both Kreuz-Damen therefore makes that seat the
  *   whole Re party and leaves the other three Kontra. The parties are fixed
- *   at deal time and stored in state.parties.
+ *   at deal time and stored in state.parties; a player knows only its own
+ *   party until a side announces Re or Kontra, so the screen and the bot
+ *   policy reveal a seat's party only when its side has announced.
  * - Announcements (phase 'announce', before trick one): a seat may announce
  *   only its own side's Re or Kontra once, and may set keine 90, keine 60,
  *   keine 30 or schwarz for its side while that announcement is still null
@@ -66,8 +68,10 @@
  *   legal card wins, take the trick with the cheapest winning card; else
  *   play the lowest legal card.
  * - Partner dump: in third or fourth seat, when the current trick winner is
- *   a partner, play the legal card with the highest card points instead of
- *   the positional rule above.
+ *   a known partner, play the legal card with the highest card points instead
+ *   of the positional rule above. A bot knows only its own party and the side
+ *   that has announced Re or Kontra; a seat whose side has not announced is
+ *   never treated as a partner.
  * - Strength order for the bot: trump cards are 100 + trumpRank (trumps beat
  *   all plain cards), plain cards use the plain rank A 4, 10 3, K 2, 9 1.
  *   "Cheapest winning" is the lowest-strength card that would win the trick
@@ -164,6 +168,18 @@ function isAnnouncement(value: unknown): value is DokoAnnouncement {
 function partyOf(state: DokoState, seat: DokoSeat): DokoSide {
   const party = state?.parties?.[seat];
   return party === 're' ? 're' : 'kontra';
+}
+
+/** The side that has publicly announced Re or Kontra, or null for neither. */
+function announcedSide(state: DokoState): DokoSide | null {
+  const announced = state?.announcements;
+  if (announced?.re === true) {
+    return 're';
+  }
+  if (announced?.kontra === true) {
+    return 'kontra';
+  }
+  return null;
 }
 
 function handOf(state: DokoState, seat: DokoSeat): readonly Card[] {
@@ -799,9 +815,13 @@ export function botMove(state: DokoState, seat: DokoSeat): DokoMove | null {
   }
   const position = trick.length;
   const currentWinner = trickWinner(trick);
+  const ownParty = partyOf(state, seat);
+  const announced = announcedSide(state);
   const partnerWinning =
-    partyOf(state, currentWinner) === partyOf(state, seat) &&
-    currentWinner !== seat;
+    currentWinner !== seat &&
+    announced !== null &&
+    partyOf(state, currentWinner) === announced &&
+    announced === ownParty;
   if (position >= 2 && partnerWinning) {
     const card = pickHighestPoints(legal);
     return card === null ? null : { kind: 'play', card };
@@ -836,4 +856,47 @@ export function botMove(state: DokoState, seat: DokoSeat): DokoMove | null {
   }
   const card = pickLowest(legal);
   return card === null ? null : { kind: 'play', card };
+}
+
+/**
+ * The next bot announcement pending in the announce phase, or null when no
+ * bot has one left. Seats are scanned in order and the move is only returned
+ * when `applyMove` accepts it, so an inapplicable bot proposal is skipped.
+ */
+export function pendingBotAnnouncement(
+  state: DokoState,
+): { seat: DokoSeat; move: DokoMove } | null {
+  if (!state || state.phase !== 'announce') {
+    return null;
+  }
+  for (const seat of [1, 2, 3] as const) {
+    const move = botMove(state, seat);
+    if (move === null || move.kind !== 'announce') {
+      continue;
+    }
+    const next = applyMove(state, seat, move);
+    if (next !== state) {
+      return { seat, move };
+    }
+  }
+  return null;
+}
+
+/**
+ * Applies every pending bot announcement in seat order and returns the state.
+ * Call before `continue` so play starts with the announcements the bots had
+ * already decided on; no pending announcement survives the transition.
+ */
+export function drainBotAnnouncements(state: DokoState): DokoState {
+  let current = state;
+  let pending = pendingBotAnnouncement(current);
+  while (pending !== null) {
+    const next = applyMove(current, pending.seat, pending.move);
+    if (next === current) {
+      break;
+    }
+    current = next;
+    pending = pendingBotAnnouncement(current);
+  }
+  return current;
 }
