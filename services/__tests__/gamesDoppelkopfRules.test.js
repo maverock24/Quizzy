@@ -424,6 +424,17 @@ describe('doppelkopfRules', () => {
     expect(kontraMissed.value).toBe(1);
   });
 
+  it('gives 120 Re points with both announcements missed to Kontra', () => {
+    const scored = scoreRound(
+      stateOf({
+        tricks: [...tricksFor(120, 0), ...tricksFor(119, 2)],
+        announcements: announcementsOf({ re: true, kontra: true }),
+      }),
+    );
+    expect(scored.winner).toBe('kontra');
+    expect(scored.value).toBe(1);
+  });
+
   it('requires 151, 181, 211 and 240 for keine 90, 60, 30 and schwarz', () => {
     const cases = [
       ['no90', 151],

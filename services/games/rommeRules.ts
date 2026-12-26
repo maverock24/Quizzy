@@ -40,16 +40,18 @@
  * - Scoring (scoreRound, D12): each loser loses the sum of remaining hand
  *   card values (joker 20), the winner gains the sum of all losses; a
  *   hand-rommé (the opening player goes out on the opening turn, before any
- *   other seat has acted or melded) doubles every value; if the talon runs
- *   out first every player loses their hand value and there is no winner.
+ *   other seat has acted and before anyone melded) doubles every value; if
+ *   the talon runs out first every player loses their hand value and there
+ *   is no winner.
  *   `losses[seat]` is the points that seat loses: losers hold their positive
  *   loss, the winner holds 0, and the winner's gain is the sum of the other
  *   entries. `humanPenalty` is 0 when the human (seat 0) goes out and seat
  *   0's loss otherwise.
  * - `firstTurnMelded` records whether a meld or layoff was laid during the
  *   opening turn (before the first discard). The hand-rommé double itself is
- *   decided from the go-out: the winner is Vorhand and at most the opening
- *   discard exists.
+ *   decided from the go-out: the winner is Vorhand, at most the opening
+ *   discard exists, and `firstTurnMelded` is false, so a Vorhand who melds
+ *   before going out on turn one is not doubled.
  *
  * Bot policy (botMove, deterministic, ties broken by card id ascending):
  * - Draws whenever the phase is 'draw'.
@@ -666,7 +668,10 @@ export function scoreRound(state: RommeState): {
     return { winner: null, losses, humanPenalty: losses[0] ?? 0 };
   }
   const vorhand = vorhandOf(state.dealer, count);
-  const handRomme = winner === vorhand && state.discards.length <= 1;
+  const handRomme =
+    winner === vorhand &&
+    state.discards.length <= 1 &&
+    state.firstTurnMelded !== true;
   const multiplier = handRomme ? 2 : 1;
   const losses = handValues.map((value, seat) =>
     seat === winner ? 0 : value * multiplier,

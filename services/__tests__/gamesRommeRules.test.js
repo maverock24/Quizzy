@@ -328,6 +328,38 @@ describe('rommeRules', () => {
     expect(scoreRound(normal).losses).toEqual([0, 11, 10]);
   });
 
+  it('doubles only when Vorhand goes out on turn one before anyone melded', () => {
+    const silent = stateOf({
+      hands: [cardsOf(['3C']), cardsOf(['AH']), cardsOf(['KH'])],
+      turn: 0,
+    });
+    const wentOut = applyMove(silent, 0, {
+      kind: 'discard',
+      card: card('3C'),
+    });
+    expect(wentOut.firstTurnMelded).toBe(false);
+    expect(scoreRound(wentOut).losses).toEqual([0, 22, 20]);
+
+    const firstMeld = cardsOf(['10H', 'JH', 'QH', 'KH']);
+    const melded = stateOf({
+      hands: [[...firstMeld, card('3C')], cardsOf(['AH']), cardsOf(['KH'])],
+      hasMelded: [false, false, false],
+      turn: 0,
+    });
+    const afterMeld = applyMove(melded, 0, {
+      kind: 'meld',
+      cards: firstMeld,
+    });
+    expect(afterMeld.firstTurnMelded).toBe(true);
+    const wentOutAfterMeld = applyMove(afterMeld, 0, {
+      kind: 'discard',
+      card: card('3C'),
+    });
+    expect(wentOutAfterMeld.winner).toBe(0);
+    expect(wentOutAfterMeld.firstTurnMelded).toBe(true);
+    expect(scoreRound(wentOutAfterMeld).losses).toEqual([0, 11, 10]);
+  });
+
   it('charges every player their hand value when the talon runs out first', () => {
     const state = stateOf({
       hands: [cardsOf(['AH']), cardsOf(['KC', '2D']), cardsOf(['1J', '3S'])],
