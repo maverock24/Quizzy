@@ -89,7 +89,8 @@ type ScreenName =
   | 'dame-capture'
   | 'skat'
   | 'romme'
-  | 'doppelkopf';
+  | 'doppelkopf'
+  | 'maumau';
 
 type Screen = {
   name: ScreenName;
@@ -283,6 +284,22 @@ const ROWS: Row[] = [
     selector: '[data-testid="doppelkopf-turn"]',
     kind: 'text',
   },
+
+  // Mau-Mau as it opens: the seat names, HUD lines, hint, hand controls and
+  // table. The two controls are out of play at the opening hand, so their
+  // borders are measured whenever they are live.
+  { screen: 'maumau', selector: 'body', kind: 'text' },
+  { screen: 'maumau', selector: '[data-testid="maumau-turn"]', kind: 'text' },
+  {
+    screen: 'maumau',
+    selector: '[data-testid="maumau-draw"]',
+    kind: 'border',
+  },
+  {
+    screen: 'maumau',
+    selector: '[data-testid="maumau-mau"]',
+    kind: 'border',
+  },
 ];
 
 /**
@@ -308,6 +325,7 @@ const SCREENS: Screen[] = [
   { name: 'skat', path: '/games/skat' },
   { name: 'romme', path: '/games/romme' },
   { name: 'doppelkopf', path: '/games/doppelkopf' },
+  { name: 'maumau', path: '/games/maumau' },
 ];
 
 /**
@@ -1149,6 +1167,7 @@ const FIT_BOARDS: Record<string, string> = {
   skat: 'skat-table',
   romme: 'romme-table',
   doppelkopf: 'doppelkopf-table',
+  maumau: 'maumau-table',
 };
 
 /* -------------------------------------------------------------------- tests */

@@ -36,7 +36,8 @@ type GameRoute =
   | '/games/grammar'
   | '/games/skat'
   | '/games/romme'
-  | '/games/doppelkopf';
+  | '/games/doppelkopf'
+  | '/games/maumau';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -236,6 +237,32 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.doppelkopf,
     route: '/games/doppelkopf',
+  },
+  {
+    id: 'maumau',
+    titleKey: 'kids_game_maumau_title',
+    descKey: 'kids_game_maumau_desc',
+    bestKey: 'kids_game_best_points',
+    metric: 'points',
+    group: 'cards',
+    icon: (
+      <View style={cardDiscs}>
+        <CardFace
+          face="7H"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="7♥"
+        />
+        <CardFace
+          face="JH"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="J♥"
+        />
+      </View>
+    ),
+    accent: ACCENTS.maumau,
+    route: '/games/maumau',
   },
 ];
 

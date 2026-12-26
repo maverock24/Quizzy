@@ -48,6 +48,7 @@ const GAME_CARDS: GameCardCase[] = [
     path: '/games/doppelkopf',
     boardTestId: 'doppelkopf-table',
   },
+  { id: 'maumau', path: '/games/maumau', boardTestId: 'maumau-table' },
 ];
 
 /**
@@ -617,7 +618,7 @@ test.describe('games', () => {
     await context.close();
   });
 
-  test('the hub shows ten game cards and each opens its own screen', async () => {
+  test('the hub shows every game card and each opens its own screen', async () => {
     for (const card of GAME_CARDS) {
       await expect(page.getByTestId(`game-card-${card.id}`)).toBeVisible();
     }
@@ -633,8 +634,8 @@ test.describe('games', () => {
     );
     await expect(cards).toHaveCount(GAME_CARDS.length);
 
-    // The three group headings, and the three-four-three split no count can see:
-    // each card's nearest ancestor holding a group heading is its group.
+    // The three group headings, and which group each card sits in: each
+    // card's nearest ancestor holding a group heading is its group.
     await expect(page.getByTestId('games-group-classics')).toBeVisible();
     await expect(page.getByTestId('games-group-english')).toBeVisible();
     await expect(page.getByTestId('games-group-cards')).toBeVisible();
@@ -660,6 +661,7 @@ test.describe('games', () => {
       'games-group-english',
       'games-group-english',
       'games-group-english',
+      'games-group-cards',
       'games-group-cards',
       'games-group-cards',
       'games-group-cards',
