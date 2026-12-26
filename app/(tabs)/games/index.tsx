@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '@/components/games/GameCard';
+import { CardFace } from '@/components/games/cards/CardFace';
 import {
   ACCENTS,
   CONTENT_BOTTOM_PADDING,
@@ -19,6 +20,7 @@ import WhiteDisc from '@/assets/games/pieces/26aa.svg';
 import { Entrance } from '@/components/Entrance';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
+import { CARD_ASPECT } from '@/services/games/cardLayout';
 import { GameId, GameResult } from '@/services/games/gameProgress';
 import { ROUND_WORDS } from '@/services/games/englishWords';
 import { rightFirstTime } from '@/services/games/listeningRules';
@@ -31,7 +33,8 @@ type GameRoute =
   | '/games/words'
   | '/games/spelling'
   | '/games/listening'
-  | '/games/grammar';
+  | '/games/grammar'
+  | '/games/skat';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -39,11 +42,15 @@ const cardIcon = TYPE.icon;
 /** Side of the two small discs in the Dame card's icon well. */
 const CARD_DISC = 22;
 
+/** Width and height of the two card faces in the Skat card's icon well. */
+const CARD_FACE_WIDTH = 22;
+const CARD_FACE_HEIGHT = Math.round(CARD_FACE_WIDTH / CARD_ASPECT);
+
 /** The Dame card shows the two pieces side by side, as the board draws them. */
 const cardDiscs = { flexDirection: 'row', gap: 6 } as const;
 
-/** The two headings the hub's cards sit under. */
-type GameGroupId = 'classics' | 'english';
+/** The headings the hub's cards sit under. */
+type GameGroupId = 'classics' | 'english' | 'cards';
 
 type GameEntry = {
   id: GameId;
@@ -57,7 +64,7 @@ type GameEntry = {
    * How a finished round is counted, which decides the shape of the best line.
    * `hints`, `misses` and `right` arrive with the games that store them.
    */
-  metric: 'moves' | 'hints' | 'misses' | 'right';
+  metric: 'moves' | 'hints' | 'misses' | 'right' | 'points';
   group: GameGroupId;
   /** A node, not a string: the well holds a glyph today and art later. */
   icon: React.ReactNode;
@@ -150,6 +157,32 @@ const GAMES: GameEntry[] = [
     accent: ACCENTS.grammar,
     route: '/games/grammar',
   },
+  {
+    id: 'skat',
+    titleKey: 'kids_game_skat_title',
+    descKey: 'kids_game_skat_desc',
+    bestKey: 'kids_game_best_points',
+    metric: 'points',
+    group: 'cards',
+    icon: (
+      <View style={cardDiscs}>
+        <CardFace
+          face="AS"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="A♠"
+        />
+        <CardFace
+          face="KH"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="K♥"
+        />
+      </View>
+    ),
+    accent: ACCENTS.skat,
+    route: '/games/skat',
+  },
 ];
 
 /**
@@ -163,6 +196,7 @@ const GAME_GROUPS: {
 }[] = [
   { id: 'classics', titleKey: 'kids_game_group_classics', headingIndex: 0 },
   { id: 'english', titleKey: 'kids_game_group_english', headingIndex: 3 },
+  { id: 'cards', titleKey: 'kids_game_group_cards', headingIndex: 7 },
 ];
 
 export default function GamesHubScreen() {
@@ -201,6 +235,10 @@ export default function GamesHubScreen() {
               right: rightFirstTime(result.bestTries),
               total: ROUND_WORDS,
             })
+          : undefined;
+      case 'points':
+        return result.bestPoints !== undefined
+          ? t(game.bestKey, { points: result.bestPoints })
           : undefined;
     }
   };

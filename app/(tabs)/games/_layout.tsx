@@ -11,6 +11,7 @@ export default function GamesLayout() {
       <Stack.Screen name="spelling" options={{ headerShown: false }} />
       <Stack.Screen name="listening" options={{ headerShown: false }} />
       <Stack.Screen name="grammar" options={{ headerShown: false }} />
+      <Stack.Screen name="skat" options={{ headerShown: false }} />
     </Stack>
   );
 }

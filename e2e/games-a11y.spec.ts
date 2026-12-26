@@ -86,7 +86,8 @@ type ScreenName =
   | 'listening'
   | 'grammar'
   | 'dame'
-  | 'dame-capture';
+  | 'dame-capture'
+  | 'skat';
 
 type Screen = {
   name: ScreenName;
@@ -259,6 +260,10 @@ const ROWS: Row[] = [
     kind: 'border',
   },
   { screen: 'dame-capture', selector: '[data-a11y-marker]', kind: 'mark' },
+
+  // Skat as it opens: the seat names, HUD lines, hand controls and table.
+  { screen: 'skat', selector: 'body', kind: 'text' },
+  { screen: 'skat', selector: '[data-testid="skat-turn"]', kind: 'text' },
 ];
 
 /**
@@ -281,6 +286,7 @@ const SCREENS: Screen[] = [
     drive: findCapture,
     layout: false,
   },
+  { name: 'skat', path: '/games/skat' },
 ];
 
 /**
@@ -1119,6 +1125,7 @@ const FIT_BOARDS: Record<string, string> = {
   listening: 'listening-board',
   grammar: 'grammar-board',
   dame: 'dame-board',
+  skat: 'skat-table',
 };
 
 /* -------------------------------------------------------------------- tests */
