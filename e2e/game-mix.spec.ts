@@ -57,6 +57,8 @@ import {
  * page reads through `services/random.ts`. Every selector is a `testID`.
  */
 const SEED = 7;
+/** A second seed whose Mau-Mau hand reaches two cards on the human's own turn. */
+const MAUMAU_MAU_SEED = 1;
 /** Bounds on the bot-driven games so a stuck screen fails instead of looping. */
 const MAUMAU_STEP_CAP = 40;
 const MENSCH_TURNS = 4;
@@ -80,7 +82,10 @@ const MIX_CARDS = [
  * the app's random source pinned before the first draw. Copied from
  * `seedContext` in `e2e/cards.spec.ts`.
  */
-async function seedContext(browser: Browser): Promise<BrowserContext> {
+async function seedContext(
+  browser: Browser,
+  seed: number = SEED,
+): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -99,7 +104,7 @@ async function seedContext(browser: Browser): Promise<BrowserContext> {
       removeEventListener() {},
       getVoices: () => [],
     } as unknown as SpeechSynthesis;
-  }, String(SEED));
+  }, String(seed));
   return context;
 }
 
@@ -608,6 +613,91 @@ test.describe('game mix', () => {
           timeout: 30000,
         })
         .toBe(plan.freshHand.join(','));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('Mau-Mau disables Mau at five cards, enables it at two and disables it after the call', async ({
+    browser,
+  }) => {
+    const context = await seedContext(browser, MAUMAU_MAU_SEED);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    try {
+      await page.goto('/games/maumau', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('maumau-table')).toBeVisible();
+      const hand = page.locator('[data-testid^="maumau-hand-card-"]');
+      await expect(hand.first()).toBeVisible();
+      await expect(hand).toHaveCount(5);
+
+      const plan = mauPlan(randomFromSeed(MAUMAU_MAU_SEED));
+      expect(plan.moves.some((move) => move.kind === 'mau')).toBe(true);
+      expect(await handIds(page, 'maumau-hand')).toEqual(plan.hand);
+
+      await expect(page.getByTestId('maumau-mau')).toBeVisible();
+      await expect
+        .poll(() => controlDisabled(page, 'maumau-mau'), { timeout: 30000 })
+        .toBe(true);
+
+      const result = page.getByTestId('maumau-result');
+      let moveIndex = 0;
+      let steps = 0;
+      let calledAtTwo = false;
+      while (!(await isVisible(page, 'maumau-result'))) {
+        steps += 1;
+        if (steps > MAUMAU_STEP_CAP) {
+          throw new Error(
+            `maumau did not reach a result within ${MAUMAU_STEP_CAP} steps`,
+          );
+        }
+        await waitForHumanTurnOrResult(
+          page,
+          'maumau-table',
+          [1, 2],
+          'maumau-result',
+        );
+        if (await isVisible(page, 'maumau-result')) {
+          break;
+        }
+        const move = plan.moves[moveIndex];
+        if (move === undefined) {
+          throw new Error('maumau: no derived move left before the result');
+        }
+        moveIndex += 1;
+        if (move.kind === 'mau') {
+          await expect(hand).toHaveCount(2);
+          await expect
+            .poll(() => controlDisabled(page, 'maumau-mau'), {
+              timeout: 30000,
+            })
+            .toBe(false);
+          await page.getByTestId('maumau-mau').click({ force: true });
+          await expect
+            .poll(() => controlDisabled(page, 'maumau-mau'), {
+              timeout: 30000,
+            })
+            .toBe(true);
+          calledAtTwo = true;
+          continue;
+        }
+        if (move.kind === 'draw') {
+          await page.getByTestId('maumau-draw').click({ force: true });
+        } else {
+          const card = page.getByTestId(`maumau-hand-card-${move.cardId}`);
+          await card.click({ force: true });
+          if (move.wish !== undefined) {
+            await expect(page.getByTestId('maumau-suits')).toBeVisible();
+            await page
+              .getByTestId(`maumau-suit-${move.wish.toLowerCase()}`)
+              .click({ force: true });
+          }
+          await expect(card).toHaveCount(0);
+        }
+        await waitForBotTurnOrResult(page);
+      }
+      expect(calledAtTwo).toBe(true);
+      await expect(result).toBeVisible();
     } finally {
       await context.close();
     }
