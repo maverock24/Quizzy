@@ -13,6 +13,8 @@ type CardHandProps = {
   selectedId: string | null;
   /** Cards that may legally be played now; each carries the gold ring. */
   playableIds: readonly string[];
+  /** Cards that are illegal on the human's turn; each is dimmed but pressable. */
+  illegalIds?: readonly string[];
   /** The hand's measured layout: card size, overlap step, rows and height. */
   geometry: HandGeometry;
   /** Already translated: what a reader hears for this card. */
@@ -28,13 +30,15 @@ type CardHandProps = {
  * `handGeometryFor`: cards sit `geometry.step` apart, wrap onto a second row
  * when the hand does not fit one, turn by `fanAngleFor` around a far origin,
  * the selected card lifts by `geometry.lift` with a shadow, and playable cards
- * carry the gold ring. No card is dimmed: a card that cannot be played keeps
- * its full colour (D14).
+ * carry the gold ring. Cards illegal on the human's turn are dimmed (D4
+ * supersedes D14) but stay pressable, so a tap shows the illegal hint; they are
+ * never marked `aria-disabled`.
  */
 export function CardHand({
   cards,
   selectedId,
   playableIds,
+  illegalIds = [],
   geometry,
   labelFor,
   onCardPress,
@@ -56,6 +60,7 @@ export function CardHand({
       {cards.map((card, index) => {
         const selected = card.id === selectedId;
         const playable = playableIds.includes(card.id);
+        const dimmed = illegalIds.includes(card.id);
         const lift = selected ? maxLift : 0;
         const angle = fanAngleFor(index, count);
         const row = Math.floor(index / perRow);
@@ -70,6 +75,7 @@ export function CardHand({
             label={labelFor(card)}
             selected={selected}
             ring={playable}
+            dimmed={dimmed}
             onPress={() => onCardPress(card.id)}
             testID={`${testIDPrefix}-card-${card.id}`}
             style={[

@@ -26,6 +26,15 @@ export const FELT_GRADIENT: GradientColors = [
  */
 export const GOLD = '#F1D589';
 
+/**
+ * A card that cannot be played right now, dimmed rather than disabled (D4
+ * supersedes D14). 0.5 measured from rendered pixels: the black card
+ * watermark on the white card still clears 4.5:1 over the dark felt at 0.5.
+ * The card stays pressable so a tap shows the illegal hint and is never marked
+ * `aria-disabled`.
+ */
+export const ILLEGAL_CARD_OPACITY = 0.5;
+
 /** The table rim: a warm cream that reads against the felt and the page. */
 export const CREAM = '#F4E8CE';
 

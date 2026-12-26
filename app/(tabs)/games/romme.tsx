@@ -11,13 +11,14 @@ import {
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
 import { CardPeek } from '@/components/games/cards/CardPeek';
+import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
+  CARD_STATUS_HEIGHT,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
 } from '@/components/games/cards/cardScreen';
@@ -27,7 +28,6 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   BACK_ROW_HEIGHT,
-  BEST_TEXT,
   OVERLAY_PANEL,
   SECONDARY_TEXT,
   SPACING,
@@ -43,6 +43,8 @@ import { useGameProgress } from '@/hooks/useGameProgress';
 import { isJoker, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
 import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
+import { eventForRomme } from '@/services/games/cardStatus';
+import type { CardEvent } from '@/services/games/cardStatus';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -84,12 +86,14 @@ const ROMME_BASE_CHROME =
   RULES_HEIGHT +
   SEAT_ROW_HEIGHT +
   HUD_ROW_HEIGHT +
-  HINT_HEIGHT +
+  CARD_STATUS_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
 
 type HintKind = 'wait' | 'drawFirst' | null;
+/** A derived event plus the local redeal notice set by the seat picker. */
+type RommeEvent = CardEvent | { kind: 'redeal'; count: number };
 type ActionKind = 'draw' | 'meld' | 'discard';
 type SortMode = 'suit' | 'rank';
 
@@ -188,6 +192,9 @@ export default function RommeScreen() {
   /** Which meld the player picked when the selected card fits several. */
   const [meldChoice, setMeldChoice] = useState<number | null>(null);
   const [hint, setHint] = useState<HintKind>(null);
+  /** The last observable state transition, shown on the event line. */
+  const [event, setEvent] = useState<RommeEvent | null>(null);
+  const prevStateRef = useRef(state);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round records and pays out once, however many renders follow. */
@@ -241,6 +248,18 @@ export default function RommeScreen() {
     awardGameXp(rewardFor(improved));
   }, [state, record, awardGameXp, clearBotTimer]);
 
+  // Name what just happened, one transition at a time.
+  useEffect(() => {
+    if (state === prevStateRef.current) {
+      return;
+    }
+    const nextEvent = eventForRomme(prevStateRef.current, state);
+    if (nextEvent !== null) {
+      setEvent(nextEvent);
+    }
+    prevStateRef.current = state;
+  }, [state]);
+
   const humanTurn = state.phase !== 'scored' && state.turn === HUMAN;
   const humanHand = state.hands[HUMAN] ?? [];
   const sortedHand = sortForDisplay(humanHand, sortMode);
@@ -272,9 +291,11 @@ export default function RommeScreen() {
     layoffFits[0] ??
     null;
 
-  // D14: the gold ring marks the cards that are legal right now, never the
+  // The gold ring marks the cards that are legal right now, never the
   // selection: a card that fits some meld, or one that turns the current
   // selection into a legal meld (worth 40 or more while the first meld is due).
+  // Romme keeps full colour (D4 supersedes D14): any single card can be
+  // discarded while the human is in play, so no card is illegal.
   const layoffIds = new Set(humanLayoffs.map((entry) => entry.card.id));
   const playableIds =
     humanTurn && state.phase === 'play'
@@ -325,13 +346,20 @@ export default function RommeScreen() {
         ? t('kids_game_romme_hint_first_meld')
         : ''
       : '';
-  const baseHint = !humanTurn
-    ? ''
-    : state.phase === 'draw'
-    ? t('kids_game_romme_prompt_draw')
-    : needsFirstMeld
-    ? t('kids_game_romme_prompt_first_meld')
-    : t('kids_game_romme_prompt_play');
+  const twoPickedHint =
+    humanTurn && state.phase === 'play' && selectedCards.length === 2
+      ? t('kids_game_romme_hint_two_picked')
+      : '';
+  const baseHint =
+    state.phase === 'scored'
+      ? ''
+      : !humanTurn
+      ? t('kids_game_romme_hint_wait')
+      : state.phase === 'draw'
+      ? t('kids_game_romme_prompt_draw')
+      : needsFirstMeld
+      ? t('kids_game_romme_prompt_first_meld')
+      : t('kids_game_romme_prompt_play');
   const hintText =
     hint === 'wait'
       ? t('kids_game_romme_hint_wait')
@@ -339,6 +367,8 @@ export default function RommeScreen() {
       ? t('kids_game_romme_hint_draw_first')
       : invalidMeldHint !== ''
       ? invalidMeldHint
+      : twoPickedHint !== ''
+      ? twoPickedHint
       : baseHint;
 
   const selectedId =
@@ -429,6 +459,7 @@ export default function RommeScreen() {
     setSelectedIds([]);
     setMeldChoice(null);
     setHint(null);
+    setEvent(null);
   };
 
   const changeSeatCount = (next: 2 | 3 | 4) => {
@@ -442,6 +473,7 @@ export default function RommeScreen() {
     setSelectedIds([]);
     setMeldChoice(null);
     setHint(null);
+    setEvent({ kind: 'redeal', count: next });
     tap();
   };
 
@@ -476,6 +508,42 @@ export default function RommeScreen() {
     state.turn === HUMAN
       ? t('kids_game_romme_turn_you')
       : t('kids_game_romme_turn_bot', { seat: seatName(state.turn) });
+
+  const phaseLabel =
+    state.phase === 'draw'
+      ? t('kids_game_romme_phase_draw')
+      : t('kids_game_romme_phase_play');
+
+  const eventText = (() => {
+    if (event === null) {
+      return '';
+    }
+    if (event.kind === 'redeal') {
+      return t('kids_game_romme_hint_redeal', { count: event.count });
+    }
+    const key = cardEventKey(event.kind);
+    switch (event.kind) {
+      case 'draw':
+        return t(key, { seat: seatName(event.seat as RommeSeat) });
+      case 'meld':
+        return t(key, {
+          seat: seatName(event.seat as RommeSeat),
+          count: event.count,
+        });
+      case 'layoff':
+        return t(key, {
+          seat: seatName(event.seat as RommeSeat),
+          count: event.count,
+        });
+      case 'discardCard':
+        return t(key, {
+          seat: seatName(event.seat as RommeSeat),
+          card: cardLabel(event.card),
+        });
+      default:
+        return '';
+    }
+  })();
 
   const seats: SeatView[] = Array.from(
     { length: state.seatCount },
@@ -597,16 +665,14 @@ export default function RommeScreen() {
 
       <View style={styles.hud}>
         <Text style={styles.turn} testID="romme-turn">
-          {turnText}
+          {`${phaseLabel} · ${turnText}`}
         </Text>
         <Text style={styles.hudText} testID="romme-talon">
           {t('kids_game_romme_talon_line', { count: state.talon.length })}
         </Text>
       </View>
 
-      <Text style={styles.hint} testID="romme-hint">
-        {hintText}
-      </Text>
+      <CardStatus prefix="romme" hint={hintText} event={eventText} />
 
       <Entrance index={4}>
         <CardTable
@@ -752,14 +818,6 @@ const styles = StyleSheet.create({
   hudText: {
     ...TYPE.hud,
     lineHeight: 20,
-  },
-  hint: {
-    minHeight: 20,
-    marginBottom: SPACING.section,
-    fontSize: 13,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: BEST_TEXT,
   },
   handArea: {
     marginTop: SPACING.section,

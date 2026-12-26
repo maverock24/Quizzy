@@ -11,13 +11,14 @@ import {
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
 import { CardPeek } from '@/components/games/cards/CardPeek';
+import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
+  CARD_STATUS_HEIGHT,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
 } from '@/components/games/cards/cardScreen';
@@ -27,7 +28,6 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   BACK_ROW_HEIGHT,
-  BEST_TEXT,
   OVERLAY_PANEL,
   SECONDARY_TEXT,
   SPACING,
@@ -42,6 +42,8 @@ import { useGameProgress } from '@/hooks/useGameProgress';
 import { SUITS, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
 import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
+import { eventForMauMau } from '@/services/games/cardStatus';
+import type { CardEvent } from '@/services/games/cardStatus';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -70,7 +72,7 @@ export const MAUMAU_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
-  HINT_HEIGHT +
+  CARD_STATUS_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -96,6 +98,9 @@ export default function MauMauScreen() {
   /** The card shown in the enlarge peek, or null while it is closed. */
   const [peekId, setPeekId] = useState<string | null>(null);
   const [hint, setHint] = useState<HintKind>(null);
+  /** The last observable state transition, shown on the event line. */
+  const [event, setEvent] = useState<CardEvent | null>(null);
+  const prevStateRef = useRef(state);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished hand records and pays out once, however many renders follow. */
@@ -147,10 +152,28 @@ export default function MauMauScreen() {
     awardGameXp(rewardFor(improved));
   }, [state, record, awardGameXp, clearBotTimer]);
 
+  // Name what just happened, one transition at a time.
+  useEffect(() => {
+    if (state === prevStateRef.current) {
+      return;
+    }
+    const nextEvent = eventForMauMau(prevStateRef.current, state);
+    if (nextEvent !== null) {
+      setEvent(nextEvent);
+    }
+    prevStateRef.current = state;
+  }, [state]);
+
   const humanCards = state.hands[HUMAN] ?? [];
   const isHumanTurn = state.phase === 'play' && state.turn === HUMAN;
   const plays = isHumanTurn ? legalPlays(state) : [];
   const playableIds = pendingCard === null ? plays.map((card) => card.id) : [];
+  const illegalIds =
+    isHumanTurn && pendingCard === null
+      ? humanCards
+          .filter((card) => !plays.some((play) => play.id === card.id))
+          .map((card) => card.id)
+      : [];
   const canDraw = isHumanTurn && plays.length === 0;
   const canMau =
     isHumanTurn && humanCards.length === 2 && !state.mauCalled[HUMAN];
@@ -253,6 +276,7 @@ export default function MauMauScreen() {
     setSelected(null);
     setPendingCard(null);
     setHint(null);
+    setEvent(null);
   };
 
   const seatName = (seat: MauMauSeat): string =>
@@ -288,6 +312,35 @@ export default function MauMauScreen() {
       ? t('kids_game_maumau_turn_you')
       : t('kids_game_maumau_turn_bot', { seat: seatName(state.turn) });
 
+  const phaseLabel = t('kids_game_maumau_phase_play');
+
+  const eventText = (() => {
+    if (event === null) {
+      return '';
+    }
+    const key = cardEventKey(event.kind);
+    switch (event.kind) {
+      case 'play':
+        return t(key, {
+          seat: seatName(event.seat as MauMauSeat),
+          card: cardLabel(event.card),
+        });
+      case 'wish':
+        return t(key, {
+          seat: seatName(event.seat as MauMauSeat),
+          suit: suitLabel(event.suit),
+        });
+      case 'draw':
+      case 'drawTwo':
+      case 'skip':
+      case 'mau':
+      case 'penalty':
+        return t(key, { seat: seatName(event.seat as MauMauSeat) });
+      default:
+        return '';
+    }
+  })();
+
   const hintText =
     pendingCard !== null
       ? t('kids_game_maumau_hint_wish')
@@ -299,7 +352,7 @@ export default function MauMauScreen() {
       ? t('kids_game_maumau_hint_wait')
       : plays.length === 0
       ? t('kids_game_maumau_hint_draw')
-      : '';
+      : t('kids_game_maumau_prompt_play');
 
   const seats: SeatView[] = [
     {
@@ -387,16 +440,22 @@ export default function MauMauScreen() {
 
       <View style={styles.hud}>
         <Text style={styles.turn} testID="maumau-turn">
-          {turnText}
+          {`${phaseLabel} · ${turnText}`}
         </Text>
-        <Text style={styles.hudText} testID="maumau-best">
-          {seatBestLine}
-        </Text>
+        {state.wish !== null ? (
+          <Text style={styles.hudText} testID="maumau-wish">
+            {t('kids_game_maumau_wish_line', {
+              suit: suitLabel(state.wish),
+            })}
+          </Text>
+        ) : (
+          <Text style={styles.hudText} testID="maumau-best">
+            {seatBestLine}
+          </Text>
+        )}
       </View>
 
-      <Text style={styles.hint} testID="maumau-hint">
-        {hintText}
-      </Text>
+      <CardStatus prefix="maumau" hint={hintText} event={eventText} />
 
       <Entrance index={4}>
         <CardTable
@@ -418,6 +477,7 @@ export default function MauMauScreen() {
             cards={humanCards}
             selectedId={selected}
             playableIds={playableIds}
+            illegalIds={illegalIds}
             geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
@@ -508,14 +568,6 @@ const styles = StyleSheet.create({
   hudText: {
     ...TYPE.hud,
     lineHeight: 20,
-  },
-  hint: {
-    minHeight: 20,
-    marginBottom: SPACING.section,
-    fontSize: 13,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: BEST_TEXT,
   },
   handArea: {
     marginTop: SPACING.section,

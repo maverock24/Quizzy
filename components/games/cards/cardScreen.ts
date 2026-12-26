@@ -27,6 +27,10 @@ export const RULES_HEIGHT = 18 * 2 + SPACING.section;
 export const HUD_ROW_HEIGHT = 20 + SPACING.section;
 /** The hint line's held 20 px and its gap. */
 export const HINT_HEIGHT = 20 + SPACING.section;
+/** The one-line event slot under the hint. */
+export const CARD_EVENT_HEIGHT = 20;
+/** The hint line plus the event line: what the status block holds. */
+export const CARD_STATUS_HEIGHT = HINT_HEIGHT + CARD_EVENT_HEIGHT;
 
 /** Neutral control styles shared by the card screens; accents stay local. */
 export const CARD_CONTROL_STYLES: {

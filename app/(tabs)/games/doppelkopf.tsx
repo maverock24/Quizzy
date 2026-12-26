@@ -11,10 +11,12 @@ import {
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
 import { CardPeek } from '@/components/games/cards/CardPeek';
+import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
+  CARD_EVENT_HEIGHT,
   CONTROL_GAP,
   CONTROL_HEIGHT,
   HINT_HEIGHT,
@@ -27,7 +29,6 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   BACK_ROW_HEIGHT,
-  BEST_TEXT,
   OVERLAY_PANEL,
   SECONDARY_TEXT,
   SPACING,
@@ -43,6 +44,8 @@ import { useGameProgress } from '@/hooks/useGameProgress';
 import { rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
 import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
+import { eventForDoppelkopf } from '@/services/games/cardStatus';
+import type { CardEvent } from '@/services/games/cardStatus';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -74,17 +77,16 @@ const ALL_SEATS: readonly DokoSeat[] = [0, 1, 2, 3];
 const ANNOUNCE_ROWS_HEIGHT = CONTROL_HEIGHT * 2 + CONTROL_GAP + SPACING.section;
 
 /**
- * What the table does not get: the shell's back row, this screen's own rules,
- * HUD and hint lines, the announcement chips row and the control row. The
- * hand's real height is added by `handGeometryFor` below, so no card size is
- * summed in here.
+ * What the table does not get, before the phase's extra rows: the shell's back
+ * row, this screen's own rules, HUD and status lines, and the control row. The
+ * announcement chips count only in `announce` and the event line only once
+ * play starts. The hand's real height is added by `handGeometryFor` below.
  */
 const DOPPELKOPF_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
   HINT_HEIGHT +
-  ANNOUNCE_ROWS_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -163,6 +165,9 @@ export default function DoppelkopfScreen() {
     readonly DokoAnnouncement[]
   >([]);
   const [hint, setHint] = useState<HintKind | null>(null);
+  /** The last observable state transition, shown on the event line. */
+  const [event, setEvent] = useState<CardEvent | null>(null);
+  const prevStateRef = useRef(state);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round records and pays out once, however many renders follow. */
@@ -228,16 +233,37 @@ export default function DoppelkopfScreen() {
     awardGameXp(rewardFor(improved));
   }, [state, record, awardGameXp, clearBotTimer]);
 
+  // Name what just happened, one transition at a time.
+  useEffect(() => {
+    if (state === prevStateRef.current) {
+      return;
+    }
+    const nextEvent = eventForDoppelkopf(prevStateRef.current, state);
+    if (nextEvent !== null) {
+      setEvent(nextEvent);
+    }
+    prevStateRef.current = state;
+  }, [state]);
+
   const humanCards = state.hands[HUMAN] ?? [];
   const sortedHand = sortHand(humanCards, sortMode);
   const isHumanTurn = state.phase === 'play' && state.turn === HUMAN;
   const legalIds = isHumanTurn
     ? legalCards(state, HUMAN).map((card) => card.id)
     : [];
+  const illegalIds =
+    state.phase === 'play' && isHumanTurn
+      ? humanCards
+          .filter((card) => !legalIds.includes(card.id))
+          .map((card) => card.id)
+      : [];
   const announceOptions =
     state.phase === 'announce' ? legalAnnouncements(state, HUMAN) : [];
 
-  const baseChrome = DOPPELKOPF_BASE_CHROME;
+  const extraRows =
+    (state.phase === 'announce' ? ANNOUNCE_ROWS_HEIGHT : 0) +
+    (state.phase === 'announce' ? 0 : CARD_EVENT_HEIGHT);
+  const baseChrome = DOPPELKOPF_BASE_CHROME + extraRows;
   const hand = handGeometryFor(
     contentWidth(width),
     Math.max(humanCards.length, 1),
@@ -358,6 +384,7 @@ export default function DoppelkopfScreen() {
     setPickedAnnouncements([]);
     setSortMode('trump');
     setHint(null);
+    setEvent(null);
   };
 
   const seatName = (seat: DokoSeat): string =>
@@ -407,20 +434,59 @@ export default function DoppelkopfScreen() {
     t('kids_game_card_back', { seat: seatName, n: cardIndex + 1 });
 
   const turnText =
-    state.phase === 'announce'
-      ? t('kids_game_doppelkopf_phase_announce')
-      : state.turn === HUMAN
+    state.phase === 'announce' || state.turn === HUMAN
       ? t('kids_game_doppelkopf_turn_you')
       : t('kids_game_doppelkopf_turn_bot', {
           seat: seatName(state.turn),
         });
 
+  const phaseLabel =
+    state.phase === 'announce'
+      ? t('kids_game_doppelkopf_phase_announce')
+      : t('kids_game_doppelkopf_phase_play');
+
+  const eventText = (() => {
+    if (event === null) {
+      return '';
+    }
+    const key = cardEventKey(event.kind);
+    switch (event.kind) {
+      case 'announce':
+        return t(key, {
+          announcement: announcementLabel(event.announcement),
+        });
+      case 'leads':
+        return t(key, { seat: seatName(event.seat as DokoSeat) });
+      case 'trick':
+        return t(key, {
+          seat: seatName(event.seat as DokoSeat),
+          points: event.points,
+        });
+      case 'play':
+        return t(key, {
+          seat: seatName(event.seat as DokoSeat),
+          card: cardLabel(event.card),
+        });
+      default:
+        return '';
+    }
+  })();
+
+  // The announce phase keeps a single status line: a bot announcement takes
+  // the hint line until the next one, and the announcement prompt is the
+  // fallback.
+  const announceEventText =
+    state.phase === 'announce' && event !== null && event.kind === 'announce'
+      ? eventText
+      : '';
   const baseHint =
     state.phase === 'announce'
-      ? t('kids_game_doppelkopf_prompt_announce')
+      ? announceEventText !== ''
+        ? announceEventText
+        : t('kids_game_doppelkopf_prompt_announce')
       : isHumanTurn
       ? t('kids_game_doppelkopf_prompt_play')
-      : '';
+      : t('kids_game_doppelkopf_hint_wait');
   const hintText =
     hint === 'announceFirst'
       ? t('kids_game_doppelkopf_hint_announce_first')
@@ -550,7 +616,7 @@ export default function DoppelkopfScreen() {
 
       <View style={styles.hud}>
         <Text style={styles.turn} testID="doppelkopf-turn">
-          {turnText}
+          {`${phaseLabel} · ${turnText}`}
         </Text>
         <Text style={styles.hudText} testID="doppelkopf-party">
           {t('kids_game_doppelkopf_party_line', {
@@ -559,9 +625,12 @@ export default function DoppelkopfScreen() {
         </Text>
       </View>
 
-      <Text style={styles.hint} testID="doppelkopf-hint">
-        {hintText}
-      </Text>
+      <CardStatus
+        prefix="doppelkopf"
+        hint={hintText}
+        event={eventText}
+        showEvent={state.phase !== 'announce'}
+      />
 
       {state.phase === 'announce' ? (
         <View style={styles.chips} testID="doppelkopf-announcements">
@@ -605,6 +674,7 @@ export default function DoppelkopfScreen() {
             cards={sortedHand}
             selectedId={selected}
             playableIds={isHumanTurn ? legalIds : []}
+            illegalIds={illegalIds}
             geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
@@ -680,14 +750,6 @@ const styles = StyleSheet.create({
   hudText: {
     ...TYPE.hud,
     lineHeight: 20,
-  },
-  hint: {
-    minHeight: 20,
-    marginBottom: SPACING.section,
-    fontSize: 13,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: BEST_TEXT,
   },
   chips: {
     flexDirection: 'row',

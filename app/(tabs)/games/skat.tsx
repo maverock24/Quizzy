@@ -11,13 +11,14 @@ import {
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
 import { CardPeek } from '@/components/games/cards/CardPeek';
+import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
+  CARD_STATUS_HEIGHT,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
 } from '@/components/games/cards/cardScreen';
@@ -27,7 +28,6 @@ import { GamesScreenShell } from '@/components/games/GamesScreenShell';
 import {
   ACCENTS,
   BACK_ROW_HEIGHT,
-  BEST_TEXT,
   OVERLAY_PANEL,
   SECONDARY_TEXT,
   SPACING,
@@ -43,6 +43,8 @@ import { useGameProgress } from '@/hooks/useGameProgress';
 import { SUITS, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
 import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
+import { eventForSkat } from '@/services/games/cardStatus';
+import type { CardEvent } from '@/services/games/cardStatus';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -75,15 +77,23 @@ const CONTRACT_ROWS_HEIGHT = CONTROL_HEIGHT * 2 + CONTROL_GAP + SPACING.section;
 const CONTRACT_EXTRA_ROW = CONTROL_HEIGHT + CONTROL_GAP;
 
 /**
+ * The Skat HUD carries three items (phase banner and turn, bid line, points).
+ * At phone widths the longer phase banner wraps the row onto a second 20 px
+ * line plus the row's 12 px gap, which the one-line `HUD_ROW_HEIGHT` misses.
+ */
+const HUD_WRAP_HEIGHT = 20 + SPACING.section;
+
+/**
  * What the table does not get: the shell's back row, this screen's own rules,
- * HUD and hint lines, and the control row. The hand's real height is added by
- * `handGeometryFor` below, so no card size is summed in here.
+ * HUD and status lines, and the control row. The hand's real height is added
+ * by `handGeometryFor` below, so no card size is summed in here.
  */
 const SKAT_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
-  HINT_HEIGHT +
+  HUD_WRAP_HEIGHT +
+  CARD_STATUS_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -250,6 +260,9 @@ export default function SkatScreen() {
   const [sortMode, setSortMode] = useState<SortMode>('suit');
   const [draft, setDraft] = useState<ContractDraft>(INITIAL_DRAFT);
   const [hint, setHint] = useState<HintKind | null>(null);
+  /** The last observable state transition, shown on the event line. */
+  const [event, setEvent] = useState<CardEvent | null>(null);
+  const prevStateRef = useRef(state);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** A finished round records and pays out once, however many renders follow. */
@@ -304,6 +317,18 @@ export default function SkatScreen() {
     awardGameXp(rewardFor(improved));
   }, [state, record, awardGameXp, clearBotTimer]);
 
+  // Name what just happened, one transition at a time.
+  useEffect(() => {
+    if (state === prevStateRef.current) {
+      return;
+    }
+    const nextEvent = eventForSkat(prevStateRef.current, state);
+    if (nextEvent !== null) {
+      setEvent(nextEvent);
+    }
+    prevStateRef.current = state;
+  }, [state]);
+
   const humanCards = state.hands[HUMAN] ?? [];
   const sortedHand = sortHand(humanCards, sortMode, state.contract);
   const turnSeat = actingSeatNow(state);
@@ -319,6 +344,12 @@ export default function SkatScreen() {
     ? legalCards(state, HUMAN).map((card) => card.id)
     : [];
   const playableIds = isHumanTurn ? legalIds : needsDiscard ? picked : [];
+  const illegalIds =
+    state.phase === 'play' && isHumanTurn
+      ? humanCards
+          .filter((card) => !legalIds.includes(card.id))
+          .map((card) => card.id)
+      : [];
   const nextBidValue = isHumanBidding ? legalBids(state)[0] ?? null : null;
 
   const contractExtraRow = draft.kind !== 'null';
@@ -477,6 +508,7 @@ export default function SkatScreen() {
     setSortMode('suit');
     setDraft(INITIAL_DRAFT);
     setHint(null);
+    setEvent(null);
   };
 
   const seatName = (seat: SkatSeat): string =>
@@ -539,6 +571,56 @@ export default function SkatScreen() {
       ? t('kids_game_skat_turn_you')
       : t('kids_game_skat_turn_bot', { seat: seatName(turnSeat) });
 
+  const phaseLabel =
+    state.phase === 'bidding'
+      ? t('kids_game_skat_phase_bidding')
+      : state.phase === 'discard'
+      ? t('kids_game_skat_phase_discard')
+      : t('kids_game_skat_phase_play');
+
+  const declareContractLabel = (contract: 'suit' | 'grand' | 'null'): string =>
+    contract === 'suit'
+      ? t('kids_game_skat_contract_suit')
+      : contract === 'grand'
+      ? t('kids_game_skat_contract_grand')
+      : t('kids_game_skat_contract_null');
+
+  const eventText = (() => {
+    if (event === null) {
+      return '';
+    }
+    const key = cardEventKey(event.kind);
+    switch (event.kind) {
+      case 'bid':
+        return t(key, {
+          seat: seatName(event.seat as SkatSeat),
+          value: event.value,
+        });
+      case 'pass':
+        return t(key, { seat: seatName(event.seat as SkatSeat) });
+      case 'ramsch':
+        return t(key);
+      case 'declare':
+        return t(key, {
+          seat: seatName(event.seat as SkatSeat),
+          contract: declareContractLabel(event.contract),
+        });
+      case 'discard':
+        return t(key, { seat: seatName(event.seat as SkatSeat) });
+      case 'play':
+        return t(key, {
+          seat: seatName(event.seat as SkatSeat),
+          card: cardLabel(event.card),
+        });
+      case 'trick':
+        return t(key, {
+          seat: seatName(event.seat as SkatSeat),
+          points: event.points,
+        });
+      default:
+        return '';
+    }
+  })();
   const bidText =
     state.contract !== null
       ? state.contract.kind === 'ramsch'
@@ -550,11 +632,22 @@ export default function SkatScreen() {
       ? t('kids_game_skat_bid_line', { value: state.bid.value })
       : t('kids_game_skat_bid_none');
 
-  const baseHint = needsDiscard
-    ? t('kids_game_skat_discard_prompt')
-    : showContractChips
-    ? t('kids_game_skat_declare_prompt')
-    : '';
+  const baseHint =
+    state.phase === 'bidding'
+      ? isHumanBidding
+        ? t('kids_game_skat_prompt_bid')
+        : t('kids_game_skat_hint_wait')
+      : needsDiscard
+      ? t('kids_game_skat_discard_prompt')
+      : showContractChips
+      ? t('kids_game_skat_declare_prompt')
+      : state.phase === 'discard'
+      ? t('kids_game_skat_hint_wait')
+      : state.phase === 'play'
+      ? isHumanTurn
+        ? t('kids_game_skat_prompt_play')
+        : t('kids_game_skat_hint_wait')
+      : '';
   const hintText =
     hint === 'illegal'
       ? t('kids_game_skat_hint_illegal')
@@ -718,7 +811,7 @@ export default function SkatScreen() {
 
       <View style={styles.hud}>
         <Text style={styles.turn} testID="skat-turn">
-          {turnText}
+          {`${phaseLabel} · ${turnText}`}
         </Text>
         <Text style={styles.hudText} testID="skat-bid">
           {bidText}
@@ -728,9 +821,7 @@ export default function SkatScreen() {
         </Text>
       </View>
 
-      <Text style={styles.hint} testID="skat-hint">
-        {hintText}
-      </Text>
+      <CardStatus prefix="skat" hint={hintText} event={eventText} />
 
       <Entrance index={4}>
         <CardTable
@@ -752,6 +843,7 @@ export default function SkatScreen() {
             cards={sortedHand}
             selectedId={selected}
             playableIds={playableIds}
+            illegalIds={illegalIds}
             geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
@@ -965,14 +1057,6 @@ const styles = StyleSheet.create({
   hudText: {
     ...TYPE.hud,
     lineHeight: 20,
-  },
-  hint: {
-    minHeight: 20,
-    marginBottom: SPACING.section,
-    fontSize: 13,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: BEST_TEXT,
   },
   handArea: {
     marginTop: SPACING.section,

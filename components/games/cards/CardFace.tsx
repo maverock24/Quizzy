@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { CARD_ART } from './cardArt';
-import { GOLD } from '@/components/games/theme';
+import { GOLD, ILLEGAL_CARD_OPACITY } from '@/components/games/theme';
 import type { CardFace as CardFaceId } from '@/services/games/cardDeck';
 
 /**
@@ -31,6 +31,8 @@ type CardFaceProps = {
   selected?: boolean;
   /** Draws the gold playable ring; the card keeps its full colour. */
   ring?: boolean;
+  /** Dims a card that cannot be played now (D4); it stays pressable. */
+  dimmed?: boolean;
   /** Makes the card a button when given; a plain image otherwise. */
   onPress?: () => void;
   testID?: string;
@@ -41,7 +43,9 @@ type CardFaceProps = {
 /**
  * One face card at the size its caller measured. The art is the imported SVG
  * component; nothing here sets a card size of its own, and the component adds
- * no offset or dimming, so the hand that places it decides both.
+ * no offset, so the hand that places it decides placement. `dimmed` marks a
+ * card illegal on the human's turn: it keeps its role, label, `aria-selected`
+ * and press, so a tap can still show the illegal hint.
  */
 export function CardFace({
   face,
@@ -50,6 +54,7 @@ export function CardFace({
   label,
   selected = false,
   ring = false,
+  dimmed = false,
   onPress,
   testID,
   style,
@@ -58,6 +63,7 @@ export function CardFace({
   const corner = width * CARD_CORNER_RATIO;
   const frame: StyleProp<ViewStyle> = [
     { width, height, borderRadius: corner },
+    dimmed ? { opacity: ILLEGAL_CARD_OPACITY } : null,
     style,
   ];
   const content = (
