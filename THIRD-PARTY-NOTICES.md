@@ -20,6 +20,29 @@ jdecked/twemoji v17.0.3, specifically `assets/svg/26ab.svg` (U+26AB MEDIUM BLACK
 - The licence carries no warranty: the graphics are provided "as-is", without warranties of any
   kind, as set out in sections 5 and 6 of the licence above.
 
+## Playing card graphics
+
+The RevK SVG playing cards in `components/games/cards/art/` (56 files: 52 faces,
+2 jokers and 2 backs) come from the generator at
+https://www.me.uk/cards/makeadeck.cgi, published by RevK at
+https://www.me.uk/cards/.
+
+- Creator: RevK (https://www.me.uk/cards/).
+- Copyright: none claimed; the deck is released under CC0.
+- Licence: Creative Commons CC0 1.0 Universal (Public Domain Dedication),
+  https://creativecommons.org/publicdomain/zero/1.0/.
+- Source of the material: the generator form at
+  https://www.me.uk/cards/makeadeck.cgi. Only the generated SVG files are copied;
+  the generator code itself is not bundled.
+- Generator options chosen: back Diamond, standard jokers (Ignis off), four
+  colour decks off, symmetric pips on, super index off, no index off, top
+  index only off, index only off, Duplimate barcodes off, poker size.
+- Modifications: file names only. File stems are lowercased, and the ten cards
+  named `TC`, `TD`, `TH` and `TS` by the generator are stored as `10c.svg`,
+  `10d.svg`, `10h.svg` and `10s.svg`. The file bytes are otherwise unchanged.
+- The licence carries no warranty: the graphics are provided "as-is", without
+  warranties of any kind, to the extent permitted by applicable law.
+
 ## Photos
 
 Bundled from Unsplash under the Unsplash License,
