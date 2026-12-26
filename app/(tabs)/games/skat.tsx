@@ -12,6 +12,16 @@ import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
+import {
+  CARD_CONTROL_STYLES,
+  CONTROL_GAP,
+  CONTROL_HEIGHT,
+  HAND_MAX_HEIGHT,
+  HINT_HEIGHT,
+  HUD_ROW_HEIGHT,
+  RULES_HEIGHT,
+  handWidthFor,
+} from '@/components/games/cards/cardScreen';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
@@ -19,12 +29,9 @@ import {
   ACCENTS,
   BACK_ROW_HEIGHT,
   BEST_TEXT,
-  CONTROL_BORDER,
   OVERLAY_PANEL,
-  RADIUS,
   SECONDARY_TEXT,
   SPACING,
-  SURFACE,
   TYPE,
   boardSideFor,
   contentWidth,
@@ -33,7 +40,6 @@ import {
 import { useGamification } from '@/components/gamification';
 import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
-import { CARD_ASPECT, liftFor } from '@/services/games/cardLayout';
 import { SUITS, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
 import { rewardFor } from '@/services/games/gameRewards';
@@ -61,33 +67,8 @@ const HUMAN: SkatSeat = 0;
 const FIRST_DEALER: SkatSeat = 2;
 
 /**
- * The card width the hand keeps after the deck shrinks: a wider card fills the
- * page and a single leftover card would otherwise be as tall as the table.
+ * Two wrapped rows of contract chips plus the gap above and between them.
  */
-const HAND_CARD_MAX = 56;
-/** The gap `cardLayout` holds between two visible cards in a row. */
-const HAND_GAP = 6;
-
-/** The largest height the hand container can take, from `cardLayout`'s formula. */
-function handHeightFor(cardWidth: number): number {
-  const cardHeight = Math.max(Math.round(cardWidth / CARD_ASPECT), 1);
-  return cardHeight + liftFor(cardWidth) + Math.ceil(cardWidth * 0.12);
-}
-const HAND_MAX_HEIGHT = handHeightFor(HAND_CARD_MAX);
-
-/** The 44 pt control floor every pressable on this screen clears. */
-const CONTROL_HEIGHT = 44;
-
-/** A chip row's gap, also used between the wrapped contract chips. */
-const CONTROL_GAP = 8;
-
-/** The rules line at its worst: two 18 px lines and the gap under them. */
-const RULES_HEIGHT = 18 * 2 + SPACING.section;
-/** The HUD row's 20 px line and its gap. */
-const HUD_ROW_HEIGHT = 20 + SPACING.section;
-/** The hint line's held 20 px and its gap. */
-const HINT_HEIGHT = 20 + SPACING.section;
-/** Two wrapped rows of contract chips plus the gap above and between them. */
 const CONTRACT_ROWS_HEIGHT = CONTROL_HEIGHT * 2 + CONTROL_GAP + SPACING.section;
 /** One more row when the Schneider and Schwarz chips show. */
 const CONTRACT_EXTRA_ROW = CONTROL_HEIGHT + CONTROL_GAP;
@@ -222,15 +203,6 @@ function actingSeatNow(state: SkatState): SkatSeat {
     return ((state.leader + state.trick.length) % 3) as SkatSeat;
   }
   return state.leader;
-}
-
-/** The hand's width for a count: never wider than the page or the card cap. */
-function handWidthFor(availableWidth: number, count: number): number {
-  if (count <= 0) {
-    return availableWidth;
-  }
-  const capped = HAND_CARD_MAX * count + HAND_GAP * (count - 1);
-  return Math.min(availableWidth, capped);
 }
 
 function contractFromDraft(draft: ContractDraft): SkatContract {
@@ -985,39 +957,11 @@ const styles = StyleSheet.create({
     gap: CONTROL_GAP,
     marginTop: SPACING.section,
   },
-  control: {
-    minHeight: CONTROL_HEIGHT,
-    paddingVertical: SPACING.buttonY,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.chip,
-    borderWidth: 1,
-    borderColor: CONTROL_BORDER,
-    backgroundColor: SURFACE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  ...CARD_CONTROL_STYLES,
   controlOn: {
     backgroundColor: withAlpha(ACCENTS.skat, 0.14),
   },
-  primary: {
-    borderColor: CONTROL_BORDER,
-  },
-  chip: {
-    minHeight: CONTROL_HEIGHT,
-    paddingVertical: SPACING.buttonY,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.chip,
-    borderWidth: 1,
-    borderColor: CONTROL_BORDER,
-    backgroundColor: SURFACE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   chipOn: {
     backgroundColor: withAlpha(ACCENTS.skat, 0.14),
-  },
-  controlLabel: {
-    ...TYPE.label,
-    fontSize: 14,
   },
 });

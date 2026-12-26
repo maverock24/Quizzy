@@ -144,9 +144,11 @@ async function expectFaceAndBack(
   await expect(back).toBeVisible();
   const faceId = await face.getAttribute('data-testid');
   const backId = await back.getAttribute('data-testid');
-  expect(facePrefix).not.toBe(backPrefix);
   expect(faceId?.startsWith(facePrefix)).toBe(true);
   expect(backId?.startsWith(backPrefix)).toBe(true);
+  expect(faceId).not.toBe(backId);
+  expect(faceId?.startsWith(backPrefix)).toBe(false);
+  expect(backId?.startsWith(facePrefix)).toBe(false);
   const faceBox = await face.boundingBox();
   const backBox = await back.boundingBox();
   expect(faceBox, `${handPrefix}: face has no bounding box`).not.toBeNull();
