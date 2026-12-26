@@ -374,7 +374,7 @@ const ROWS: Row[] = [
 ];
 
 /**
- * The hub and the seven games. Every route exists under `app/(tabs)/games/`.
+ * The hub and the fifteen games. Every route exists under `app/(tabs)/games/`.
  * `dame-capture` is the same route driven to a position where the board offers a
  * capture, because a dot and a ring do not both exist in the opening position.
  */
@@ -1448,7 +1448,7 @@ test.describe('games accessibility', () => {
       }
     });
 
-    // The hub is ten cards in a list and is meant to scroll, so it is the one
+    // The hub is fifteen cards in a list and is meant to scroll, so it is the one
     // entry here the fit test says nothing about. `dame-capture` never reaches
     // this point: the `layout: false` guard above continued the loop, because it
     // drives the `dame` route and has no layout of its own.
