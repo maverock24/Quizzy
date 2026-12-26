@@ -39,7 +39,8 @@ type GameRoute =
   | '/games/doppelkopf'
   | '/games/maumau'
   | '/games/kniffel'
-  | '/games/mensch';
+  | '/games/mensch'
+  | '/games/stadtlandfluss';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -287,6 +288,17 @@ const GAMES: GameEntry[] = [
     icon: <Text style={cardIcon}>♟️</Text>,
     accent: ACCENTS.mensch,
     route: '/games/mensch',
+  },
+  {
+    id: 'stadtlandfluss',
+    titleKey: 'kids_game_stadtlandfluss_title',
+    descKey: 'kids_game_stadtlandfluss_desc',
+    bestKey: 'kids_game_best_points',
+    metric: 'points',
+    group: 'parlour',
+    icon: <Text style={cardIcon}>📝</Text>,
+    accent: ACCENTS.stadtlandfluss,
+    route: '/games/stadtlandfluss',
   },
 ];
 

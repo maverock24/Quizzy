@@ -400,6 +400,15 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'games-maumau', path: '/games/maumau' },
     { name: 'games-kniffel', path: '/games/kniffel' },
     { name: 'games-mensch', path: '/games/mensch' },
+    { name: 'games-stadtlandfluss', path: '/games/stadtlandfluss' },
+    {
+      name: 'games:stadtlandfluss-review',
+      path: '/games/stadtlandfluss',
+      enter: async (page: Page) => {
+        await clickTestId(page, 'slf-finish');
+        await expect(page.getByTestId('slf-review')).toBeVisible();
+      },
+    },
     { name: 'games-words', path: '/games/words' },
     {
       name: 'games:words-playing',

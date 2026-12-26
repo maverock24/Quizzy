@@ -51,6 +51,11 @@ const GAME_CARDS: GameCardCase[] = [
   { id: 'maumau', path: '/games/maumau', boardTestId: 'maumau-table' },
   { id: 'kniffel', path: '/games/kniffel', boardTestId: 'kniffel-sheet' },
   { id: 'mensch', path: '/games/mensch', boardTestId: 'mensch-board' },
+  {
+    id: 'stadtlandfluss',
+    path: '/games/stadtlandfluss',
+    boardTestId: 'slf-form',
+  },
 ];
 
 /**
@@ -636,12 +641,13 @@ test.describe('games', () => {
     );
     await expect(cards).toHaveCount(GAME_CARDS.length);
 
-    // The four group headings, and which group each card sits in: each
+    // The five group headings, and which group each card sits in: each
     // card's nearest ancestor holding a group heading is its group.
     await expect(page.getByTestId('games-group-classics')).toBeVisible();
     await expect(page.getByTestId('games-group-english')).toBeVisible();
     await expect(page.getByTestId('games-group-cards')).toBeVisible();
     await expect(page.getByTestId('games-group-board')).toBeVisible();
+    await expect(page.getByTestId('games-group-parlour')).toBeVisible();
     const groups = await page.evaluate(
       (ids: string[]) =>
         ids.map((id) => {
@@ -670,6 +676,7 @@ test.describe('games', () => {
       'games-group-cards',
       'games-group-board',
       'games-group-board',
+      'games-group-parlour',
     ]);
 
     for (const [index, card] of GAME_CARDS.entries()) {

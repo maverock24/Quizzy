@@ -92,7 +92,8 @@ type ScreenName =
   | 'doppelkopf'
   | 'maumau'
   | 'kniffel'
-  | 'mensch';
+  | 'mensch'
+  | 'stadtlandfluss';
 
 type Screen = {
   name: ScreenName;
@@ -333,6 +334,21 @@ const ROWS: Row[] = [
     selector: '[data-testid="mensch-roll"]',
     kind: 'border',
   },
+
+  // Stadt Land Fluss as it opens: the timer, letter, rules, six answer fields
+  // and the finish control. The first field and the finish control are the
+  // controls a child finds by their edge.
+  { screen: 'stadtlandfluss', selector: 'body', kind: 'text' },
+  {
+    screen: 'stadtlandfluss',
+    selector: '[data-testid="slf-field-city"]',
+    kind: 'border',
+  },
+  {
+    screen: 'stadtlandfluss',
+    selector: '[data-testid="slf-finish"]',
+    kind: 'border',
+  },
 ];
 
 /**
@@ -361,6 +377,7 @@ const SCREENS: Screen[] = [
   { name: 'maumau', path: '/games/maumau' },
   { name: 'kniffel', path: '/games/kniffel' },
   { name: 'mensch', path: '/games/mensch' },
+  { name: 'stadtlandfluss', path: '/games/stadtlandfluss' },
 ];
 
 /**
@@ -1205,6 +1222,7 @@ const FIT_BOARDS: Record<string, string> = {
   maumau: 'maumau-table',
   kniffel: 'kniffel-sheet',
   mensch: 'mensch-board',
+  stadtlandfluss: 'slf-form',
 };
 
 /* -------------------------------------------------------------------- tests */
