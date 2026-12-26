@@ -88,7 +88,8 @@ type ScreenName =
   | 'dame'
   | 'dame-capture'
   | 'skat'
-  | 'romme';
+  | 'romme'
+  | 'doppelkopf';
 
 type Screen = {
   name: ScreenName;
@@ -274,6 +275,14 @@ const ROWS: Row[] = [
     selector: '[data-testid="romme-seat-2"]',
     kind: 'text',
   },
+
+  // Doppelkopf as it opens: the announcement chips, HUD lines, hint and table.
+  { screen: 'doppelkopf', selector: 'body', kind: 'text' },
+  {
+    screen: 'doppelkopf',
+    selector: '[data-testid="doppelkopf-turn"]',
+    kind: 'text',
+  },
 ];
 
 /**
@@ -298,6 +307,7 @@ const SCREENS: Screen[] = [
   },
   { name: 'skat', path: '/games/skat' },
   { name: 'romme', path: '/games/romme' },
+  { name: 'doppelkopf', path: '/games/doppelkopf' },
 ];
 
 /**
@@ -1138,6 +1148,7 @@ const FIT_BOARDS: Record<string, string> = {
   dame: 'dame-board',
   skat: 'skat-table',
   romme: 'romme-table',
+  doppelkopf: 'doppelkopf-table',
 };
 
 /* -------------------------------------------------------------------- tests */

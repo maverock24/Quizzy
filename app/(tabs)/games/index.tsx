@@ -35,7 +35,8 @@ type GameRoute =
   | '/games/listening'
   | '/games/grammar'
   | '/games/skat'
-  | '/games/romme';
+  | '/games/romme'
+  | '/games/doppelkopf';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -209,6 +210,32 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.romme,
     route: '/games/romme',
+  },
+  {
+    id: 'doppelkopf',
+    titleKey: 'kids_game_doppelkopf_title',
+    descKey: 'kids_game_doppelkopf_desc',
+    bestKey: 'kids_game_best_points',
+    metric: 'points',
+    group: 'cards',
+    icon: (
+      <View style={cardDiscs}>
+        <CardFace
+          face="10H"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="10♥"
+        />
+        <CardFace
+          face="QC"
+          width={CARD_FACE_WIDTH}
+          height={CARD_FACE_HEIGHT}
+          label="Q♣"
+        />
+      </View>
+    ),
+    accent: ACCENTS.doppelkopf,
+    route: '/games/doppelkopf',
   },
 ];
 
