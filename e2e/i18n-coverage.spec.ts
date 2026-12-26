@@ -399,6 +399,7 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'games-doppelkopf', path: '/games/doppelkopf' },
     { name: 'games-maumau', path: '/games/maumau' },
     { name: 'games-kniffel', path: '/games/kniffel' },
+    { name: 'games-mensch', path: '/games/mensch' },
     { name: 'games-words', path: '/games/words' },
     {
       name: 'games:words-playing',

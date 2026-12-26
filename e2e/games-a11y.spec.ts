@@ -91,7 +91,8 @@ type ScreenName =
   | 'romme'
   | 'doppelkopf'
   | 'maumau'
-  | 'kniffel';
+  | 'kniffel'
+  | 'mensch';
 
 type Screen = {
   name: ScreenName;
@@ -321,6 +322,17 @@ const ROWS: Row[] = [
     selector: '[data-testid="kniffel-roll"]',
     kind: 'border',
   },
+
+  // Mensch as it opens: the rules, HUD lines, hint, the die and the roll
+  // control, above the drawn cross board. The roll control is live at the
+  // opening roll, so its edge is measured there.
+  { screen: 'mensch', selector: 'body', kind: 'text' },
+  { screen: 'mensch', selector: '[data-testid="mensch-turn"]', kind: 'text' },
+  {
+    screen: 'mensch',
+    selector: '[data-testid="mensch-roll"]',
+    kind: 'border',
+  },
 ];
 
 /**
@@ -348,6 +360,7 @@ const SCREENS: Screen[] = [
   { name: 'doppelkopf', path: '/games/doppelkopf' },
   { name: 'maumau', path: '/games/maumau' },
   { name: 'kniffel', path: '/games/kniffel' },
+  { name: 'mensch', path: '/games/mensch' },
 ];
 
 /**
@@ -1191,6 +1204,7 @@ const FIT_BOARDS: Record<string, string> = {
   doppelkopf: 'doppelkopf-table',
   maumau: 'maumau-table',
   kniffel: 'kniffel-sheet',
+  mensch: 'mensch-board',
 };
 
 /* -------------------------------------------------------------------- tests */

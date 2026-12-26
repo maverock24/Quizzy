@@ -50,6 +50,7 @@ const GAME_CARDS: GameCardCase[] = [
   },
   { id: 'maumau', path: '/games/maumau', boardTestId: 'maumau-table' },
   { id: 'kniffel', path: '/games/kniffel', boardTestId: 'kniffel-sheet' },
+  { id: 'mensch', path: '/games/mensch', boardTestId: 'mensch-board' },
 ];
 
 /**
@@ -667,6 +668,7 @@ test.describe('games', () => {
       'games-group-cards',
       'games-group-cards',
       'games-group-cards',
+      'games-group-board',
       'games-group-board',
     ]);
 

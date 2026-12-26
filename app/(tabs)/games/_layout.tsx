@@ -16,6 +16,7 @@ export default function GamesLayout() {
       <Stack.Screen name="doppelkopf" options={{ headerShown: false }} />
       <Stack.Screen name="maumau" options={{ headerShown: false }} />
       <Stack.Screen name="kniffel" options={{ headerShown: false }} />
+      <Stack.Screen name="mensch" options={{ headerShown: false }} />
     </Stack>
   );
 }
