@@ -1077,5 +1077,6 @@
   "kids_game_maumau_guide_phases": "• Bubenwunsch: Wenn du einen Buben spielst, fragt die App nach einer Farbe. Wähle die Farbe, die der nächste Spieler bedienen muss. Wird kein Wunsch angegeben, wählt der Gegner die Farbe, die er am häufigsten hat, bei Gleichstand in der Reihenfolge Kreuz, Pik, Herz, Karo. Der Wunsch endet, wenn eine andere Karte gespielt wird.\n• Mau: Der Knopf Mau rufen ist nur in deinem Zug aktiv, wenn du genau 2 Karten hast. Spielst du dich ohne Mau-Ruf auf 1 Karte herunter, ziehst du 2 Karten als Strafe, außer Stapel und verwertbarer Ablagestapel haben keine Karte. Der Ruf wird mit deinem nächsten Spiel verbraucht. Die Gegner rufen Mau, wenn sie 2 Karten haben.\n• Wer zuerst seine Hand leer hat, gewinnt die Runde, und die Runde endet sofort.",
   "kids_game_maumau_guide_scoring_title": "Abrechnung",
   "kids_game_maumau_guide_scoring": "Keine Kartenwerte. Wenn du zuerst ausgehst, punktest du die Gesamtzahl der Karten, die in den Händen der zwei Gegner übrig sind. Wenn ein Gegner zuerst ausgeht, bekommst du 0.",
-  "kids_game_maumau_guide_example": "Du spielst deine letzte Karte, während Gegner 1 noch 3 Karten und Gegner 2 noch 2 Karten hat. Dein Ergebnis ist 5.\nWenn Gegner 1 zuerst seine Hand leert, ist dein Ergebnis 0."
+  "kids_game_maumau_guide_example": "Du spielst deine letzte Karte, während Gegner 1 noch 3 Karten und Gegner 2 noch 2 Karten hat. Dein Ergebnis ist 5.\nWenn Gegner 1 zuerst seine Hand leert, ist dein Ergebnis 0.",
+  "kids_game_guide_open": "So spielst du"
 }

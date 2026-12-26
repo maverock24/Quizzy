@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Entrance } from '@/components/Entrance';
 import {
+  BACK_ROW_HEIGHT,
   CONTENT_BOTTOM_PADDING,
   GAMES_GRADIENT,
   SHELL_MAX_WIDTH,
@@ -28,6 +29,13 @@ type GamesScreenShellProps = {
    * no taps itself, so the board underneath it still does.
    */
   overlay?: ReactNode;
+  /** A control beside the back row, such as the guide `?`. */
+  rightAction?: ReactNode;
+  /**
+   * Where the back control goes when the screen is pushed on top of another.
+   * Without it, the back row always returns to the hub.
+   */
+  onBack?: () => void;
   children?: ReactNode;
 };
 
@@ -52,6 +60,8 @@ export function GamesScreenShell({
   title,
   entranceBase = 0,
   overlay,
+  rightAction,
+  onBack,
   children,
 }: GamesScreenShellProps) {
   const { t } = useTranslation();
@@ -65,15 +75,18 @@ export function GamesScreenShell({
           contentContainerStyle={styles.scrollContent}
         >
           <Entrance index={entranceBase}>
-            <Pressable
-              onPress={() => router.dismissTo('/games')}
-              style={styles.backRow}
-              testID="games-back"
-              accessibilityLabel={t('back')}
-            >
-              <FontAwesome name="chevron-left" size={18} color="white" />
-              <Text style={styles.backLabel}>{t('back')}</Text>
-            </Pressable>
+            <View style={styles.headerRow}>
+              <Pressable
+                onPress={onBack ?? (() => router.dismissTo('/games'))}
+                style={styles.backRow}
+                testID="games-back"
+                accessibilityLabel={t('back')}
+              >
+                <FontAwesome name="chevron-left" size={18} color="white" />
+                <Text style={styles.backLabel}>{t('back')}</Text>
+              </Pressable>
+              {rightAction}
+            </View>
           </Entrance>
           <Entrance index={entranceBase + 1}>
             {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -111,13 +124,17 @@ const styles = StyleSheet.create({
     // The tab bar is absolute, so the last row must clear it.
     paddingBottom: CONTENT_BOTTOM_PADDING,
   },
+  headerRow: {
+    height: BACK_ROW_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   backRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 6,
     paddingVertical: 6,
-    marginBottom: 14,
   },
   backLabel: TYPE.plain,
   title: {

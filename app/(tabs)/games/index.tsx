@@ -20,6 +20,7 @@ import WhiteDisc from '@/assets/games/pieces/26aa.svg';
 import { Entrance } from '@/components/Entrance';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
+import type { GuideGame } from '@/services/games/cardGuide';
 import { CARD_ASPECT } from '@/services/games/cardLayout';
 import { GameId, GameResult } from '@/services/games/gameProgress';
 import { ROUND_WORDS } from '@/services/games/englishWords';
@@ -77,6 +78,8 @@ type GameEntry = {
   icon: React.ReactNode;
   accent: string;
   route: GameRoute;
+  /** The guide game, for the four card games that have one. */
+  guide?: GuideGame;
 };
 
 const GAMES: GameEntry[] = [
@@ -189,6 +192,7 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.skat,
     route: '/games/skat',
+    guide: 'skat',
   },
   {
     id: 'romme',
@@ -215,6 +219,7 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.romme,
     route: '/games/romme',
+    guide: 'romme',
   },
   {
     id: 'doppelkopf',
@@ -241,6 +246,7 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.doppelkopf,
     route: '/games/doppelkopf',
+    guide: 'doppelkopf',
   },
   {
     id: 'maumau',
@@ -267,6 +273,7 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.maumau,
     route: '/games/maumau',
+    guide: 'maumau',
   },
   {
     id: 'kniffel',
@@ -423,6 +430,17 @@ export default function GamesHubScreen() {
                       best={bestLine(game, progress[game.id])}
                       index={index}
                       onPress={() => router.push(game.route)}
+                      onGuidePress={
+                        game.guide
+                          ? () =>
+                              router.push({
+                                pathname: '/games/guide',
+                                params: { game: game.guide },
+                              })
+                          : undefined
+                      }
+                      guideLabel={t('kids_game_guide_open')}
+                      guideTestID={`game-guide-${game.id}`}
                     />
                   ))}
                 </View>

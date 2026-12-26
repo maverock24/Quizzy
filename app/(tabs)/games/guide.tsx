@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -20,6 +20,16 @@ import { GUIDE_CONTENT, guideGameFromParam } from '@/services/games/cardGuide';
  */
 export default function CardGuideScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
+  // Opened from a live game, back returns to that round; opened from a URL,
+  // the stack has nothing to pop, so fall back to the hub.
+  const onBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.dismissTo('/games');
+    }
+  };
   const params = useLocalSearchParams<{ game?: string | string[] }>();
   // Fallback to Skat: the hub card and the in-game guide control always pass
   // a valid game, so only a typed or legacy URL lands here.
@@ -27,7 +37,7 @@ export default function CardGuideScreen() {
   const content = GUIDE_CONTENT[game];
 
   return (
-    <GamesScreenShell title={t('kids_game_guide_title')}>
+    <GamesScreenShell title={t('kids_game_guide_title')} onBack={onBack}>
       <View testID="guide-screen">
         <Text
           testID="guide-title"

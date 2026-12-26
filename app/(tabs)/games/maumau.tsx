@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,6 +26,7 @@ import {
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
 import { GamesScreenShell } from '@/components/games/GamesScreenShell';
+import { GuideButton } from '@/components/games/GuideButton';
 import {
   ACCENTS,
   BACK_ROW_HEIGHT,
@@ -86,6 +88,7 @@ type HintKind = 'illegal' | null;
  */
 export default function MauMauScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const { awardGameXp } = useGamification();
   const { record, progress } = useGameProgress();
@@ -422,6 +425,18 @@ export default function MauMauScreen() {
   return (
     <GamesScreenShell
       entranceBase={2}
+      rightAction={
+        <GuideButton
+          testID="maumau-guide"
+          accessibilityLabel={t('kids_game_guide_open')}
+          onPress={() =>
+            router.push({
+              pathname: '/games/guide',
+              params: { game: 'maumau' },
+            })
+          }
+        />
+      }
       overlay={
         resultPanel ??
         (peekCard ? (

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Entrance } from '@/components/Entrance';
+import { GuideButton } from '@/components/games/GuideButton';
 import {
   RADIUS,
   SECONDARY_TEXT,
@@ -46,6 +47,11 @@ type GameCardProps = {
   best?: string;
   index?: number;
   onPress: () => void;
+  /** Opens this game's guide, when it has one. */
+  onGuidePress?: () => void;
+  /** Already translated: resolving the key is the caller's job. */
+  guideLabel?: string;
+  guideTestID?: string;
 };
 
 /** One game on the hub: icon, name, one line of instruction, best result. */
@@ -58,6 +64,9 @@ export function GameCard({
   best,
   index = 0,
   onPress,
+  onGuidePress,
+  guideLabel,
+  guideTestID,
 }: GameCardProps) {
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -82,41 +91,61 @@ export function GameCard({
 
   return (
     <Entrance index={index}>
-      <Pressable
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        testID={`game-card-${id}`}
-      >
-        <Animated.View
-          style={[
-            styles.card,
-            { borderColor: withAlpha(accent, 0.25) },
-            { transform: [{ scale }] },
-          ]}
+      <View style={styles.cardWrapper}>
+        <Pressable
+          onPress={onPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          testID={`game-card-${id}`}
         >
-          <View
+          <Animated.View
             style={[
-              styles.iconWell,
-              { backgroundColor: withAlpha(accent, 0.25) },
+              styles.card,
+              { borderColor: withAlpha(accent, 0.25) },
+              { transform: [{ scale }] },
             ]}
           >
-            {icon}
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
-          {best ? (
-            <Text style={styles.best} testID={`game-card-best-${id}`}>
-              {best}
-            </Text>
-          ) : null}
-        </Animated.View>
-      </Pressable>
+            <View
+              style={[
+                styles.iconWell,
+                { backgroundColor: withAlpha(accent, 0.25) },
+              ]}
+            >
+              {icon}
+            </View>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.description}>{description}</Text>
+            {best ? (
+              <Text style={styles.best} testID={`game-card-best-${id}`}>
+                {best}
+              </Text>
+            ) : null}
+          </Animated.View>
+        </Pressable>
+        {onGuidePress && guideLabel ? (
+          <GuideButton
+            testID={guideTestID ?? `game-guide-${id}`}
+            accessibilityLabel={guideLabel}
+            onPress={onGuidePress}
+            style={styles.guideButton}
+          />
+        ) : null}
+      </View>
     </Entrance>
   );
 }
 
 const styles = StyleSheet.create({
+  cardWrapper: {
+    position: 'relative',
+  },
+  /** Sibling of the card pressable, so it is not a button inside a button. */
+  guideButton: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 1,
+  },
   card: {
     backgroundColor: SURFACE,
     borderRadius: RADIUS.card,

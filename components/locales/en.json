@@ -1077,5 +1077,6 @@
   "kids_game_maumau_guide_phases": "• Jack wish: when you play a Jack the app asks for a suit. Pick the suit the next player must follow. If no wish is given, the bot picks the suit it holds most, with ties in the order Clubs, Spades, Hearts, Diamonds. The wish clears when any other card is played.\n• Mau: the Mau button is live only on your turn when you hold exactly 2 cards. If you play down to 1 card without having called Mau, you draw 2 cards as a penalty, unless the talon and the recyclable discard hold no card. The call is used up by your next play. Bots call Mau when they hold 2 cards.\n• The first seat to empty its hand wins the round and the round ends at once.",
   "kids_game_maumau_guide_scoring_title": "Scoring",
   "kids_game_maumau_guide_scoring": "No card values. If you go out first, you score the total number of cards left in the two bots' hands. If a bot goes out first, you score 0.",
-  "kids_game_maumau_guide_example": "You play your last card while Bot 1 still holds 3 cards and Bot 2 holds 2 cards. Your score is 5.\nIf Bot 1 empties its hand first, your score is 0."
+  "kids_game_maumau_guide_example": "You play your last card while Bot 1 still holds 3 cards and Bot 2 holds 2 cards. Your score is 5.\nIf Bot 1 empties its hand first, your score is 0.",
+  "kids_game_guide_open": "How to play"
 }

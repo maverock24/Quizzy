@@ -1077,5 +1077,6 @@
   "kids_game_maumau_guide_phases": "• Jätkän toive: kun pelaat Jätkän, sovellus kysyy maata. Valitse maa, jota seuraavan pelaajan on seurattava. Jos toivetta ei anneta, botti valitsee maan, jota sillä on eniten, tasatilanteessa järjestyksessä Risti, Pata, Hertta, Ruutu. Toive väistyy, kun pelataan mikä tahansa muu kortti.\n• Mau: Sano Mau -nappula on aktiivinen vain omalla vuorollasi, kun sinulla on täsmälleen 2 korttia. Jos pelaat itsesi 1 korttiin sanomatta Maua, nostat 2 korttia rangaistuksena, paitsi jos pakassa ja kierrätettävässä hylkypakassa ei ole yhtään korttia. Sanominen kuluu seuraavassa pelissäsi. Botit sanovat Maun, kun niillä on 2 korttia.\n• Ensimmäinen paikka, joka tyhjentää kätensä, voittaa kierroksen ja kierros päättyy heti.",
   "kids_game_maumau_guide_scoring_title": "Laskenta",
   "kids_game_maumau_guide_scoring": "Ei korttiarvoja. Jos menet ensimmäisenä ulos, saat pisteinä kahden botin käteen jääneiden korttien kokonaismäärän. Jos botti menee ensimmäisenä ulos, saat 0.",
-  "kids_game_maumau_guide_example": "Pelaat viimeisen korttisi, kun Vastustaja 1:llä on vielä 3 korttia ja Vastustaja 2:lla 2 korttia. Tuloksesi on 5.\nJos Vastustaja 1 tyhjentää kätensä ensin, tuloksesi on 0."
+  "kids_game_maumau_guide_example": "Pelaat viimeisen korttisi, kun Vastustaja 1:llä on vielä 3 korttia ja Vastustaja 2:lla 2 korttia. Tuloksesi on 5.\nJos Vastustaja 1 tyhjentää kätensä ensin, tuloksesi on 0.",
+  "kids_game_guide_open": "Näin pelaat"
 }
