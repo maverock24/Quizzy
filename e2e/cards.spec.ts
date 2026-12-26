@@ -628,16 +628,24 @@ test.describe('cards', () => {
       await expect(page.getByTestId('skat-table')).toBeVisible();
       const turn = page.getByTestId('skat-turn');
       await expect(turn).toBeVisible();
+      const turnTextPattern =
+        /^(Bidding|Discard|Play) · (Your turn|Left bot is thinking|Right bot is thinking)$/;
       const firstTurn = (await turn.innerText()).trim();
-      expect(firstTurn).not.toBe('');
+      expect(firstTurn).toMatch(
+        /^Bidding · (Your turn|Left bot is thinking|Right bot is thinking)$/,
+      );
 
       await expect(page.getByTestId('skat-pass')).toBeVisible();
       await page.getByTestId('skat-pass').click({ force: true });
       await expect
-        .poll(async () => (await turn.innerText().catch(() => '')).trim(), {
-          timeout: 30000,
-        })
-        .not.toBe(firstTurn);
+        .poll(
+          async () => {
+            const text = (await turn.innerText().catch(() => '')).trim();
+            return /^(Discard|Play) · /.test(text) ? text : '';
+          },
+          { timeout: 30000 },
+        )
+        .toMatch(turnTextPattern);
       await expect
         .poll(
           async () =>
