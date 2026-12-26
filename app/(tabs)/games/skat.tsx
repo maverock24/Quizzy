@@ -83,6 +83,9 @@ const CONTRACT_EXTRA_ROW = CONTROL_HEIGHT + CONTROL_GAP;
  * The Skat HUD carries three items (phase banner and turn, bid line, points).
  * At phone widths the longer phase banner wraps the row onto a second 20 px
  * line plus the row's 12 px gap, which the one-line `HUD_ROW_HEIGHT` misses.
+ * Measured at 375x667: the HUD box is 52 px tall (two 20 px rows plus the
+ * 12 px wrap gap), 32 px more than `HUD_ROW_HEIGHT`, so the allowance matches
+ * the measured wrap.
  */
 const HUD_WRAP_HEIGHT = 20 + SPACING.section;
 

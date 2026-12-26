@@ -555,14 +555,17 @@ test.describe('cards', () => {
                 y: box.y,
                 width: box.width,
                 height: box.height,
+                // The fan rotates a card by up to 5 degrees, which widens its
+                // bounding box. The 64 px floor is on the unrotated layout.
+                layoutWidth: parseFloat(window.getComputedStyle(node).width),
               };
             }),
           );
           const viewportWidth = await page.evaluate(() => window.innerWidth);
           for (const box of boxes) {
             expect(
-              box.width,
-              `${where}: a card is ${box.width} px wide, under the 64 px floor`,
+              box.layoutWidth,
+              `${where}: a card is ${box.layoutWidth} px wide, under the 64 px floor`,
             ).toBeGreaterThanOrEqual(64);
             expect(
               box.x + box.width,
