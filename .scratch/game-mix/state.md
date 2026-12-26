@@ -1,6 +1,6 @@
 # Game mix effort
 
 - **Slug**: game-mix
-- **Stage**: Plan (next to run)
+- **Stage**: Implement
 - **Critical**: no
-- **Done**: Research, Design
+- **Done**: Research, Design, Plan (released)
