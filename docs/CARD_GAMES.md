@@ -41,13 +41,13 @@ The readings of plan section 0 are part of the fixed variant, not open choices.
 ### Skat (D13)
 
 - 32-card pack, three seats (human plus two bots), 10 cards each plus a 2-card skat, deal
-  3-3-3-2-4-4-3-3-3 from forehand `(dealer + 1) % 3` (`services/games/skatRules.ts:194-408`).
+  3-3-3-2-4-4-4-3-3 from forehand `(dealer + 1) % 3` (`services/games/skatRules.ts:194-408`).
 - Numeric Reizen over `SKAT_BID_VALUES` (multiples of 9..12 and 24, plus Null's 23/35/46/59, from
   18); middlehand speaks first; three passes end in Ramsch (plan reading 7: no "forehand may throw
   in" branch).
 - Contracts: suit (base D 9, H 10, S 11, C 12), Grand (24), Null (23, Hand 35), Hand, plus
-  Schneider/Schwarz announcements in Hand games only. The skat belongs to the declarer and counts
-  for it at settlement, in a Hand game too (`services/games/skatRules.ts:823-827`).
+  Schneider/Schwarz announcements in any suit or Grand game, Hand or not. The skat belongs to the
+  declarer and counts for it at settlement, in a Hand game too (`services/games/skatRules.ts:823-827`).
 - A lost overbid is scored at 2 x the lowest multiple of the base value that met the bid, for each
   defender (`services/games/skatRules.ts:851-855`).
 - **Ramsch** is Differenzramsch (plan reading 2): seat totals are trick points, the highest total

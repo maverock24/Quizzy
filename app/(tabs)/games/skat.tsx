@@ -89,7 +89,7 @@ const HUD_ROW_HEIGHT = 20 + SPACING.section;
 const HINT_HEIGHT = 20 + SPACING.section;
 /** Two wrapped rows of contract chips plus the gap above and between them. */
 const CONTRACT_ROWS_HEIGHT = CONTROL_HEIGHT * 2 + CONTROL_GAP + SPACING.section;
-/** One more row when a hand game shows the Schneider and Schwarz chips. */
+/** One more row when the Schneider and Schwarz chips show. */
 const CONTRACT_EXTRA_ROW = CONTROL_HEIGHT + CONTROL_GAP;
 
 /**
@@ -346,7 +346,7 @@ export default function SkatScreen() {
   const playableIds = isHumanTurn ? legalIds : needsDiscard ? picked : [];
   const nextBidValue = isHumanBidding ? legalBids(state)[0] ?? null : null;
 
-  const contractExtraRow = draft.hand && draft.kind !== 'null';
+  const contractExtraRow = draft.kind !== 'null';
   const chrome =
     SKAT_CHROME +
     (showContractChips
@@ -831,15 +831,10 @@ export default function SkatScreen() {
             : null}
           <Pressable
             onPress={() => {
-              setDraft((current) => {
-                const hand = !current.hand;
-                return {
-                  ...current,
-                  hand,
-                  schneider: hand ? current.schneider : false,
-                  schwarz: hand ? current.schwarz : false,
-                };
-              });
+              setDraft((current) => ({
+                ...current,
+                hand: !current.hand,
+              }));
               tap();
             }}
             style={[styles.chip, draft.hand ? styles.chipOn : null]}
@@ -852,7 +847,7 @@ export default function SkatScreen() {
               {t('kids_game_skat_contract_hand')}
             </Text>
           </Pressable>
-          {draft.hand && draft.kind !== 'null' ? (
+          {draft.kind !== 'null' ? (
             <>
               <Pressable
                 onPress={() => {

@@ -23,8 +23,9 @@
  * - Contracts: suit (base D 9, H 10, S 11, C 12), Grand (base 24), Null
  *   (fixed 23, Hand 35), Hand (keeps the original 10 cards; the unseen skat
  *   still scores) and Ramsch. Schneider and Schwarz announcements are legal
- *   only in a Hand game. The declarer declares in phase 'discard'; a non-Hand
- *   declaration picks the 2 skat cards into the hand (12 cards) and a discard
+ *   in any suit or Grand game, Hand or not. The declarer declares in phase
+ *   'discard'; a non-Hand declaration picks the 2 skat cards into the hand
+ *   (12 cards) and a discard
  *   of exactly two cards follows, those two cards becoming the final skat and
  *   counting for the declarer. A Hand declaration starts play at once with
  *   the original 10 cards. The leader (forehand) is unchanged by declaring.
@@ -480,15 +481,13 @@ function isValidDeclaration(
         SUITS.includes(contract.suit) &&
         typeof contract.hand === 'boolean' &&
         typeof contract.schneider === 'boolean' &&
-        typeof contract.schwarz === 'boolean' &&
-        (contract.hand || (!contract.schneider && !contract.schwarz))
+        typeof contract.schwarz === 'boolean'
       );
     case 'grand':
       return (
         typeof contract.hand === 'boolean' &&
         typeof contract.schneider === 'boolean' &&
-        typeof contract.schwarz === 'boolean' &&
-        (contract.hand || (!contract.schneider && !contract.schwarz))
+        typeof contract.schwarz === 'boolean'
       );
     case 'null':
       return typeof contract.hand === 'boolean';

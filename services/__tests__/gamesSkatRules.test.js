@@ -666,12 +666,22 @@ describe('skatRules', () => {
     expect(
       applyMove(discardPhase, 1, { kind: 'declare', contract: grand() }),
     ).toBe(discardPhase);
-    expect(
-      applyMove(discardPhase, 0, {
-        kind: 'declare',
-        contract: suit('C', { hand: false, schneider: true }),
-      }),
-    ).toBe(discardPhase);
+    const declaredSchneider = applyMove(discardPhase, 0, {
+      kind: 'declare',
+      contract: suit('C', { hand: false, schneider: true }),
+    });
+    expect(declaredSchneider).not.toBe(discardPhase);
+    expect(declaredSchneider.contract).toEqual(
+      suit('C', { hand: false, schneider: true }),
+    );
+    const declaredSchwarz = applyMove(discardPhase, 0, {
+      kind: 'declare',
+      contract: grand({ hand: false, schwarz: true }),
+    });
+    expect(declaredSchwarz).not.toBe(discardPhase);
+    expect(declaredSchwarz.contract).toEqual(
+      grand({ hand: false, schwarz: true }),
+    );
     expect(
       applyMove(discardPhase, 0, {
         kind: 'declare',
