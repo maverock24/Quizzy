@@ -401,6 +401,7 @@ function screensFor(language: 'de' | 'fi'): Screen[] {
     { name: 'games-kniffel', path: '/games/kniffel' },
     { name: 'games-mensch', path: '/games/mensch' },
     { name: 'games-stadtlandfluss', path: '/games/stadtlandfluss' },
+    { name: 'games-galgenmaennchen', path: '/games/galgenmaennchen' },
     {
       name: 'games:stadtlandfluss-review',
       path: '/games/stadtlandfluss',

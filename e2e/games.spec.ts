@@ -56,6 +56,11 @@ const GAME_CARDS: GameCardCase[] = [
     path: '/games/stadtlandfluss',
     boardTestId: 'slf-form',
   },
+  {
+    id: 'galgenmaennchen',
+    path: '/games/galgenmaennchen',
+    boardTestId: 'galgenmaennchen-board',
+  },
 ];
 
 /**
@@ -676,6 +681,7 @@ test.describe('games', () => {
       'games-group-cards',
       'games-group-board',
       'games-group-board',
+      'games-group-parlour',
       'games-group-parlour',
     ]);
 

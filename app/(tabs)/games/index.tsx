@@ -40,7 +40,8 @@ type GameRoute =
   | '/games/maumau'
   | '/games/kniffel'
   | '/games/mensch'
-  | '/games/stadtlandfluss';
+  | '/games/stadtlandfluss'
+  | '/games/galgenmaennchen';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -299,6 +300,17 @@ const GAMES: GameEntry[] = [
     icon: <Text style={cardIcon}>📝</Text>,
     accent: ACCENTS.stadtlandfluss,
     route: '/games/stadtlandfluss',
+  },
+  {
+    id: 'galgenmaennchen',
+    titleKey: 'kids_game_galgenmaennchen_title',
+    descKey: 'kids_game_galgenmaennchen_desc',
+    bestKey: 'kids_game_best_misses',
+    metric: 'misses',
+    group: 'parlour',
+    icon: <Text style={cardIcon}>🪢</Text>,
+    accent: ACCENTS.galgenmaennchen,
+    route: '/games/galgenmaennchen',
   },
 ];
 

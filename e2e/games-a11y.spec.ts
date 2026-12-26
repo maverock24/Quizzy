@@ -93,7 +93,9 @@ type ScreenName =
   | 'maumau'
   | 'kniffel'
   | 'mensch'
-  | 'stadtlandfluss';
+  | 'stadtlandfluss'
+  | 'galgenmaennchen'
+  | 'galgenmaennchen-guessed';
 
 type Screen = {
   name: ScreenName;
@@ -349,6 +351,26 @@ const ROWS: Row[] = [
     selector: '[data-testid="slf-finish"]',
     kind: 'border',
   },
+
+  // Galgenmännchen as it opens: the rules, misses line, masked word, the
+  // gallows frame and the 29 letter tiles. The guessed entry below measures
+  // the tile a guess put out of play.
+  { screen: 'galgenmaennchen', selector: 'body', kind: 'text' },
+  {
+    screen: 'galgenmaennchen',
+    selector: '[data-testid="galgenmaennchen-word"]',
+    kind: 'text',
+  },
+  {
+    screen: 'galgenmaennchen',
+    selector: '[data-testid="galgenmaennchen-gallows"]',
+    kind: 'mark',
+  },
+  {
+    screen: 'galgenmaennchen-guessed',
+    selector: '[data-testid="galgenmaennchen-letter-A"]',
+    kind: 'inactive',
+  },
 ];
 
 /**
@@ -378,6 +400,13 @@ const SCREENS: Screen[] = [
   { name: 'kniffel', path: '/games/kniffel' },
   { name: 'mensch', path: '/games/mensch' },
   { name: 'stadtlandfluss', path: '/games/stadtlandfluss' },
+  { name: 'galgenmaennchen', path: '/games/galgenmaennchen' },
+  {
+    name: 'galgenmaennchen-guessed',
+    path: '/games/galgenmaennchen',
+    drive: guessLetterA,
+    layout: false,
+  },
 ];
 
 /**
@@ -500,6 +529,16 @@ async function pickOnHardLevel(page: Page): Promise<void> {
 async function answerOneItem(page: Page): Promise<void> {
   await page.getByTestId('grammar-choice-0').click({ force: true });
   await expect(page.getByTestId('grammar-next')).toBeVisible();
+  expect(await inactiveCount(page)).toBeGreaterThan(0);
+}
+
+/** Guesses letter A, which puts that tile out of play for the inactive row. */
+async function guessLetterA(page: Page): Promise<void> {
+  await page.getByTestId('galgenmaennchen-letter-A').click({ force: true });
+  await expect(page.getByTestId('galgenmaennchen-letter-A')).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   expect(await inactiveCount(page)).toBeGreaterThan(0);
 }
 
@@ -1223,6 +1262,7 @@ const FIT_BOARDS: Record<string, string> = {
   kniffel: 'kniffel-sheet',
   mensch: 'mensch-board',
   stadtlandfluss: 'slf-form',
+  galgenmaennchen: 'galgenmaennchen-board',
 };
 
 /* -------------------------------------------------------------------- tests */
