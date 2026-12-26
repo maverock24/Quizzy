@@ -111,7 +111,8 @@ const ROMME_CHROME =
   CONTROL_HEIGHT;
 
 type HintKind = 'wait' | 'drawFirst' | null;
-type ActionKind = 'draw' | 'meld' | 'layoff' | 'discard';
+type ActionKind = 'draw' | 'meld' | 'discard';
+type SortMode = 'suit' | 'rank';
 
 /** The card orders the hand display reads; rules stay in `rommeRules`. */
 const SUIT_ORDER: readonly Suit[] = ['C', 'S', 'H', 'D'];
@@ -142,9 +143,9 @@ function orderIndex(order: readonly string[], value: string | null): number {
 /**
  * Sort keys for the display order. The rules module decides what is a meld,
  * what is a legal layoff and what wins; this only decides which card sits on
- * the left of the fan.
+ * the left of the fan: by suit so runs sit together, or by rank so sets do.
  */
-function displayKey(card: Card): [number, number] {
+function suitKey(card: Card): [number, number] {
   if (isJoker(card.face)) {
     return [SUIT_ORDER.length, 0];
   }
@@ -156,13 +157,26 @@ function displayKey(card: Card): [number, number] {
   ];
 }
 
-function sortForDisplay(cards: readonly Card[]): Card[] {
+function rankKey(card: Card): [number, number] {
+  if (isJoker(card.face)) {
+    return [DISPLAY_RANKS.length, 0];
+  }
+  const suit = suitOf(card.face);
+  const rank = rankOf(card.face);
+  return [
+    orderIndex(DISPLAY_RANKS, rank),
+    suit === null ? SUIT_ORDER.length : SUIT_ORDER.indexOf(suit),
+  ];
+}
+
+function sortForDisplay(cards: readonly Card[], mode: SortMode): Card[] {
+  const keyOf = mode === 'rank' ? rankKey : suitKey;
   return [...cards].sort((left, right) => {
-    const [suitA, rankA] = displayKey(left);
-    const [suitB, rankB] = displayKey(right);
+    const [firstA, secondA] = keyOf(left);
+    const [firstB, secondB] = keyOf(right);
     return (
-      suitA - suitB ||
-      rankA - rankB ||
+      firstA - firstB ||
+      secondA - secondB ||
       (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
     );
   });
@@ -197,6 +211,10 @@ export default function RommeScreen() {
   );
   /** The cards picked for the current meld, layoff or discard. */
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  /** The hand's display order: suits for runs, ranks for sets. */
+  const [sortMode, setSortMode] = useState<SortMode>('suit');
+  /** Which meld the player picked when the selected card fits several. */
+  const [meldChoice, setMeldChoice] = useState<number | null>(null);
   const [hint, setHint] = useState<HintKind>(null);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -253,7 +271,7 @@ export default function RommeScreen() {
 
   const humanTurn = state.phase !== 'scored' && state.turn === HUMAN;
   const humanHand = state.hands[HUMAN] ?? [];
-  const sortedHand = sortForDisplay(humanHand);
+  const sortedHand = sortForDisplay(humanHand, sortMode);
   const needsFirstMeld = state.hasMelded[HUMAN] !== true;
   const humanLayoffs =
     humanTurn && state.phase === 'play' ? legalLayoffs(state, HUMAN) : [];
@@ -265,24 +283,56 @@ export default function RommeScreen() {
     isValidMeld(selectedCards) &&
     (!needsFirstMeld || meldValue(selectedCards) >= 40);
 
+  /**
+   * Every meld the single selected card may be laid off on, lowest index
+   * first. Empty until the human has melded, as `legalLayoffs` requires.
+   */
+  const layoffFits =
+    selectedCards.length === 1
+      ? humanLayoffs.filter(
+          (entry) =>
+            entry.card.id === selectedCards[0].id &&
+            entry.card.face === selectedCards[0].face,
+        )
+      : [];
+  const layoffTarget =
+    layoffFits.find((entry) => entry.meld === meldChoice) ??
+    layoffFits[0] ??
+    null;
+
+  // D14: the gold ring marks the cards that are legal right now, never the
+  // selection: a card that fits some meld, or one that turns the current
+  // selection into a legal meld (worth 40 or more while the first meld is due).
+  const layoffIds = new Set(humanLayoffs.map((entry) => entry.card.id));
+  const playableIds =
+    humanTurn && state.phase === 'play'
+      ? humanHand
+          .filter((card) => {
+            if (layoffIds.has(card.id)) {
+              return true;
+            }
+            if (selectedIds.includes(card.id) || selectedCards.length < 2) {
+              return false;
+            }
+            const candidate = [...selectedCards, card];
+            return (
+              isValidMeld(candidate) &&
+              (!needsFirstMeld || meldValue(candidate) >= 40)
+            );
+          })
+          .map((card) => card.id)
+      : [];
+
   let actionKind: ActionKind | null = null;
-  let layoffTarget: { card: Card; meld: number } | null = null;
   if (humanTurn && state.phase === 'draw') {
     actionKind = 'draw';
   } else if (humanTurn && state.phase === 'play') {
     if (meldReady) {
       actionKind = 'meld';
     } else if (selectedCards.length === 1) {
-      const [card] = selectedCards;
-      const fit = humanLayoffs.find(
-        (entry) => entry.card.id === card.id && entry.card.face === card.face,
-      );
-      if (fit !== undefined) {
-        actionKind = 'layoff';
-        layoffTarget = fit;
-      } else {
-        actionKind = 'discard';
-      }
+      // One card selected: Discard is always legal and ends the turn. A
+      // separate Lay off button appears beside it when the card fits a meld.
+      actionKind = 'discard';
     }
   }
 
@@ -291,8 +341,6 @@ export default function RommeScreen() {
       ? t('kids_game_romme_draw')
       : actionKind === 'meld'
       ? t('kids_game_romme_meld')
-      : actionKind === 'layoff'
-      ? t('kids_game_romme_layoff')
       : actionKind === 'discard'
       ? t('kids_game_romme_discard')
       : '';
@@ -333,6 +381,7 @@ export default function RommeScreen() {
     }
     setState(next);
     setSelectedIds([]);
+    setMeldChoice(null);
     setHint(null);
     tap();
   };
@@ -348,21 +397,24 @@ export default function RommeScreen() {
       );
       return;
     }
-    if (actionKind === 'layoff' && layoffTarget !== null) {
-      applyHumanMove(
-        applyMove(state, HUMAN, {
-          kind: 'layoff',
-          card: layoffTarget.card,
-          meld: layoffTarget.meld,
-        }),
-      );
-      return;
-    }
     if (actionKind === 'discard' && selectedCards.length === 1) {
       applyHumanMove(
         applyMove(state, HUMAN, { kind: 'discard', card: selectedCards[0] }),
       );
     }
+  };
+
+  const handleLayoff = () => {
+    if (layoffTarget === null) {
+      return;
+    }
+    applyHumanMove(
+      applyMove(state, HUMAN, {
+        kind: 'layoff',
+        card: layoffTarget.card,
+        meld: layoffTarget.meld,
+      }),
+    );
   };
 
   const handleCardPress = (id: string) => {
@@ -378,6 +430,7 @@ export default function RommeScreen() {
       return;
     }
     setHint(null);
+    setMeldChoice(null);
     setSelectedIds((current) =>
       current.includes(id)
         ? current.filter((entry) => entry !== id)
@@ -395,6 +448,7 @@ export default function RommeScreen() {
       return dealRomme(current.seatCount, nextDealer);
     });
     setSelectedIds([]);
+    setMeldChoice(null);
     setHint(null);
   };
 
@@ -407,6 +461,7 @@ export default function RommeScreen() {
     setSeatCount(next);
     setState((current) => dealRomme(next, current.dealer));
     setSelectedIds([]);
+    setMeldChoice(null);
     setHint(null);
     tap();
   };
@@ -495,6 +550,30 @@ export default function RommeScreen() {
       />
     ) : undefined;
 
+  const sortButton = (
+    mode: SortMode,
+    label: string,
+    accessibilityLabel: string,
+    testID: string,
+  ) => {
+    const active = sortMode === mode;
+    return (
+      <Pressable
+        onPress={() => {
+          setSortMode(mode);
+          tap();
+        }}
+        style={[styles.control, active ? styles.chipOn : null]}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        aria-pressed={active}
+        testID={testID}
+      >
+        <Text style={styles.controlLabel}>{label}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <GamesScreenShell entranceBase={2} overlay={resultPanel}>
       <Text style={styles.rules}>{t('kids_game_romme_rules')}</Text>
@@ -554,7 +633,7 @@ export default function RommeScreen() {
                 ? selectedIds[selectedIds.length - 1]
                 : null
             }
-            playableIds={selectedIds}
+            playableIds={playableIds}
             availableWidth={handWidth}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
@@ -564,6 +643,51 @@ export default function RommeScreen() {
       </View>
 
       <View style={styles.controls}>
+        {humanHand.length > 0
+          ? sortButton(
+              'suit',
+              t('kids_game_romme_sort_suit'),
+              t('kids_game_romme_sort_suit_a11y'),
+              'romme-sort-suit',
+            )
+          : null}
+        {humanHand.length > 0
+          ? sortButton(
+              'rank',
+              t('kids_game_romme_sort_rank'),
+              t('kids_game_romme_sort_rank_a11y'),
+              'romme-sort-rank',
+            )
+          : null}
+        {layoffFits.length > 1
+          ? layoffFits.map((fit) => {
+              const meld = state.melds[fit.meld];
+              const cards = meld ? meld.cards.map(cardLabel).join(', ') : '';
+              const index = fit.meld + 1;
+              const active = layoffTarget?.meld === fit.meld;
+              return (
+                <Pressable
+                  key={fit.meld}
+                  onPress={() => {
+                    setMeldChoice(fit.meld);
+                    tap();
+                  }}
+                  style={[styles.control, active ? styles.chipOn : null]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('kids_game_romme_meld_target_a11y', {
+                    index,
+                    cards,
+                  })}
+                  aria-pressed={active}
+                  testID={`romme-meld-target-${fit.meld}`}
+                >
+                  <Text style={styles.controlLabel}>
+                    {t('kids_game_romme_meld_target', { index, cards })}
+                  </Text>
+                </Pressable>
+              );
+            })
+          : null}
         {actionKind !== null ? (
           <Pressable
             onPress={handleAction}
@@ -573,6 +697,19 @@ export default function RommeScreen() {
             testID="romme-action"
           >
             <Text style={styles.controlLabel}>{actionLabel}</Text>
+          </Pressable>
+        ) : null}
+        {actionKind === 'discard' && layoffTarget !== null ? (
+          <Pressable
+            onPress={handleLayoff}
+            style={[styles.control, styles.primary]}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_romme_layoff')}
+            testID="romme-layoff"
+          >
+            <Text style={styles.controlLabel}>
+              {t('kids_game_romme_layoff')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
