@@ -18,7 +18,10 @@ export type GameId =
   | 'words'
   | 'spelling'
   | 'listening'
-  | 'grammar';
+  | 'grammar'
+  | 'skat'
+  | 'romme'
+  | 'doppelkopf';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
@@ -34,6 +37,11 @@ export interface GameResult {
    * Smaller is better, and `0` is a flawless round, so it is a real best.
    */
   bestTries?: number;
+  /**
+   * Highest round score reached, for the games that score in points. Bigger is
+   * better, so this is the one best metric that a smaller round does not beat.
+   */
+  bestPoints?: number;
   /** Best star rating reached, 0 before the first win. */
   stars: number;
   /** How many times the game has been finished. */
@@ -47,6 +55,8 @@ export interface GameOutcome {
   timeMs?: number;
   /** The round's smaller-is-better count, for the games that keep one. */
   tries?: number;
+  /** The round's points, for the games that score higher-is-better. */
+  points?: number;
   stars?: number;
 }
 
@@ -79,6 +89,9 @@ export const GAME_IDS: readonly GameId[] = [
   'spelling',
   'listening',
   'grammar',
+  'skat',
+  'romme',
+  'doppelkopf',
 ];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
@@ -91,6 +104,9 @@ export const EMPTY_PROGRESS: GamesProgress = {
   spelling: emptyResult(),
   listening: emptyResult(),
   grammar: emptyResult(),
+  skat: emptyResult(),
+  romme: emptyResult(),
+  doppelkopf: emptyResult(),
 };
 
 /** Every game on its easy level, which is what a blob with no levels means. */
@@ -102,6 +118,9 @@ export const EMPTY_LEVELS: GameLevels = {
   spelling: 'easy',
   listening: 'easy',
   grammar: 'easy',
+  skat: 'easy',
+  romme: 'easy',
+  doppelkopf: 'easy',
 };
 
 function emptyResult(): GameResult {
@@ -157,6 +176,10 @@ function readResult(raw: unknown): GameResult {
   if (bestTries !== undefined) {
     result.bestTries = bestTries;
   }
+  const bestPoints = positive(stored.bestPoints);
+  if (bestPoints !== undefined) {
+    result.bestPoints = bestPoints;
+  }
   return result;
 }
 
@@ -184,6 +207,9 @@ function readLevels(raw: unknown): GameLevels {
     spelling: readLevel(stored.spelling),
     listening: readLevel(stored.listening),
     grammar: readLevel(stored.grammar),
+    skat: readLevel(stored.skat),
+    romme: readLevel(stored.romme),
+    doppelkopf: readLevel(stored.doppelkopf),
   };
 }
 
@@ -220,6 +246,9 @@ export function parseProgress(raw: string | null): GamesState {
       spelling: readResult(stored?.spelling),
       listening: readResult(stored?.listening),
       grammar: readResult(stored?.grammar),
+      skat: readResult(stored?.skat),
+      romme: readResult(stored?.romme),
+      doppelkopf: readResult(stored?.doppelkopf),
     },
     levels: readLevels(stored?.levels),
   };
@@ -258,6 +287,9 @@ export function mergeLevel(
  * the best a round can be. The previous result is never written to: the
  * returned result is a new object.
  *
+ * `bestPoints` is the one higher-is-better best: a bigger round beats a smaller
+ * one there, where every other best metric counts down.
+ *
  * `improved` is true when any personal best was newly set or beaten, which is
  * what the reward layer pays out on.
  */
@@ -277,6 +309,9 @@ export function mergeResult(
   }
   if (base.bestTries !== undefined) {
     result.bestTries = base.bestTries;
+  }
+  if (base.bestPoints !== undefined) {
+    result.bestPoints = base.bestPoints;
   }
 
   const moves = positive(outcome.moves);
@@ -303,6 +338,15 @@ export function mergeResult(
     (result.bestTries === undefined || tries < result.bestTries)
   ) {
     result.bestTries = tries;
+    improved = true;
+  }
+
+  const points = positive(outcome.points);
+  if (
+    points !== undefined &&
+    (result.bestPoints === undefined || points > result.bestPoints)
+  ) {
+    result.bestPoints = points;
     improved = true;
   }
 

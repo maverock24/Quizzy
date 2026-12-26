@@ -17,6 +17,9 @@ const GAME_IDS = [
   'spelling',
   'listening',
   'grammar',
+  'skat',
+  'romme',
+  'doppelkopf',
 ];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
@@ -129,6 +132,33 @@ describe('parseProgress', () => {
     expect(parsed.results.dame).toEqual({ bestMoves: 18, stars: 1, plays: 2 });
   });
 
+  it('keeps an empty result and an easy level for skat, romme and doppelkopf', () => {
+    for (const raw of [null, '{}']) {
+      const parsed = parseProgress(raw);
+      for (const id of ['skat', 'romme', 'doppelkopf']) {
+        expect(parsed.results[id]).toEqual(EMPTY_RESULT);
+        expect(parsed.levels[id]).toBe('easy');
+      }
+    }
+  });
+
+  it('reads a stored bestPoints and drops a zero or negative one', () => {
+    const parsed = parseProgress(
+      JSON.stringify({
+        skat: { bestPoints: 96, stars: 1, plays: 2 },
+        romme: { bestPoints: 0, stars: 1, plays: 2 },
+        doppelkopf: { bestPoints: -40, stars: 0, plays: 1 },
+      }),
+    );
+    expect(parsed.results.skat).toEqual({
+      bestPoints: 96,
+      stars: 1,
+      plays: 2,
+    });
+    expect(parsed.results.romme).toEqual({ stars: 1, plays: 2 });
+    expect(parsed.results.doppelkopf).toEqual({ stars: 0, plays: 1 });
+  });
+
   it("parseProgress('not json at all') returns the empty shape and does not throw", () => {
     expect(() => parseProgress('not json at all')).not.toThrow();
     expect(parseProgress('not json at all')).toEqual(EMPTY_STATE);
@@ -209,6 +239,19 @@ describe('levels in the blob', () => {
       listening: 'hard',
     });
     expect(blob.spelling).toEqual({ bestTries: 1, stars: 2, plays: 3 });
+  });
+
+  it('round-trips a card-game result through formatProgress and parseProgress with its plays', () => {
+    const results = {
+      ...EMPTY_PROGRESS,
+      skat: { bestPoints: 96, stars: 2, plays: 5 },
+      doppelkopf: { bestPoints: 121, stars: 1, plays: 3 },
+    };
+    const raw = formatProgress(results, EMPTY_LEVELS);
+    const blob = JSON.parse(raw);
+    expect(blob.skat).toEqual({ bestPoints: 96, stars: 2, plays: 5 });
+    expect(blob.doppelkopf).toEqual({ bestPoints: 121, stars: 1, plays: 3 });
+    expect(parseProgress(raw)).toEqual({ results, levels: EMPTY_LEVELS });
   });
 
   it('formatProgress keeps the results flat and round-trips through parseProgress', () => {
@@ -345,6 +388,33 @@ describe('mergeResult', () => {
       const { result, improved } = mergeResult(undefined, { timeMs });
       expect(result).toEqual({ stars: 0, plays: 1 });
       expect(improved).toBe(false);
+    }
+  });
+
+  it('stores a higher bestPoints as an improvement and ignores a lower one', () => {
+    const first = mergeResult(undefined, { points: 60 });
+    expect(first.result).toEqual({ bestPoints: 60, stars: 0, plays: 1 });
+    expect(first.improved).toBe(true);
+
+    const higher = mergeResult(
+      { bestPoints: 60, stars: 1, plays: 2 },
+      { points: 96 },
+    );
+    expect(higher.result).toEqual({ bestPoints: 96, stars: 1, plays: 3 });
+    expect(higher.improved).toBe(true);
+
+    const lower = mergeResult(
+      { bestPoints: 96, stars: 1, plays: 3 },
+      { points: 60 },
+    );
+    expect(lower.result).toEqual({ bestPoints: 96, stars: 1, plays: 4 });
+    expect(lower.improved).toBe(false);
+
+    // A zero or negative round still counts as a play and writes no best.
+    for (const points of [0, -40]) {
+      const refused = mergeResult(undefined, { points });
+      expect(refused.result).toEqual({ stars: 0, plays: 1 });
+      expect(refused.improved).toBe(false);
     }
   });
 
