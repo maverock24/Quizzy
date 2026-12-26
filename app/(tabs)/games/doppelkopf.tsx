@@ -10,17 +10,16 @@ import {
 
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
+import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HAND_MAX_HEIGHT,
   HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
-  handWidthFor,
 } from '@/components/games/cards/cardScreen';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
@@ -34,6 +33,7 @@ import {
   SPACING,
   TYPE,
   boardSideFor,
+  contentHeight,
   contentWidth,
   withAlpha,
 } from '@/components/games/theme';
@@ -42,6 +42,7 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
+import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -74,16 +75,16 @@ const ANNOUNCE_ROWS_HEIGHT = CONTROL_HEIGHT * 2 + CONTROL_GAP + SPACING.section;
 
 /**
  * What the table does not get: the shell's back row, this screen's own rules,
- * HUD and hint lines, the largest hand the layout can draw, the announcement
- * chips row and the control row.
+ * HUD and hint lines, the announcement chips row and the control row. The
+ * hand's real height is added by `handGeometryFor` below, so no card size is
+ * summed in here.
  */
-const DOPPELKOPF_CHROME =
+const DOPPELKOPF_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
   HINT_HEIGHT +
   ANNOUNCE_ROWS_HEIGHT +
-  HAND_MAX_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -154,6 +155,8 @@ export default function DoppelkopfScreen() {
   const [state, setState] = useState<DokoState>(() => dealDoppelkopf());
   /** The card lifted in the hand. */
   const [selected, setSelected] = useState<string | null>(null);
+  /** The card shown in the enlarge peek, or null while it is closed. */
+  const [peekId, setPeekId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('trump');
   /** The announcements picked on the chip row, applied together on Continue. */
   const [pickedAnnouncements, setPickedAnnouncements] = useState<
@@ -234,11 +237,16 @@ export default function DoppelkopfScreen() {
   const announceOptions =
     state.phase === 'announce' ? legalAnnouncements(state, HUMAN) : [];
 
-  const tableSide = boardSideFor(width, height, DOPPELKOPF_CHROME);
-  const handWidth = handWidthFor(
+  const baseChrome = DOPPELKOPF_BASE_CHROME;
+  const hand = handGeometryFor(
     contentWidth(width),
     Math.max(humanCards.length, 1),
+    contentHeight(height) - baseChrome,
   );
+  const chrome = baseChrome + hand.height;
+  const tableSide = boardSideFor(width, height, chrome);
+  const peekCard = humanCards.find((card) => card.id === peekId) ?? null;
+  const peekSize = peekCardSizeFor(contentWidth(width), contentHeight(height));
 
   const applyHumanMove = (next: DokoState) => {
     if (next === state) {
@@ -522,7 +530,22 @@ export default function DoppelkopfScreen() {
   };
 
   return (
-    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+    <GamesScreenShell
+      entranceBase={2}
+      overlay={
+        resultPanel ??
+        (peekCard ? (
+          <CardPeek
+            card={peekCard}
+            label={cardLabel(peekCard)}
+            width={peekSize.width}
+            height={peekSize.height}
+            closeLabel={t('kids_game_card_close')}
+            onClose={() => setPeekId(null)}
+          />
+        ) : null)
+      }
+    >
       <Text style={styles.rules}>{t('kids_game_doppelkopf_rules')}</Text>
 
       <View style={styles.hud}>
@@ -582,7 +605,7 @@ export default function DoppelkopfScreen() {
             cards={sortedHand}
             selectedId={selected}
             playableIds={isHumanTurn ? legalIds : []}
-            availableWidth={handWidth}
+            geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
             testIDPrefix="doppelkopf"
@@ -607,6 +630,19 @@ export default function DoppelkopfScreen() {
               'doppelkopf-sort-suit',
             )
           : null}
+        {selected !== null ? (
+          <Pressable
+            onPress={() => setPeekId(selected)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_card_enlarge')}
+            testID="doppelkopf-peek-open"
+          >
+            <Text style={styles.controlLabel}>
+              {t('kids_game_card_enlarge')}
+            </Text>
+          </Pressable>
+        ) : null}
         {action !== null ? (
           <Pressable
             onPress={action.onPress}

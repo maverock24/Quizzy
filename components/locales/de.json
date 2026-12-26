@@ -961,5 +961,7 @@
   "glossary_terms_count": "{{count}} Begriffe verfügbar",
   "flashcard_empty": "Lädt oder keine weiteren Karteikarten...",
   "flashcard_dump": "Verwerfen",
-  "flashcard_keep": "Behalten"
+  "flashcard_keep": "Behalten",
+  "kids_game_card_enlarge": "Karte vergrößern",
+  "kids_game_card_close": "Karte schließen"
 }

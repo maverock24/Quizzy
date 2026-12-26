@@ -961,5 +961,7 @@
   "glossary_terms_count": "{{count}} termiä saatavilla",
   "flashcard_empty": "Ladataan tai ei enää kortteja...",
   "flashcard_dump": "Hylkää",
-  "flashcard_keep": "Pidä"
+  "flashcard_keep": "Pidä",
+  "kids_game_card_enlarge": "Suurenna kortti",
+  "kids_game_card_close": "Sulje kortti"
 }

@@ -10,17 +10,16 @@ import {
 
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
+import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HAND_MAX_HEIGHT,
   HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
-  handWidthFor,
 } from '@/components/games/cards/cardScreen';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
@@ -34,6 +33,7 @@ import {
   SPACING,
   TYPE,
   boardSideFor,
+  contentHeight,
   contentWidth,
   withAlpha,
 } from '@/components/games/theme';
@@ -42,6 +42,7 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { isJoker, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
+import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -74,19 +75,16 @@ const DEFAULT_SEATS: 2 | 3 | 4 = 4;
 const SEAT_ROW_HEIGHT = CONTROL_HEIGHT + SPACING.section;
 
 /**
-
-/**
  * What the table does not get: the shell's back row, this screen's own rules,
- * seat picker, HUD and hint lines, the largest hand the layout can draw, and
- * the control row.
+ * seat picker, HUD and hint lines, and the control row. The hand's real height
+ * is added by `handGeometryFor` below, so no card size is summed in here.
  */
-const ROMME_CHROME =
+const ROMME_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   SEAT_ROW_HEIGHT +
   HUD_ROW_HEIGHT +
   HINT_HEIGHT +
-  HAND_MAX_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -183,6 +181,8 @@ export default function RommeScreen() {
   );
   /** The cards picked for the current meld, layoff or discard. */
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  /** The card shown in the enlarge peek, or null while it is closed. */
+  const [peekId, setPeekId] = useState<string | null>(null);
   /** The hand's display order: suits for runs, ranks for sets. */
   const [sortMode, setSortMode] = useState<SortMode>('suit');
   /** Which meld the player picked when the selected card fits several. */
@@ -341,11 +341,18 @@ export default function RommeScreen() {
       ? invalidMeldHint
       : baseHint;
 
-  const tableSide = boardSideFor(width, height, ROMME_CHROME);
-  const handWidth = handWidthFor(
+  const selectedId =
+    selectedIds.length > 0 ? selectedIds[selectedIds.length - 1] : null;
+  const baseChrome = ROMME_BASE_CHROME;
+  const hand = handGeometryFor(
     contentWidth(width),
     Math.max(humanHand.length, 1),
+    contentHeight(height) - baseChrome,
   );
+  const chrome = baseChrome + hand.height;
+  const tableSide = boardSideFor(width, height, chrome);
+  const peekCard = humanHand.find((card) => card.id === peekId) ?? null;
+  const peekSize = peekCardSizeFor(contentWidth(width), contentHeight(height));
 
   const applyHumanMove = (next: RommeState) => {
     if (next === state) {
@@ -550,7 +557,22 @@ export default function RommeScreen() {
   };
 
   return (
-    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+    <GamesScreenShell
+      entranceBase={2}
+      overlay={
+        resultPanel ??
+        (peekCard ? (
+          <CardPeek
+            card={peekCard}
+            label={cardLabel(peekCard)}
+            width={peekSize.width}
+            height={peekSize.height}
+            closeLabel={t('kids_game_card_close')}
+            onClose={() => setPeekId(null)}
+          />
+        ) : null)
+      }
+    >
       <Text style={styles.rules}>{t('kids_game_romme_rules')}</Text>
 
       <View style={styles.seatRow} testID="romme-seats">
@@ -604,13 +626,9 @@ export default function RommeScreen() {
         {humanHand.length > 0 ? (
           <CardHand
             cards={sortedHand}
-            selectedId={
-              selectedIds.length > 0
-                ? selectedIds[selectedIds.length - 1]
-                : null
-            }
+            selectedId={selectedId}
             playableIds={playableIds}
-            availableWidth={handWidth}
+            geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
             testIDPrefix="romme"
@@ -664,6 +682,19 @@ export default function RommeScreen() {
               );
             })
           : null}
+        {selectedId !== null ? (
+          <Pressable
+            onPress={() => setPeekId(selectedId)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_card_enlarge')}
+            testID="romme-peek-open"
+          >
+            <Text style={styles.controlLabel}>
+              {t('kids_game_card_enlarge')}
+            </Text>
+          </Pressable>
+        ) : null}
         {actionKind !== null ? (
           <Pressable
             onPress={handleAction}

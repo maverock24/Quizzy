@@ -2,13 +2,8 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CardFace } from './CardFace';
-import {
-  CARD_ASPECT,
-  cardWidthFor,
-  fanAngleFor,
-  liftFor,
-  overlapStepFor,
-} from '@/services/games/cardLayout';
+import { HAND_ROW_GAP, fanAngleFor } from '@/services/games/cardLayout';
+import type { HandGeometry } from '@/services/games/cardLayout';
 import type { Card } from '@/services/games/cardDeck';
 
 type CardHandProps = {
@@ -18,8 +13,8 @@ type CardHandProps = {
   selectedId: string | null;
   /** Cards that may legally be played now; each carries the gold ring. */
   playableIds: readonly string[];
-  /** The width the caller measured for the hand. */
-  availableWidth: number;
+  /** The hand's measured layout: card size, overlap step, rows and height. */
+  geometry: HandGeometry;
   /** Already translated: what a reader hears for this card. */
   labelFor: (card: Card) => string;
   /** Called with the pressed card's id. */
@@ -29,37 +24,42 @@ type CardHandProps = {
 };
 
 /**
- * The human's fanned hand. Every size comes from `cardLayout`: cards overlap
- * by `overlapStepFor`, turn by `fanAngleFor` around a far origin, the selected
- * card lifts by `liftFor` with a shadow, and playable cards carry the gold
- * ring. No card is dimmed: a card that cannot be played keeps its full colour
- * (D14).
+ * The human's fanned hand. Every size comes from `cardLayout`'s
+ * `handGeometryFor`: cards sit `geometry.step` apart, wrap onto a second row
+ * when the hand does not fit one, turn by `fanAngleFor` around a far origin,
+ * the selected card lifts by `geometry.lift` with a shadow, and playable cards
+ * carry the gold ring. No card is dimmed: a card that cannot be played keeps
+ * its full colour (D14).
  */
 export function CardHand({
   cards,
   selectedId,
   playableIds,
-  availableWidth,
+  geometry,
   labelFor,
   onCardPress,
   testIDPrefix,
 }: CardHandProps) {
   const count = cards.length;
-  const cardWidth = cardWidthFor(availableWidth, count);
-  const cardHeight = Math.max(Math.round(cardWidth / CARD_ASPECT), 1);
-  const step = overlapStepFor(cardWidth, count, availableWidth);
-  const maxLift = liftFor(cardWidth);
-  const containerHeight = cardHeight + maxLift + Math.ceil(cardWidth * 0.12);
+  const {
+    availableWidth,
+    cardWidth,
+    cardHeight,
+    step,
+    perRow,
+    lift: maxLift,
+    height,
+  } = geometry;
 
   return (
-    <View
-      style={[styles.hand, { width: availableWidth, height: containerHeight }]}
-    >
+    <View style={[styles.hand, { width: availableWidth, height }]}>
       {cards.map((card, index) => {
         const selected = card.id === selectedId;
         const playable = playableIds.includes(card.id);
         const lift = selected ? maxLift : 0;
         const angle = fanAngleFor(index, count);
+        const row = Math.floor(index / perRow);
+        const col = index % perRow;
 
         return (
           <CardFace
@@ -75,9 +75,9 @@ export function CardHand({
             style={[
               styles.card,
               {
-                left: Math.round(index * step),
-                bottom: lift,
-                zIndex: selected ? count + 1 : index + 1,
+                left: Math.round(col * step),
+                bottom: lift + row * (cardHeight + HAND_ROW_GAP),
+                zIndex: selected ? count + 1 : row * perRow + col + 1,
                 transform: [{ rotate: `${angle}deg` }],
                 transformOrigin: '50% 150%',
                 shadowOpacity: selected ? 0.4 : 0,

@@ -10,17 +10,16 @@ import {
 
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
+import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HAND_MAX_HEIGHT,
   HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
-  handWidthFor,
 } from '@/components/games/cards/cardScreen';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
@@ -34,6 +33,7 @@ import {
   SPACING,
   TYPE,
   boardSideFor,
+  contentHeight,
   contentWidth,
 } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
@@ -41,6 +41,7 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { SUITS, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
+import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -62,15 +63,14 @@ const SUIT_ROW_HEIGHT = CONTROL_HEIGHT + SPACING.section;
 
 /**
  * What the table does not get: the shell's back row, this screen's own rules,
- * HUD and hint lines, the largest hand the layout can draw, and the control
- * row.
+ * HUD and hint lines, and the control row. The hand's real height is added by
+ * `handGeometryFor` below, so no card size is summed in here.
  */
-export const MAUMAU_CHROME =
+export const MAUMAU_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
   HINT_HEIGHT +
-  HAND_MAX_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -93,6 +93,8 @@ export default function MauMauScreen() {
   /** The Bube tapped for a play, waiting for its suit chip. */
   const [pendingCard, setPendingCard] = useState<Card | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** The card shown in the enlarge peek, or null while it is closed. */
+  const [peekId, setPeekId] = useState<string | null>(null);
   const [hint, setHint] = useState<HintKind>(null);
 
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -153,12 +155,17 @@ export default function MauMauScreen() {
   const canMau =
     isHumanTurn && humanCards.length === 2 && !state.mauCalled[HUMAN];
 
-  const chrome = MAUMAU_CHROME + (pendingCard !== null ? SUIT_ROW_HEIGHT : 0);
-  const tableSide = boardSideFor(width, height, chrome);
-  const handWidth = handWidthFor(
+  const extraRows = pendingCard !== null ? SUIT_ROW_HEIGHT : 0;
+  const baseChrome = MAUMAU_BASE_CHROME + extraRows;
+  const hand = handGeometryFor(
     contentWidth(width),
     Math.max(humanCards.length, 1),
+    contentHeight(height) - baseChrome,
   );
+  const chrome = baseChrome + hand.height;
+  const tableSide = boardSideFor(width, height, chrome);
+  const peekCard = humanCards.find((card) => card.id === peekId) ?? null;
+  const peekSize = peekCardSizeFor(contentWidth(width), contentHeight(height));
 
   const applyHumanMove = (next: MauMauState) => {
     if (next === state) {
@@ -360,7 +367,22 @@ export default function MauMauScreen() {
     ) : undefined;
 
   return (
-    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+    <GamesScreenShell
+      entranceBase={2}
+      overlay={
+        resultPanel ??
+        (peekCard ? (
+          <CardPeek
+            card={peekCard}
+            label={cardLabel(peekCard)}
+            width={peekSize.width}
+            height={peekSize.height}
+            closeLabel={t('kids_game_card_close')}
+            onClose={() => setPeekId(null)}
+          />
+        ) : null)
+      }
+    >
       <Text style={styles.rules}>{t('kids_game_maumau_rules')}</Text>
 
       <View style={styles.hud}>
@@ -396,7 +418,7 @@ export default function MauMauScreen() {
             cards={humanCards}
             selectedId={selected}
             playableIds={playableIds}
-            availableWidth={handWidth}
+            geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
             testIDPrefix="maumau-hand"
@@ -425,6 +447,19 @@ export default function MauMauScreen() {
         >
           <Text style={styles.controlLabel}>{t('kids_game_maumau_mau')}</Text>
         </Pressable>
+        {selected !== null ? (
+          <Pressable
+            onPress={() => setPeekId(selected)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_card_enlarge')}
+            testID="maumau-peek-open"
+          >
+            <Text style={styles.controlLabel}>
+              {t('kids_game_card_enlarge')}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {pendingCard !== null ? (

@@ -10,17 +10,16 @@ import {
 
 import { Entrance } from '@/components/Entrance';
 import { CardHand } from '@/components/games/cards/CardHand';
+import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
 import {
   CARD_CONTROL_STYLES,
   CONTROL_GAP,
   CONTROL_HEIGHT,
-  HAND_MAX_HEIGHT,
   HINT_HEIGHT,
   HUD_ROW_HEIGHT,
   RULES_HEIGHT,
-  handWidthFor,
 } from '@/components/games/cards/cardScreen';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import type { GameResultLine } from '@/components/games/GameResultPanel';
@@ -34,6 +33,7 @@ import {
   SPACING,
   TYPE,
   boardSideFor,
+  contentHeight,
   contentWidth,
   withAlpha,
 } from '@/components/games/theme';
@@ -42,6 +42,7 @@ import { useFeedback } from '@/hooks/useFeedback';
 import { useGameProgress } from '@/hooks/useGameProgress';
 import { SUITS, rankOf, suitOf } from '@/services/games/cardDeck';
 import type { Card, Suit } from '@/services/games/cardDeck';
+import { handGeometryFor, peekCardSizeFor } from '@/services/games/cardLayout';
 import { rewardFor } from '@/services/games/gameRewards';
 import {
   applyMove,
@@ -75,14 +76,14 @@ const CONTRACT_EXTRA_ROW = CONTROL_HEIGHT + CONTROL_GAP;
 
 /**
  * What the table does not get: the shell's back row, this screen's own rules,
- * HUD and hint lines, the largest hand the layout can draw, and the control row.
+ * HUD and hint lines, and the control row. The hand's real height is added by
+ * `handGeometryFor` below, so no card size is summed in here.
  */
-const SKAT_CHROME =
+const SKAT_BASE_CHROME =
   BACK_ROW_HEIGHT +
   RULES_HEIGHT +
   HUD_ROW_HEIGHT +
   HINT_HEIGHT +
-  HAND_MAX_HEIGHT +
   SPACING.section +
   SPACING.section +
   CONTROL_HEIGHT;
@@ -242,6 +243,8 @@ export default function SkatScreen() {
   const [state, setState] = useState<SkatState>(() => dealSkat(FIRST_DEALER));
   /** The card lifted in the hand, or the newest card picked for the discard. */
   const [selected, setSelected] = useState<string | null>(null);
+  /** The card shown in the enlarge peek, or null while it is closed. */
+  const [peekId, setPeekId] = useState<string | null>(null);
   /** The two cards picked for the discard while it is the human's to decide. */
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('suit');
@@ -319,16 +322,19 @@ export default function SkatScreen() {
   const nextBidValue = isHumanBidding ? legalBids(state)[0] ?? null : null;
 
   const contractExtraRow = draft.kind !== 'null';
-  const chrome =
-    SKAT_CHROME +
-    (showContractChips
-      ? CONTRACT_ROWS_HEIGHT + (contractExtraRow ? CONTRACT_EXTRA_ROW : 0)
-      : 0);
-  const tableSide = boardSideFor(width, height, chrome);
-  const handWidth = handWidthFor(
+  const extraRows = showContractChips
+    ? CONTRACT_ROWS_HEIGHT + (contractExtraRow ? CONTRACT_EXTRA_ROW : 0)
+    : 0;
+  const baseChrome = SKAT_BASE_CHROME + extraRows;
+  const hand = handGeometryFor(
     contentWidth(width),
     Math.max(humanCards.length, 1),
+    contentHeight(height) - baseChrome,
   );
+  const chrome = baseChrome + hand.height;
+  const tableSide = boardSideFor(width, height, chrome);
+  const peekCard = humanCards.find((card) => card.id === peekId) ?? null;
+  const peekSize = peekCardSizeFor(contentWidth(width), contentHeight(height));
 
   const applyHumanMove = (next: SkatState) => {
     if (next === state) {
@@ -692,7 +698,22 @@ export default function SkatScreen() {
   };
 
   return (
-    <GamesScreenShell entranceBase={2} overlay={resultPanel}>
+    <GamesScreenShell
+      entranceBase={2}
+      overlay={
+        resultPanel ??
+        (peekCard ? (
+          <CardPeek
+            card={peekCard}
+            label={cardLabel(peekCard)}
+            width={peekSize.width}
+            height={peekSize.height}
+            closeLabel={t('kids_game_card_close')}
+            onClose={() => setPeekId(null)}
+          />
+        ) : null)
+      }
+    >
       <Text style={styles.rules}>{t('kids_game_skat_rules')}</Text>
 
       <View style={styles.hud}>
@@ -731,7 +752,7 @@ export default function SkatScreen() {
             cards={sortedHand}
             selectedId={selected}
             playableIds={playableIds}
-            availableWidth={handWidth}
+            geometry={hand}
             labelFor={cardLabel}
             onCardPress={handleCardPress}
             testIDPrefix="skat-hand"
@@ -883,6 +904,19 @@ export default function SkatScreen() {
               'skat-sort-suit',
             )
           : null}
+        {selected !== null ? (
+          <Pressable
+            onPress={() => setPeekId(selected)}
+            style={styles.control}
+            accessibilityRole="button"
+            accessibilityLabel={t('kids_game_card_enlarge')}
+            testID="skat-peek-open"
+          >
+            <Text style={styles.controlLabel}>
+              {t('kids_game_card_enlarge')}
+            </Text>
+          </Pressable>
+        ) : null}
         {action !== null ? (
           <Pressable
             onPress={action.onPress}

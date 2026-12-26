@@ -961,5 +961,7 @@
   "glossary_terms_count": "{{count}} terms available",
   "flashcard_empty": "Loading or no more flashcards...",
   "flashcard_dump": "dump",
-  "flashcard_keep": "Keep"
+  "flashcard_keep": "Keep",
+  "kids_game_card_enlarge": "Enlarge card",
+  "kids_game_card_close": "Close card"
 }
