@@ -5,8 +5,12 @@ import {
   CARD_ASPECT,
   cardWidthFor,
   fanAngleFor,
+  handCardWidthFor,
+  handGeometryFor,
+  handRowsFor,
   liftFor,
   overlapStepFor,
+  peekCardSizeFor,
   trickWidthFor,
 } from '../games/cardLayout';
 
@@ -116,5 +120,94 @@ describe('cardLayout', () => {
     const height = Number(match[4]);
     expect(Math.abs(CARD_ASPECT - width / height)).toBeLessThan(0.01);
     expect(Number(CARD_ASPECT.toFixed(4))).toBe(0.7143);
+  });
+
+  it('handCardWidthFor scales with the phone width between 64 and 92', () => {
+    expect(handCardWidthFor(350)).toBe(70);
+    expect(handCardWidthFor(335)).toBe(67);
+    expect(handCardWidthFor(510)).toBe(92);
+    expect(handCardWidthFor(200)).toBe(64);
+    expect(handCardWidthFor(40)).toBe(40);
+    expect(handCardWidthFor(0)).toBe(1);
+    expect(handCardWidthFor(Number.NaN)).toBe(1);
+  });
+
+  it('handRowsFor overlaps by a readable strip and keeps every row inside the width', () => {
+    const setups = [
+      [70, 350],
+      [67, 335],
+    ];
+
+    for (const [cardWidth, availableWidth] of setups) {
+      for (const count of [5, 7, 10, 12, 14]) {
+        const plan = handRowsFor(cardWidth, count, availableWidth);
+        expect(plan.step).toBeGreaterThan(0);
+        expect(plan.step).toBeGreaterThanOrEqual(Math.floor(cardWidth * 0.6));
+        expect(plan.step).toBeLessThanOrEqual(Math.floor(cardWidth * (2 / 3)));
+        expect(cardWidth + (plan.perRow - 1) * plan.step).toBeLessThanOrEqual(
+          availableWidth,
+        );
+        expect(plan.rows * plan.perRow).toBeGreaterThanOrEqual(count);
+      }
+    }
+  });
+
+  it('handRowsFor splits into two rows when one row cannot hold the hand', () => {
+    expect(handRowsFor(70, 5, 350)).toMatchObject({ rows: 1, perRow: 5 });
+    expect(handRowsFor(70, 8, 350)).toMatchObject({
+      rows: 2,
+      perRow: 4,
+      step: 46,
+    });
+    expect(handRowsFor(64, 12, 510)).toMatchObject({
+      rows: 1,
+      perRow: 12,
+      step: 40,
+    });
+    expect(handRowsFor(70, 14, 350)).toMatchObject({
+      rows: 2,
+      perRow: 7,
+      step: 46,
+    });
+  });
+
+  it('handGeometryFor keeps the 64 px floor on the phone and reserves the table', () => {
+    const phone = handGeometryFor(350, 10, 734 - 224);
+    expect(phone.cardWidth).toBe(70);
+    expect(phone.rows).toBe(2);
+    expect(phone.height).toBe(217);
+    expect(734 - 224 - phone.height).toBe(293);
+
+    const tight = handGeometryFor(335, 12, 557 - 332);
+    expect(tight.cardWidth).toBe(67);
+    expect(tight.rows).toBe(2);
+    expect(tight.height).toBe(209);
+    expect(557 - 332 - tight.height).toBe(16);
+  });
+
+  it('handGeometryFor shrinks below the floor only when the height budget cannot hold it', () => {
+    const short = handGeometryFor(510, 12, 490 - 332);
+    expect(short.cardWidth).toBe(66);
+    expect(short.rows).toBe(1);
+    expect(short.height).toBe(109);
+    expect(490 - 332 - short.height).toBe(49);
+
+    const tall = handGeometryFor(510, 12, 610 - 332);
+    expect(tall.cardWidth).toBe(74);
+    expect(tall.rows).toBe(2);
+    expect(tall.height).toBe(230);
+    expect(610 - 332 - tall.height).toBe(48);
+  });
+
+  it('peekCardSizeFor fits the enlarged card inside the shell height', () => {
+    const phone = peekCardSizeFor(350, 734);
+    expect(phone).toEqual({ width: 273, height: 383 });
+    expect(phone.height + 160).toBeLessThanOrEqual(734);
+
+    expect(peekCardSizeFor(335, 557)).toEqual({ width: 261, height: 366 });
+
+    const empty = peekCardSizeFor(0, 0);
+    expect(empty.width).toBeGreaterThan(0);
+    expect(empty.height).toBeGreaterThan(0);
   });
 });
