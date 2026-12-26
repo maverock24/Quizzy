@@ -90,7 +90,8 @@ type ScreenName =
   | 'skat'
   | 'romme'
   | 'doppelkopf'
-  | 'maumau';
+  | 'maumau'
+  | 'kniffel';
 
 type Screen = {
   name: ScreenName;
@@ -300,6 +301,26 @@ const ROWS: Row[] = [
     selector: '[data-testid="maumau-mau"]',
     kind: 'border',
   },
+
+  // Kniffel as it opens: the HUD lines, the five die faces, the roll control
+  // and the score sheet. The dice are pressable to hold, so the roll control
+  // and the dice are live at the opening roll.
+  { screen: 'kniffel', selector: 'body', kind: 'text' },
+  {
+    screen: 'kniffel',
+    selector: '[data-testid="kniffel-total"]',
+    kind: 'text',
+  },
+  {
+    screen: 'kniffel',
+    selector: '[data-testid^="kniffel-die-"]',
+    kind: 'mark',
+  },
+  {
+    screen: 'kniffel',
+    selector: '[data-testid="kniffel-roll"]',
+    kind: 'border',
+  },
 ];
 
 /**
@@ -326,6 +347,7 @@ const SCREENS: Screen[] = [
   { name: 'romme', path: '/games/romme' },
   { name: 'doppelkopf', path: '/games/doppelkopf' },
   { name: 'maumau', path: '/games/maumau' },
+  { name: 'kniffel', path: '/games/kniffel' },
 ];
 
 /**
@@ -1168,6 +1190,7 @@ const FIT_BOARDS: Record<string, string> = {
   romme: 'romme-table',
   doppelkopf: 'doppelkopf-table',
   maumau: 'maumau-table',
+  kniffel: 'kniffel-sheet',
 };
 
 /* -------------------------------------------------------------------- tests */

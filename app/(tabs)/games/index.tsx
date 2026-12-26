@@ -37,7 +37,8 @@ type GameRoute =
   | '/games/skat'
   | '/games/romme'
   | '/games/doppelkopf'
-  | '/games/maumau';
+  | '/games/maumau'
+  | '/games/kniffel';
 
 /** The glyph in a card's icon well, sized to the well `GameCard` draws. */
 const cardIcon = TYPE.icon;
@@ -263,6 +264,17 @@ const GAMES: GameEntry[] = [
     ),
     accent: ACCENTS.maumau,
     route: '/games/maumau',
+  },
+  {
+    id: 'kniffel',
+    titleKey: 'kids_game_kniffel_title',
+    descKey: 'kids_game_kniffel_desc',
+    bestKey: 'kids_game_best_points',
+    metric: 'points',
+    group: 'board',
+    icon: <Text style={cardIcon}>🎲</Text>,
+    accent: ACCENTS.kniffel,
+    route: '/games/kniffel',
   },
 ];
 

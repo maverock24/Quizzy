@@ -49,6 +49,7 @@ const GAME_CARDS: GameCardCase[] = [
     boardTestId: 'doppelkopf-table',
   },
   { id: 'maumau', path: '/games/maumau', boardTestId: 'maumau-table' },
+  { id: 'kniffel', path: '/games/kniffel', boardTestId: 'kniffel-sheet' },
 ];
 
 /**
@@ -634,11 +635,12 @@ test.describe('games', () => {
     );
     await expect(cards).toHaveCount(GAME_CARDS.length);
 
-    // The three group headings, and which group each card sits in: each
+    // The four group headings, and which group each card sits in: each
     // card's nearest ancestor holding a group heading is its group.
     await expect(page.getByTestId('games-group-classics')).toBeVisible();
     await expect(page.getByTestId('games-group-english')).toBeVisible();
     await expect(page.getByTestId('games-group-cards')).toBeVisible();
+    await expect(page.getByTestId('games-group-board')).toBeVisible();
     const groups = await page.evaluate(
       (ids: string[]) =>
         ids.map((id) => {
@@ -665,6 +667,7 @@ test.describe('games', () => {
       'games-group-cards',
       'games-group-cards',
       'games-group-cards',
+      'games-group-board',
     ]);
 
     for (const [index, card] of GAME_CARDS.entries()) {
