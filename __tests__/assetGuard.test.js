@@ -86,4 +86,10 @@ describe('asset-bearing modules', () => {
 
     expect(typeof Music).toBe('function');
   });
+
+  it('components/games/cards/cardArt loads all fifty-six cards', () => {
+    const { CARD_ART } = require('../components/games/cards/cardArt');
+
+    expect(Object.keys(CARD_ART).length).toBe(56);
+  });
 });
