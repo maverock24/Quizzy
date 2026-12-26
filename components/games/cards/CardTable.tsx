@@ -42,8 +42,10 @@ type CardTableProps = {
   tricks: readonly PlayedCard[][];
   /** The current trick, in seat order. */
   trick: readonly PlayedCard[];
-  /** The trick to review, or null when there is none. */
-  lastTrick: readonly PlayedCard[] | null;
+  /** Already translated: what a reader hears for a played card. */
+  labelFor: (card: Card) => string;
+  /** Already translated: what a reader hears for an opponent's card back. */
+  backLabelFor: (seatName: string, cardIndex: number) => string;
   /** The measured table width; every seat and card size derives from it. */
   side: number;
   turnSeat: number;
@@ -69,7 +71,8 @@ export function CardTable({
   seats,
   tricks,
   trick,
-  lastTrick,
+  labelFor,
+  backLabelFor,
   side,
   turnSeat,
   opponentsFaceDown,
@@ -83,8 +86,7 @@ export function CardTable({
   const trickCardHeight = Math.max(Math.round(trickCardWidth / CARD_ASPECT), 1);
   const lastWidth = Math.max(Math.floor(trickWidthFor(side) * 0.7), 1);
   const lastHeight = Math.max(Math.round(lastWidth / CARD_ASPECT), 1);
-  const reviewedTrick =
-    lastTrick ?? (tricks.length > 0 ? tricks[tricks.length - 1] : null);
+  const reviewedTrick = tricks.length > 0 ? tricks[tricks.length - 1] : null;
   const lastStep = reviewedTrick
     ? overlapStepFor(lastWidth, reviewedTrick.length, side * 0.8)
     : 0;
@@ -144,7 +146,7 @@ export function CardTable({
             <CardBack
               width={trickCardWidth}
               height={trickCardHeight}
-              label={`${seat.name} ${cardIndex + 1}`}
+              label={backLabelFor(seat.name, cardIndex)}
               testID={`${testID}-back-${seat.seat}-${cardIndex}`}
             />
           </View>
@@ -213,7 +215,7 @@ export function CardTable({
             face={played.card.face}
             width={trickCardWidth}
             height={trickCardHeight}
-            label={played.card.face}
+            label={labelFor(played.card)}
             testID={`${testID}-trick-${played.card.id}`}
             style={[
               styles.trickCard,
@@ -246,7 +248,7 @@ export function CardTable({
               face={played.card.face}
               width={lastWidth}
               height={lastHeight}
-              label={played.card.face}
+              label={labelFor(played.card)}
               testID={`${testID}-last-${played.card.id}`}
               style={[
                 styles.lastCard,

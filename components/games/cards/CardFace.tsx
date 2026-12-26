@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { CARD_ART } from './cardArt';
+import { GOLD } from '@/components/games/theme';
 import type { CardFace as CardFaceId } from '@/services/games/cardDeck';
 
 /**
@@ -16,13 +17,6 @@ import type { CardFace as CardFaceId } from '@/services/games/cardDeck';
  * of its own.
  */
 const CARD_CORNER_RATIO = 12 / 240;
-
-/**
- * The playable ring's gold. The felt tokens in `components/games/theme.ts`
- * gain `GOLD` in the next slice; this is the same `#F1D589`, so the ring is
- * drawn without dimming or recolouring anything under it.
- */
-const PLAYABLE_RING_GOLD = '#F1D589';
 
 type CardFaceProps = {
   /** Which card this is, as `services/games/cardDeck.ts` names it. */
@@ -109,7 +103,7 @@ const styles = StyleSheet.create({
   ring: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: 3,
-    borderColor: PLAYABLE_RING_GOLD,
+    borderColor: GOLD,
   },
 });
 

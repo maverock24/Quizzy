@@ -524,6 +524,9 @@ export default function SkatScreen() {
     return parts.filter((part) => part !== '').join(' ');
   };
 
+  const cardBackLabel = (seatName: string, cardIndex: number): string =>
+    t('kids_game_card_back', { seat: seatName, n: cardIndex + 1 });
+
   const contractLabel = (contract: SkatContract): string => {
     if (contract.kind === 'suit') {
       const parts = [suitLabel(contract.suit)];
@@ -741,7 +744,8 @@ export default function SkatScreen() {
           seats={seats}
           tricks={state.tricks.map((trick) => trick.cards)}
           trick={state.trick}
-          lastTrick={null}
+          labelFor={cardLabel}
+          backLabelFor={cardBackLabel}
           side={tableSide}
           turnSeat={turnSeat}
           opponentsFaceDown

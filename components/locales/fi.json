@@ -534,6 +534,7 @@
   "kids_game_new_game": "Uusi peli",
   "kids_game_win": "Onnistuit!",
   "kids_game_bot_wins": "Botti voitti",
+  "kids_game_card_back": "{{seat}}, peitetty kortti {{n}}",
   "kids_game_card_hidden": "Peitetty kortti",
   "kids_game_card_matched": "Löytyi",
   "kids_game_card_word": "sana",

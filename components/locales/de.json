@@ -534,6 +534,7 @@
   "kids_game_new_game": "Neues Spiel",
   "kids_game_win": "Geschafft!",
   "kids_game_bot_wins": "Der Bot hat gewonnen",
+  "kids_game_card_back": "{{seat}}, verdeckte Karte {{n}}",
   "kids_game_card_hidden": "Verdeckte Karte",
   "kids_game_card_matched": "Gefunden",
   "kids_game_card_word": "Wort",

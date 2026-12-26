@@ -490,6 +490,9 @@ export default function RommeScreen() {
     return parts.filter((part) => part !== '').join(' ');
   };
 
+  const cardBackLabel = (seatName: string, cardIndex: number): string =>
+    t('kids_game_card_back', { seat: seatName, n: cardIndex + 1 });
+
   const turnText =
     state.turn === HUMAN
       ? t('kids_game_romme_turn_you')
@@ -616,7 +619,8 @@ export default function RommeScreen() {
           seats={seats}
           tricks={[]}
           trick={[]}
-          lastTrick={null}
+          labelFor={cardLabel}
+          backLabelFor={cardBackLabel}
           side={tableSide}
           turnSeat={state.turn}
           opponentsFaceDown

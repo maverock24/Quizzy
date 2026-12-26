@@ -425,6 +425,9 @@ export default function DoppelkopfScreen() {
     return parts.filter((part) => part !== '').join(' ');
   };
 
+  const cardBackLabel = (seatName: string, cardIndex: number): string =>
+    t('kids_game_card_back', { seat: seatName, n: cardIndex + 1 });
+
   const turnText =
     state.phase === 'announce'
       ? t('kids_game_doppelkopf_phase_announce')
@@ -594,7 +597,8 @@ export default function DoppelkopfScreen() {
           seats={seats}
           tricks={state.tricks.map((trick) => [...trick.cards])}
           trick={state.trick}
-          lastTrick={null}
+          labelFor={cardLabel}
+          backLabelFor={cardBackLabel}
           side={tableSide}
           turnSeat={state.phase === 'announce' ? HUMAN : state.turn}
           opponentsFaceDown
