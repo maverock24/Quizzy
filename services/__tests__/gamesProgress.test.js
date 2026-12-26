@@ -20,6 +20,11 @@ const GAME_IDS = [
   'skat',
   'romme',
   'doppelkopf',
+  'maumau',
+  'kniffel',
+  'mensch',
+  'stadtlandfluss',
+  'galgenmaennchen',
 ];
 const SORTED_GAME_IDS = [...GAME_IDS].sort();
 
@@ -157,6 +162,47 @@ describe('parseProgress', () => {
     });
     expect(parsed.results.romme).toEqual({ stars: 1, plays: 2 });
     expect(parsed.results.doppelkopf).toEqual({ stars: 0, plays: 1 });
+  });
+
+  it('parseProgress keeps a stored bestPoints for a new id', () => {
+    const parsed = parseProgress(
+      JSON.stringify({ kniffel: { bestPoints: 210, stars: 1, plays: 2 } }),
+    );
+    expect(parsed.results.kniffel).toEqual({
+      bestPoints: 210,
+      stars: 1,
+      plays: 2,
+    });
+    // The other four new ids have no stored key, so they read as empty.
+    for (const id of [
+      'maumau',
+      'mensch',
+      'stadtlandfluss',
+      'galgenmaennchen',
+    ]) {
+      expect(parsed.results[id]).toEqual(EMPTY_RESULT);
+    }
+  });
+
+  it('parseProgress reads a stored hard level for a new id and leaves the other new ids easy', () => {
+    const levels = storedLevels({ levels: { kniffel: 'hard' } });
+    expect(levels.kniffel).toBe('hard');
+    for (const id of [
+      'maumau',
+      'mensch',
+      'stadtlandfluss',
+      'galgenmaennchen',
+    ]) {
+      expect(levels[id]).toBe('easy');
+    }
+  });
+
+  it('mergeResult records a first no-best round for a new id as a play and no improved flag', () => {
+    const { result, improved } = mergeResult(EMPTY_PROGRESS.kniffel, {
+      points: 0,
+    });
+    expect(result).toEqual({ stars: 0, plays: 1 });
+    expect(improved).toBe(false);
   });
 
   it("parseProgress('not json at all') returns the empty shape and does not throw", () => {

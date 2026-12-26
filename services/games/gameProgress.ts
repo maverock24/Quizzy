@@ -21,7 +21,12 @@ export type GameId =
   | 'grammar'
   | 'skat'
   | 'romme'
-  | 'doppelkopf';
+  | 'doppelkopf'
+  | 'maumau'
+  | 'kniffel'
+  | 'mensch'
+  | 'stadtlandfluss'
+  | 'galgenmaennchen';
 
 export interface GameResult {
   /** Fewest moves that finished a game, for the games that count moves. */
@@ -92,6 +97,11 @@ export const GAME_IDS: readonly GameId[] = [
   'skat',
   'romme',
   'doppelkopf',
+  'maumau',
+  'kniffel',
+  'mensch',
+  'stadtlandfluss',
+  'galgenmaennchen',
 ];
 
 export const EMPTY_RESULT: GameResult = { stars: 0, plays: 0 };
@@ -107,6 +117,11 @@ export const EMPTY_PROGRESS: GamesProgress = {
   skat: emptyResult(),
   romme: emptyResult(),
   doppelkopf: emptyResult(),
+  maumau: emptyResult(),
+  kniffel: emptyResult(),
+  mensch: emptyResult(),
+  stadtlandfluss: emptyResult(),
+  galgenmaennchen: emptyResult(),
 };
 
 /** Every game on its easy level, which is what a blob with no levels means. */
@@ -121,6 +136,11 @@ export const EMPTY_LEVELS: GameLevels = {
   skat: 'easy',
   romme: 'easy',
   doppelkopf: 'easy',
+  maumau: 'easy',
+  kniffel: 'easy',
+  mensch: 'easy',
+  stadtlandfluss: 'easy',
+  galgenmaennchen: 'easy',
 };
 
 function emptyResult(): GameResult {
@@ -210,6 +230,11 @@ function readLevels(raw: unknown): GameLevels {
     skat: readLevel(stored.skat),
     romme: readLevel(stored.romme),
     doppelkopf: readLevel(stored.doppelkopf),
+    maumau: readLevel(stored.maumau),
+    kniffel: readLevel(stored.kniffel),
+    mensch: readLevel(stored.mensch),
+    stadtlandfluss: readLevel(stored.stadtlandfluss),
+    galgenmaennchen: readLevel(stored.galgenmaennchen),
   };
 }
 
@@ -249,6 +274,11 @@ export function parseProgress(raw: string | null): GamesState {
       skat: readResult(stored?.skat),
       romme: readResult(stored?.romme),
       doppelkopf: readResult(stored?.doppelkopf),
+      maumau: readResult(stored?.maumau),
+      kniffel: readResult(stored?.kniffel),
+      mensch: readResult(stored?.mensch),
+      stadtlandfluss: readResult(stored?.stadtlandfluss),
+      galgenmaennchen: readResult(stored?.galgenmaennchen),
     },
     levels: readLevels(stored?.levels),
   };
