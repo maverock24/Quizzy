@@ -751,6 +751,7 @@
   "kids_game_mensch_hint_roll_first": "Würfle zuerst",
   "kids_game_mensch_hint_wait": "Warte auf deinen Zug",
   "kids_game_mensch_hint_no_move": "Keine Figur kann ziehen, drücke Weiter",
+  "kids_game_mensch_hint_blocked": "Diese Figur kann nicht ziehen",
   "kids_game_mensch_result_win": "Alle vier Figuren sind zu Hause!",
   "kids_game_mensch_result_lose": "Ein Gegner hat alle vier zu Hause",
   "kids_game_mensch_result_rolls": "Würfe: {{moves}}",

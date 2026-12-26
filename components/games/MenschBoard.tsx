@@ -149,8 +149,8 @@ function stackOffset(total: number, slot: number): { x: number; y: number } {
  *
  * The component holds no strings of its own: every label is a fragment the
  * screen has translated. Pieces and destination dots are pressables, never
- * `disabled` controls, so a tap that cannot move answers on the screen's hint
- * line instead of swallowing the press.
+ * `disabled` controls: a piece tapped with no legal move still reaches the
+ * screen, which answers on the hint line instead of swallowing the press.
  */
 export function MenschBoard({
   state,

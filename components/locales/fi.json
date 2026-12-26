@@ -751,6 +751,7 @@
   "kids_game_mensch_hint_roll_first": "Heitä noppaa ensin",
   "kids_game_mensch_hint_wait": "Odota vuoroasi",
   "kids_game_mensch_hint_no_move": "Mikään nappula ei voi liikkua, paina Jatka",
+  "kids_game_mensch_hint_blocked": "Tämä nappula ei voi liikkua",
   "kids_game_mensch_result_win": "Kaikki neljä nappulaa ovat kotona!",
   "kids_game_mensch_result_lose": "Vastustaja sai kaikki neljä kotiin",
   "kids_game_mensch_result_rolls": "Heitot: {{moves}}",

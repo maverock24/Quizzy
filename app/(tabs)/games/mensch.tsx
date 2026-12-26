@@ -82,6 +82,8 @@ export default function MenschScreen() {
   const { tap, roll } = useFeedback();
 
   const [state, setState] = useState<MenschState>(newMensch);
+  /** Set when the child taps a piece that has no legal move this turn. */
+  const [hint, setHint] = useState<'blocked' | null>(null);
 
   /** The one pending bot step, so a re-render cannot schedule a second. */
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,6 +157,7 @@ export default function MenschScreen() {
       if (next === state) {
         return;
       }
+      setHint(null);
       setState(next);
       roll();
       return;
@@ -165,6 +168,7 @@ export default function MenschScreen() {
       if (next === state) {
         return;
       }
+      setHint(null);
       setState(next);
       tap();
     }
@@ -175,6 +179,7 @@ export default function MenschScreen() {
     if (next === state) {
       return;
     }
+    setHint(null);
     setState(next);
     tap();
   };
@@ -185,6 +190,13 @@ export default function MenschScreen() {
     }
     const move = legal.find((entry) => entry.pieceId === pieceId);
     if (move === undefined) {
+      // A piece that cannot move explains itself on the hint line instead of
+      // swallowing the tap. With no die showing or no legal move at all the
+      // hint line already says what to do, so only a blocked piece among
+      // movable ones sets this. No miss sound: the child did nothing wrong.
+      if (state.die !== null && legal.length > 0) {
+        setHint('blocked');
+      }
       return;
     }
     handleMove(move);
@@ -193,6 +205,7 @@ export default function MenschScreen() {
   const newGame = () => {
     clearBotTimer();
     settled.current = false;
+    setHint(null);
     setState(newMensch());
   };
 
@@ -235,6 +248,8 @@ export default function MenschScreen() {
       ? t('kids_game_mensch_hint_roll_first')
       : legal.length === 0
       ? t('kids_game_mensch_hint_no_move')
+      : hint === 'blocked'
+      ? t('kids_game_mensch_hint_blocked')
       : '';
 
   const resultLines: GameResultLine[] = [
@@ -280,7 +295,7 @@ export default function MenschScreen() {
         <Dice
           value={state.die ?? 1}
           size={DIE_SIZE}
-          label={t('kids_game_mensch_die_a11y', { value: state.die ?? 0 })}
+          label={t('kids_game_mensch_die_a11y', { value: state.die ?? 1 })}
           testID={`mensch-die-${state.die ?? 0}`}
         />
         <Pressable

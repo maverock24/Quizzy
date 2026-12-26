@@ -751,6 +751,7 @@
   "kids_game_mensch_hint_roll_first": "Roll the die to start",
   "kids_game_mensch_hint_wait": "Wait for your turn",
   "kids_game_mensch_hint_no_move": "No piece can move, press Continue",
+  "kids_game_mensch_hint_blocked": "This piece cannot move",
   "kids_game_mensch_result_win": "All four pieces are home!",
   "kids_game_mensch_result_lose": "A bot got all four home",
   "kids_game_mensch_result_rolls": "Rolls: {{moves}}",

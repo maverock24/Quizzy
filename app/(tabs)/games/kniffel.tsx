@@ -143,6 +143,8 @@ export default function KniffelScreen() {
   const total = totalScore(state.scores);
   const bonus = upperBonus(state.scores);
   const canRoll = !state.finished && state.rollsLeft > 0;
+  const canHold =
+    !state.finished && state.rollsThisTurn > 0 && state.rollsLeft > 0;
   const rollLabel =
     state.rollsThisTurn === 0
       ? t('kids_game_kniffel_roll')
@@ -223,7 +225,7 @@ export default function KniffelScreen() {
             value={value}
             size={dieSide}
             held={state.held[index]}
-            onPress={() => handleHold(index)}
+            onPress={canHold ? () => handleHold(index) : undefined}
             label={
               state.held[index]
                 ? t('kids_game_kniffel_die_held', { value })
@@ -258,26 +260,31 @@ export default function KniffelScreen() {
           const label = t(CATEGORY_KEYS[category]);
           const scored = state.scores[category];
           const filled = scored !== undefined;
-          const preview = scoreFor(category, state.dice);
+          const canScore =
+            !filled && state.rollsThisTurn > 0 && !state.finished;
+          const value =
+            scored ?? (canScore ? scoreFor(category, state.dice) : undefined);
           return (
             <Pressable
               key={category}
               onPress={() => handleScore(category)}
-              disabled={filled}
+              disabled={!canScore}
               style={[
                 styles.cell,
                 { width: cellWidth },
-                filled ? styles.cellFilled : null,
+                canScore ? null : styles.cellOff,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`${label}: ${scored ?? preview}`}
+              accessibilityLabel={
+                value === undefined ? label : `${label}: ${value}`
+              }
               testID={`kniffel-cell-${category}`}
             >
               <Text style={styles.cellLabel} numberOfLines={1}>
                 {label}
               </Text>
               <Text style={styles.cellValue} numberOfLines={1}>
-                {scored ?? preview}
+                {value ?? ''}
               </Text>
             </Pressable>
           );
@@ -351,7 +358,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cellFilled: {
+  cellOff: {
     opacity: 0.55,
   },
   readout: {
