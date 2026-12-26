@@ -964,6 +964,7 @@
   "flashcard_keep": "Keep",
   "kids_game_card_enlarge": "Enlarge card",
   "kids_game_card_close": "Close card",
+  "kids_game_card_enlarge_hint": "Tap a card to see it enlarged",
   "kids_game_skat_phase_bidding": "Bidding",
   "kids_game_skat_phase_discard": "Discard",
   "kids_game_skat_phase_play": "Play",

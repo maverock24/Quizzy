@@ -15,6 +15,7 @@ import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
+import { PeekButton } from '@/components/games/cards/PeekButton';
 import {
   CARD_CONTROL_STYLES,
   CARD_STATUS_HEIGHT,
@@ -764,17 +765,10 @@ export default function RommeScreen() {
             })
           : null}
         {selectedId !== null ? (
-          <Pressable
+          <PeekButton
             onPress={() => setPeekId(selectedId)}
-            style={styles.control}
-            accessibilityRole="button"
-            accessibilityLabel={t('kids_game_card_enlarge')}
             testID="romme-peek-open"
-          >
-            <Text style={styles.controlLabel}>
-              {t('kids_game_card_enlarge')}
-            </Text>
-          </Pressable>
+          />
         ) : null}
         {actionKind !== null ? (
           <Pressable

@@ -15,6 +15,7 @@ import { CardPeek } from '@/components/games/cards/CardPeek';
 import { CardStatus, cardEventKey } from '@/components/games/cards/CardStatus';
 import { CardTable } from '@/components/games/cards/CardTable';
 import type { SeatView } from '@/components/games/cards/CardTable';
+import { PeekButton } from '@/components/games/cards/PeekButton';
 import {
   CARD_CONTROL_STYLES,
   CARD_STATUS_HEIGHT,
@@ -37,6 +38,7 @@ import {
   boardSideFor,
   contentHeight,
   contentWidth,
+  withAlpha,
 } from '@/components/games/theme';
 import { useGamification } from '@/components/gamification';
 import { useFeedback } from '@/hooks/useFeedback';
@@ -100,6 +102,8 @@ export default function MauMauScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   /** The card shown in the enlarge peek, or null while it is closed. */
   const [peekId, setPeekId] = useState<string | null>(null);
+  /** True while the next card tap enlarges it instead of playing it (D9). */
+  const [peekArmed, setPeekArmed] = useState(false);
   const [hint, setHint] = useState<HintKind>(null);
   /** The last observable state transition, shown on the event line. */
   const [event, setEvent] = useState<CardEvent | null>(null);
@@ -200,16 +204,22 @@ export default function MauMauScreen() {
     setState(next);
     setSelected(null);
     setPendingCard(null);
+    setPeekArmed(false);
     setHint(null);
     tap();
   };
 
   const handleCardPress = (id: string) => {
-    if (state.phase !== 'play' || !isHumanTurn || pendingCard !== null) {
-      return;
-    }
     const card = humanCards.find((candidate) => candidate.id === id);
     if (card === undefined) {
+      return;
+    }
+    if (peekArmed) {
+      setPeekArmed(false);
+      setPeekId(id);
+      return;
+    }
+    if (state.phase !== 'play' || !isHumanTurn || pendingCard !== null) {
       return;
     }
     if (!playableIds.includes(id)) {
@@ -278,6 +288,7 @@ export default function MauMauScreen() {
     setState(dealMauMau());
     setSelected(null);
     setPendingCard(null);
+    setPeekArmed(false);
     setHint(null);
     setEvent(null);
   };
@@ -344,18 +355,19 @@ export default function MauMauScreen() {
     }
   })();
 
-  const hintText =
-    pendingCard !== null
-      ? t('kids_game_maumau_hint_wish')
-      : hint === 'illegal'
-      ? t('kids_game_maumau_hint_illegal')
-      : state.phase !== 'play'
-      ? ''
-      : !isHumanTurn
-      ? t('kids_game_maumau_hint_wait')
-      : plays.length === 0
-      ? t('kids_game_maumau_hint_draw')
-      : t('kids_game_maumau_prompt_play');
+  const hintText = peekArmed
+    ? t('kids_game_card_enlarge_hint')
+    : pendingCard !== null
+    ? t('kids_game_maumau_hint_wish')
+    : hint === 'illegal'
+    ? t('kids_game_maumau_hint_illegal')
+    : state.phase !== 'play'
+    ? ''
+    : !isHumanTurn
+    ? t('kids_game_maumau_hint_wait')
+    : plays.length === 0
+    ? t('kids_game_maumau_hint_draw')
+    : t('kids_game_maumau_prompt_play');
 
   const seats: SeatView[] = [
     {
@@ -522,18 +534,19 @@ export default function MauMauScreen() {
         >
           <Text style={styles.controlLabel}>{t('kids_game_maumau_mau')}</Text>
         </Pressable>
-        {selected !== null ? (
-          <Pressable
-            onPress={() => setPeekId(selected)}
-            style={styles.control}
-            accessibilityRole="button"
-            accessibilityLabel={t('kids_game_card_enlarge')}
+        {humanCards.length > 0 ? (
+          <PeekButton
+            onPress={() => {
+              if (selected !== null) {
+                setPeekId(selected);
+                return;
+              }
+              setPeekArmed((armed) => !armed);
+            }}
             testID="maumau-peek-open"
-          >
-            <Text style={styles.controlLabel}>
-              {t('kids_game_card_enlarge')}
-            </Text>
-          </Pressable>
+            active={peekArmed}
+            activeStyle={styles.peekOn}
+          />
         ) : null}
       </View>
 
@@ -604,5 +617,8 @@ const styles = StyleSheet.create({
   ...CARD_CONTROL_STYLES,
   controlOff: {
     opacity: 0.55,
+  },
+  peekOn: {
+    backgroundColor: withAlpha(ACCENTS.maumau, 0.14),
   },
 });

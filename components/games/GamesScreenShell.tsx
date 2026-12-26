@@ -25,8 +25,8 @@ type GamesScreenShellProps = {
   entranceBase?: number;
   /**
    * A layer over the whole screen, outside the scrolling body: a panel that has
-   * to be read without scrolling and must not push the game around. It takes
-   * no taps itself, so the board underneath it still does.
+   * to be read without scrolling and must not push the game around. Its scrim
+   * absorbs taps, so the board underneath it cannot be reached while it is up.
    */
   overlay?: ReactNode;
   /** A control beside the back row, such as the guide `?`. */
@@ -95,10 +95,8 @@ export function GamesScreenShell({
         </ScrollView>
       </SafeAreaLinearGradient>
       {overlay ? (
-        <View style={styles.overlay} pointerEvents="box-none">
-          <View style={styles.overlayColumn} pointerEvents="box-none">
-            {overlay}
-          </View>
+        <View style={styles.overlay}>
+          <View style={styles.overlayColumn}>{overlay}</View>
         </View>
       ) : null}
     </View>
@@ -145,9 +143,12 @@ const styles = StyleSheet.create({
    * The layer an overlay panel sits on: absolute over the whole viewport, so
    * the dimming spans a 1024 px tablet instead of stopping at the shell column,
    * and anchored to the top, so the notice sits above the picture's body rather
-   * than across its middle. Showing it moves nothing underneath it. The scrim
-   * is what the panel's text is measured against: white measures 8.15:1 on it
-   * against the lightest possible photo pixel, and the 13 px best line 5.45:1.
+   * than across its middle. Showing it moves nothing underneath it. The layer
+   * keeps default pointer events so the scrim absorbs every tap the panel does
+   * not take: a peek never reaches the live board, and a result notice cannot
+   * be tapped through. The scrim is what the panel's text is measured against:
+   * white measures 8.15:1 on it against the lightest possible photo pixel, and
+   * the 13 px best line 5.45:1.
    */
   overlay: {
     ...StyleSheet.absoluteFillObject,

@@ -964,6 +964,7 @@
   "flashcard_keep": "Behalten",
   "kids_game_card_enlarge": "Karte vergrößern",
   "kids_game_card_close": "Karte schließen",
+  "kids_game_card_enlarge_hint": "Tippe eine Karte an, um sie zu vergrößern",
   "kids_game_skat_phase_bidding": "Reizen",
   "kids_game_skat_phase_discard": "Ablegen",
   "kids_game_skat_phase_play": "Spiel",

@@ -964,6 +964,7 @@
   "flashcard_keep": "Pidä",
   "kids_game_card_enlarge": "Suurenna kortti",
   "kids_game_card_close": "Sulje kortti",
+  "kids_game_card_enlarge_hint": "Napauta korttia näyttääksesi sen suurempana",
   "kids_game_skat_phase_bidding": "Huutokauppa",
   "kids_game_skat_phase_discard": "Hylkääminen",
   "kids_game_skat_phase_play": "Pelaaminen",
