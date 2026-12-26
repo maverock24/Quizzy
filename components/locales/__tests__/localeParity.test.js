@@ -24,8 +24,25 @@ const KNOWN_MISSING = [];
 // Values that may legitimately equal the English value. The brand name, and
 // German for "quiz" is "Quiz".
 const IDENTICAL_TO_ENGLISH_ALLOWED = {
-  de: ['quiz_title', 'tab_quiz', 'multiplayer_quiz_label'],
-  fi: ['quiz_title'],
+  // The added game titles are proper game names in every language.
+  de: [
+    'quiz_title',
+    'tab_quiz',
+    'multiplayer_quiz_label',
+    'kids_game_maumau_title',
+    'kids_game_kniffel_title',
+    'kids_game_mensch_title',
+    'kids_game_stadtlandfluss_title',
+    'kids_game_galgenmaennchen_title',
+  ],
+  fi: [
+    'quiz_title',
+    'kids_game_maumau_title',
+    'kids_game_kniffel_title',
+    'kids_game_mensch_title',
+    'kids_game_stadtlandfluss_title',
+    'kids_game_galgenmaennchen_title',
+  ],
 };
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');

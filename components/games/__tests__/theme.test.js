@@ -1,9 +1,11 @@
 import {
+  ACCENTS,
   boardSideFor,
   contentHeight,
   tileSideFor,
   widthTileSideFor,
 } from '../theme';
+import { GAME_IDS } from '../../../services/games/gameProgress';
 
 /**
  * Every number here is a literal, never the constant that produces it: a test
@@ -119,5 +121,17 @@ describe('boardSideFor', () => {
 
   it('never returns less than 1, however little room a viewport leaves', () => {
     expect(boardSideFor(390, 1, 181)).toBe(1);
+  });
+});
+
+describe('ACCENTS', () => {
+  it('has one entry for every GameId and no extra key', () => {
+    expect(Object.keys(ACCENTS).sort()).toEqual([...GAME_IDS].sort());
+  });
+
+  it('stores six-digit hex colours', () => {
+    for (const value of Object.values(ACCENTS)) {
+      expect(value).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
   });
 });

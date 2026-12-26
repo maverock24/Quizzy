@@ -52,7 +52,7 @@ const CARD_FACE_HEIGHT = Math.round(CARD_FACE_WIDTH / CARD_ASPECT);
 const cardDiscs = { flexDirection: 'row', gap: 6 } as const;
 
 /** The headings the hub's cards sit under. */
-type GameGroupId = 'classics' | 'english' | 'cards';
+type GameGroupId = 'classics' | 'english' | 'cards' | 'board' | 'parlour';
 
 type GameEntry = {
   id: GameId;
@@ -251,6 +251,8 @@ const GAME_GROUPS: {
   { id: 'classics', titleKey: 'kids_game_group_classics', headingIndex: 0 },
   { id: 'english', titleKey: 'kids_game_group_english', headingIndex: 3 },
   { id: 'cards', titleKey: 'kids_game_group_cards', headingIndex: 7 },
+  { id: 'board', titleKey: 'kids_game_group_board', headingIndex: 11 },
+  { id: 'parlour', titleKey: 'kids_game_group_parlour', headingIndex: 13 },
 ];
 
 export default function GamesHubScreen() {

@@ -42,6 +42,11 @@ export const ACCENTS = {
   skat: '#F2B880',
   romme: '#9FA8DA',
   doppelkopf: '#B39DDB',
+  maumau: '#E57373',
+  kniffel: '#FFD54F',
+  mensch: '#64B5F6',
+  stadtlandfluss: '#AED581',
+  galgenmaennchen: '#B0BEC5',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */
