@@ -14,6 +14,21 @@ export const GAMES_GRADIENT: GradientColors = [
   'rgb(29, 40, 54)',
 ];
 
+/** The felt table's gradient: deep casino green, from the top down. */
+export const FELT_GRADIENT: GradientColors = [
+  'rgb(24, 74, 54)',
+  'rgb(10, 38, 28)',
+];
+
+/**
+ * The gold on the felt: the playable ring, the turn pill and the table's
+ * highlights. Clears 4.5:1 on `FELT_GRADIENT`; accents stay off measured text.
+ */
+export const GOLD = '#F1D589';
+
+/** The table rim: a warm cream that reads against the felt and the page. */
+export const CREAM = '#F4E8CE';
+
 /** One accent per game, so a hub card and its screen share a colour. */
 export const ACCENTS = {
   memory: '#4FC3F7',
@@ -24,6 +39,9 @@ export const ACCENTS = {
   listening: '#FFF176',
   /** Teal, the one hue left free: no existing card and no quiz screen uses it. */
   grammar: '#4DB6AC',
+  skat: '#F2B880',
+  romme: '#9FA8DA',
+  doppelkopf: '#B39DDB',
 } as const;
 
 /** A card's body: the white every raised surface is made of. */
