@@ -1,6 +1,6 @@
 # Game mix effort
 
 - **Slug**: game-mix
-- **Stage**: Implement
+- **Stage**: Review (complete)
 - **Critical**: no
-- **Done**: Research, Design, Plan (released)
+- **Done**: Research, Design, Plan, Implement (15 slices), Review, Fixes (2 commits)
