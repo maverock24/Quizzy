@@ -33,6 +33,9 @@ the progress metric mapping, the module and test map and the Playwright map. Eve
 - The first seat to empty its hand wins the round (`services/games/mauMauRules.ts:36-38`).
   `roundPoints` is the number of cards left in the other two hands when `seat` has won, and zero
   otherwise (`services/games/mauMauRules.ts:365-377`).
+- The in-app guide opens at `/games/guide?game=maumau`; its route, entry points and registration
+  checklist are in `docs/CARD_GUIDE.md`. The Finnish rule line uses "Jätkä (J)" and "toive" to
+  match `kids_game_maumau_hint_wish` (`components/locales/fi.json:692`, `:707`).
 
 ### Kniffel (D8, plan reading 7)
 
@@ -147,10 +150,16 @@ Each screen records once per finished round behind a `settled` ref and calls
 | `services/games/galgenmaennchenRules.ts` | `HANGMAN_LETTERS`, `HANGMAN_LIVES`, `HANGMAN_WORDS`, `HangmanState`, `newHangman`, `guessLetter`, `maskedWord`, `remainingLives` | `services/__tests__/gamesGalgenmaennchenRules.test.js` (13) |
 | `services/games/dice.ts` | `DIE_FACES`, `MAX_DICE`, `rollDie`, `rollDice`, `pipCentres` | `services/__tests__/gamesDice.test.js` (7) |
 | `services/games/gameProgress.ts` | the five ids, `parseProgress`, `mergeResult`, `positive`, `wholeNumber` | `services/__tests__/gamesProgress.test.js` (37) |
+| `services/games/cardLayout.ts` | hand and peek sizing geometry helpers | `services/__tests__/gamesCardLayout.test.js` (15) |
+| `services/games/cardStatus.ts` | `CardEvent`, `eventFor*`, `trickResultFor` | `services/__tests__/gamesCardStatus.test.js` (8) |
+| `services/games/cardGuide.ts` | `GUIDE_GAMES`, `guideGameFromParam`, `GUIDE_CONTENT` | `services/__tests__/gamesCardGuide.test.js` (4) |
+| `components/games/cards/{CardPeek,CardStatus}.tsx` | single-card peek overlay and shared hint/event block | rendered by `e2e/cards.spec.ts` |
+| `components/games/GuideButton.tsx`, `components/games/GamesScreenShell.tsx` | guide `?` control; shell right action, back override and overlay | rendered by `e2e/cards.spec.ts`, `e2e/games-a11y.spec.ts` |
+| `app/(tabs)/games/guide.tsx` | scrolling four-game guide route (`/games/guide?game=<game>`) | `e2e/cards.spec.ts` |
 | `components/games/Dice.tsx` | the drawn die face for Kniffel and Mensch | rendered by `e2e/game-mix.spec.ts` |
 | `components/games/MenschBoard.tsx` | the drawn 11 x 11 cross board and ring | rendered by `e2e/game-mix.spec.ts` |
 | `components/games/Gallows.tsx` | the frame and the six body parts | rendered by `e2e/game-mix.spec.ts` |
-| `app/(tabs)/games/{maumau,kniffel,mensch,stadtlandfluss,galgenmaennchen}.tsx` | the five screens | routes `app/(tabs)/games/_layout.tsx:17-21` |
+| `app/(tabs)/games/{maumau,kniffel,mensch,stadtlandfluss,galgenmaennchen}.tsx` | the five screens | routes `app/(tabs)/games/_layout.tsx:17,19-22` |
 
 `botMove` consumes no random source in Mau-Mau and Mensch (`services/games/mauMauRules.ts:324-334`,
 `services/games/menschRules.ts:388-425`); the seeded die and word draws are the only randomness in
