@@ -1,6 +1,6 @@
 # Offline-first effort
 
 - **Slug**: offline-first
-- **Stage**: Research
+- **Stage**: Plan (next to run)
 - **Critical**: no
-- **Done**: none
+- **Done**: Research, Design
