@@ -6,10 +6,15 @@ const CACHE_NAME = 'quizzy-__SW_VERSION__';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- consumed by the install handler
 const PRECACHE_URLS = /* __SW_PRECACHE__ */ [];
 
-// Install event - take control immediately
-self.addEventListener('install', () => {
+// Install event - precache the shell, then take control immediately
+self.addEventListener('install', (event) => {
   console.log('[SW] Installing service worker v4...');
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 // Activate event - clean up old caches and claim clients
@@ -72,7 +77,24 @@ const isNavigationRequest = (request) => {
   );
 };
 
-// Fetch event - Cache-first for assets, Network-first for navigation
+// Helper: Build cache candidates for a navigation pathname, most specific first
+const navigationCandidates = (pathname) => {
+  const candidates = [pathname];
+  const trimmed = pathname.replace(/\/+$/, '');
+  if (trimmed && trimmed !== pathname) {
+    candidates.push(trimmed);
+  }
+  if (trimmed && !trimmed.endsWith('.html')) {
+    candidates.push(`${trimmed}.html`);
+  }
+  if (trimmed) {
+    candidates.push(`${trimmed}/index.html`);
+  }
+  candidates.push('/');
+  return candidates;
+};
+
+// Fetch event - Cache-first for assets and navigation, network fallback
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
@@ -86,37 +108,42 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (HTML pages) - Network first, cache fallback
+  // Never cache the worker script itself
+  if (url.pathname === '/sw.js') {
+    return;
+  }
+
+  // Navigation requests (HTML pages) - cached shell first, network fallback
   if (isNavigationRequest(event.request)) {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          // Cache the successful response
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const candidates = navigationCandidates(url.pathname);
+        for (const candidate of candidates) {
+          const cachedResponse = await cache.match(candidate);
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+        }
+
+        try {
+          const response = await fetch(event.request);
+          const responseUrl = new URL(
+            response.url || event.request.url,
+            self.location.origin,
+          );
+          if (response.ok && responseUrl.origin === self.location.origin) {
+            const responseClone = response.clone();
+            await cache.put(event.request, responseClone);
+          }
           return response;
-        })
-        .catch(() => {
-          // Offline - try to serve from cache
-          return caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) {
-              return cachedResponse;
-            }
-            // If no cached HTML, try to serve the root
-            return caches.match('/').then((rootResponse) => {
-              if (rootResponse) {
-                return rootResponse;
-              }
-              // Last resort: return an offline page
-              return new Response(
-                '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Quizzy - Offline</title></head><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#1d2836;color:#fff;"><div style="text-align:center;"><h1>📚 Quizzy</h1><p>You are offline. Please check your internet connection.</p><button onclick="location.reload()" style="padding:10px 20px;font-size:16px;cursor:pointer;">Retry</button></div></body></html>',
-                { headers: { 'Content-Type': 'text/html' } },
-              );
-            });
+        } catch {
+          return new Response('Offline', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' },
           });
-        }),
+        }
+      })(),
     );
     return;
   }
