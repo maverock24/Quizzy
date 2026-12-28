@@ -64,7 +64,7 @@ jobs:
           ./gradlew assembleDebug
 
       - name: Export web build
-        run: npx expo export --platform web
+        run: npm run export:web
 
       - name: Publish APK + release manifest
         run: |

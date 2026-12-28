@@ -7,6 +7,7 @@
     "android": "DARK_MODE=media expo start --android",
     "ios": "DARK_MODE=media expo start --ios",
     "web": "DARK_MODE=media expo start --web",
+    "export:web": "expo export -p web && node scripts/buildSw.js",
     "test": "jest --watchAll",
     "test:ci": "jest --ci",
     "coverage": "jest --ci --coverage --collectCoverageFrom='services/**/*.{ts,tsx}' --collectCoverageFrom='components/learning/**/*.{ts,tsx}' --coverageDirectory=/tmp/quizzy-coverage --coverageReporters=text-summary",

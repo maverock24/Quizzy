@@ -1,5 +1,10 @@
 // Service Worker for Quizzy - Offline Support
-const CACHE_NAME = 'quizzy-v4';
+// Template for scripts/buildSw.js: the build replaces the CACHE_NAME and
+// PRECACHE_URLS lines below with the exported shell's content-hash version and
+// precache list. This file is the template, not the shipped worker.
+const CACHE_NAME = 'quizzy-__SW_VERSION__';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- consumed by the install handler
+const PRECACHE_URLS = /* __SW_PRECACHE__ */ [];
 
 // Install event - take control immediately
 self.addEventListener('install', () => {
