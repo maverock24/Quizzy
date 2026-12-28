@@ -16,6 +16,7 @@ import {
   AchievementModal,
 } from '@/components/gamification';
 import { Music } from '@/components/Music';
+import { OfflineIndicator } from '@/components/OfflineIndicator';
 import i18n from '@/components/i18n';
 
 export {
@@ -167,6 +168,7 @@ function RootLayoutNav() {
                   />
                 </Stack>
               </OnboardingWrapper>
+              <OfflineIndicator />
             </GamificationProvider>
           </LearningTodosProvider>
         </GlossaryProvider>

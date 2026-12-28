@@ -1079,5 +1079,7 @@
   "kids_game_maumau_guide_scoring_title": "Abrechnung",
   "kids_game_maumau_guide_scoring": "Keine Kartenwerte. Wenn du zuerst ausgehst, punktest du die Gesamtzahl der Karten, die in den Händen der zwei Gegner übrig sind. Wenn ein Gegner zuerst ausgeht, bekommst du 0.",
   "kids_game_maumau_guide_example": "Du spielst deine letzte Karte, während Gegner 1 noch 3 Karten und Gegner 2 noch 2 Karten hat. Dein Ergebnis ist 5.\nWenn Gegner 1 zuerst seine Hand leert, ist dein Ergebnis 0.",
-  "kids_game_guide_open": "So spielst du"
+  "kids_game_guide_open": "So spielst du",
+  "offline_banner_offline": "Offline – verwende zwischengespeicherte Daten",
+  "offline_banner_back_online": "Wieder online"
 }

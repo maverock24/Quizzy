@@ -1,15 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, Animated, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useOfflineDetection } from '../hooks/useOfflineDetection';
 
 export const OfflineIndicator: React.FC = () => {
-  const { isOnline, wasOffline } = useOfflineDetection();
+  const { isOnline, wasOffline, resetWasOffline } = useOfflineDetection();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const [slideAnim] = useState(new Animated.Value(-100));
   const [showBackOnline, setShowBackOnline] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
       return;
+    }
+
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
 
     if (!isOnline) {
@@ -32,13 +42,14 @@ export const OfflineIndicator: React.FC = () => {
       }).start();
 
       // Hide after 3 seconds
-      setTimeout(() => {
+      timeoutRef.current = setTimeout(() => {
         Animated.timing(slideAnim, {
           toValue: -100,
           duration: 300,
           useNativeDriver: false,
         }).start(() => {
           setShowBackOnline(false);
+          resetWasOffline();
         });
       }, 3000);
     } else {
@@ -49,7 +60,15 @@ export const OfflineIndicator: React.FC = () => {
         useNativeDriver: false,
       }).start();
     }
-  }, [isOnline, wasOffline, slideAnim]);
+  }, [isOnline, wasOffline, slideAnim, resetWasOffline]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   if (Platform.OS !== 'web') {
     return null;
@@ -60,13 +79,16 @@ export const OfflineIndicator: React.FC = () => {
       style={[
         styles.container,
         {
+          paddingTop: insets.top + 12,
           transform: [{ translateY: slideAnim }],
-          backgroundColor: showBackOnline ? '#4caf50' : '#ff9800',
+          backgroundColor: showBackOnline ? '#2e7d32' : '#b45309',
         },
       ]}
     >
       <Text style={styles.text}>
-        {showBackOnline ? '✓ Back online' : 'Offline - Using cached data'}
+        {showBackOnline
+          ? '✓ ' + t('offline_banner_back_online')
+          : t('offline_banner_offline')}
       </Text>
     </Animated.View>
   );
@@ -78,7 +100,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    paddingVertical: 12,
     paddingHorizontal: 20,
     zIndex: 9999,
     alignItems: 'center',

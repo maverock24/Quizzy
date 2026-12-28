@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 export const useOfflineDetection = () => {
@@ -12,10 +12,10 @@ export const useOfflineDetection = () => {
     }
 
     // Check initial online status
-    setIsOnline(navigator.onLine);
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
     const handleOnline = () => {
-      setWasOffline(!isOnline); // Mark that we were offline
+      setWasOffline(true);
       setIsOnline(true);
     };
 
@@ -32,7 +32,9 @@ export const useOfflineDetection = () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [isOnline]);
+  }, []);
 
-  return { isOnline, wasOffline };
+  const resetWasOffline = useCallback(() => setWasOffline(false), []);
+
+  return { isOnline, wasOffline, resetWasOffline };
 };
