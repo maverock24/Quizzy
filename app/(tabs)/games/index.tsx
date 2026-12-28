@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import React from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import WhiteDisc from '@/assets/games/pieces/26aa.svg';
 import { Entrance } from '@/components/Entrance';
 import { SafeAreaLinearGradient } from '@/components/SafeAreaGradient';
 import { useGameProgress } from '@/hooks/useGameProgress';
+import { warmGameAssets } from '@/services/games/assetWarm';
 import type { GuideGame } from '@/services/games/cardGuide';
 import { CARD_ASPECT } from '@/services/games/cardLayout';
 import { GameId, GameResult } from '@/services/games/gameProgress';
@@ -341,6 +342,14 @@ export default function GamesHubScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { progress } = useGameProgress();
+
+  // Opening the hub while online is what pulls the game photos into the
+  // service worker's cache; a failure is ignored, the games still play.
+  useFocusEffect(
+    useCallback(() => {
+      warmGameAssets().catch(() => {});
+    }, []),
+  );
 
   /**
    * The best line for one game, or nothing before the first finish. One arm per
