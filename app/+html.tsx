@@ -1,5 +1,10 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 
+const swScript =
+  process.env.NODE_ENV === 'production'
+    ? "if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});}"
+    : '';
+
 // This file is web-only and used to configure the root HTML for every
 // web page during static rendering.
 // The contents of this function only run in Node.js environments and
@@ -30,6 +35,11 @@ export default function Root({ children }: { children: React.ReactNode }) {
 
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
+
+        {/* Register the service worker as early as possible in production. */}
+        {swScript ? (
+          <script dangerouslySetInnerHTML={{ __html: swScript }} />
+        ) : null}
 
         {/* App Icons */}
         <link

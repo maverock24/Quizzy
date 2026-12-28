@@ -1081,5 +1081,7 @@
   "kids_game_maumau_guide_example": "You play your last card while Bot 1 still holds 3 cards and Bot 2 holds 2 cards. Your score is 5.\nIf Bot 1 empties its hand first, your score is 0.",
   "kids_game_guide_open": "How to play",
   "offline_banner_offline": "Offline – using cached data",
-  "offline_banner_back_online": "Back online"
+  "offline_banner_back_online": "Back online",
+  "offline_update_available": "A new version is ready.",
+  "offline_update_reload": "Reload"
 }

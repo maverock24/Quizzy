@@ -7,7 +7,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { I18nextProvider } from 'react-i18next';
-import { Platform } from 'react-native';
 
 import { QuizProvider } from '@/components/Quizprovider';
 import { GlossaryProvider } from '@/components/GlossaryProvider';
@@ -17,6 +16,7 @@ import {
 } from '@/components/gamification';
 import { Music } from '@/components/Music';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import i18n from '@/components/i18n';
 
 export {
@@ -48,52 +48,6 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [loaded]);
-
-  // Register service worker for web
-  useEffect(() => {
-    if (Platform.OS === 'web' && 'serviceWorker' in navigator) {
-      // Wait for window to fully load before registering SW
-      const registerSW = async () => {
-        try {
-          const registration = await navigator.serviceWorker.register(
-            '/sw.js',
-            {
-              scope: '/',
-            },
-          );
-          console.log(
-            '[App] Service Worker registered with scope:',
-            registration.scope,
-          );
-
-          // Check for updates
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (
-                  newWorker.state === 'installed' &&
-                  navigator.serviceWorker.controller
-                ) {
-                  console.log('[App] New content available, please refresh.');
-                }
-              });
-            }
-          });
-        } catch (error) {
-          console.error('[App] Service Worker registration failed:', error);
-        }
-      };
-
-      // Register after page fully loads
-      if (document.readyState === 'complete') {
-        registerSW();
-      } else {
-        window.addEventListener('load', registerSW);
-        return () => window.removeEventListener('load', registerSW);
-      }
-    }
-  }, []);
 
   if (!loaded) {
     return null;
@@ -169,6 +123,7 @@ function RootLayoutNav() {
                 </Stack>
               </OnboardingWrapper>
               <OfflineIndicator />
+              <UpdateBanner />
             </GamificationProvider>
           </LearningTodosProvider>
         </GlossaryProvider>

@@ -1081,5 +1081,7 @@
   "kids_game_maumau_guide_example": "Du spielst deine letzte Karte, während Gegner 1 noch 3 Karten und Gegner 2 noch 2 Karten hat. Dein Ergebnis ist 5.\nWenn Gegner 1 zuerst seine Hand leert, ist dein Ergebnis 0.",
   "kids_game_guide_open": "So spielst du",
   "offline_banner_offline": "Offline – verwende zwischengespeicherte Daten",
-  "offline_banner_back_online": "Wieder online"
+  "offline_banner_back_online": "Wieder online",
+  "offline_update_available": "Eine neue Version ist bereit.",
+  "offline_update_reload": "Neu laden"
 }

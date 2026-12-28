@@ -1081,5 +1081,7 @@
   "kids_game_maumau_guide_example": "Pelaat viimeisen korttisi, kun Vastustaja 1:llä on vielä 3 korttia ja Vastustaja 2:lla 2 korttia. Tuloksesi on 5.\nJos Vastustaja 1 tyhjentää kätensä ensin, tuloksesi on 0.",
   "kids_game_guide_open": "Näin pelaat",
   "offline_banner_offline": "Offline – käytössä välimuistissa olevat tiedot",
-  "offline_banner_back_online": "Takaisin verkossa"
+  "offline_banner_back_online": "Takaisin verkossa",
+  "offline_update_available": "Uusi versio on valmis.",
+  "offline_update_reload": "Lataa uudelleen"
 }
