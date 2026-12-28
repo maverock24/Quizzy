@@ -21,8 +21,19 @@ type ResolvedSource = { uri?: string } | null | undefined;
 /** How one asset handle becomes a source. Injected so a test can hold it. */
 type Resolver = (handle: number) => ResolvedSource;
 
-const defaultResolve: Resolver = (handle) =>
-  Image.resolveAssetSource(handle as unknown as number);
+const defaultResolve: Resolver = (handle) => {
+  // On the web Metro exports an image `require()` as `{ uri, width, height }`,
+  // so the handle is already a resolved source and `Image` has no
+  // `resolveAssetSource` there. On native the handle is a numeric asset id.
+  const source = handle as unknown as ResolvedSource;
+  if (source && typeof source === 'object' && typeof source.uri === 'string') {
+    return source;
+  }
+  if (typeof Image.resolveAssetSource === 'function') {
+    return Image.resolveAssetSource(handle as unknown as number);
+  }
+  return null;
+};
 
 /** Options on `warmGameAssets`, all with real defaults, for tests. */
 export interface WarmGameAssetsOptions {

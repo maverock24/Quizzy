@@ -8,6 +8,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // The offline spec needs the exported build served from `dist/`; it has its
+  // own config (`playwright.offline.config.ts`) and must never run here against
+  // the dev server, where the worker never registers.
+  testIgnore: 'offline.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

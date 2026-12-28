@@ -72,6 +72,9 @@ jobs:
       - name: The game mix
         run: npx playwright test e2e/game-mix.spec.ts --project=chromium --workers=1
 
+      - name: Usable offline after one visit
+        run: npx playwright test --config=playwright.offline.config.ts --project=chromium --workers=1
+
       - name: Upload the report when it fails
         if: failure()
         uses: actions/upload-artifact@v4
