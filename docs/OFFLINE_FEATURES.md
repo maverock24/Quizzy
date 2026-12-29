@@ -16,35 +16,34 @@ shipped flow; every claim carries the line that proves it.
   head at `app/+html.tsx:40-42` only when `NODE_ENV === 'production'`. It calls
   `navigator.serviceWorker.register('/sw.js', { scope: '/' })`.
   `hooks/useServiceWorkerUpdate.ts:61` registers the same worker as a fallback.
-- **Install precache** (`public/sw.js:10-19`): opens the cache and runs
+- **Install precache** (`public/sw.js:10-18`): opens the cache and runs
   `cache.addAll(PRECACHE_URLS)` (`:15`), then takes control immediately with
   `self.skipWaiting()` (`:16`). The shell is 19 files, about 10.3 MB
   (10,285,311 B at the last build; the S1 baseline measured 10,276,746 B): `/`
-  from `index.html`, `manifest.json`, the two favicons, ten files under
+  from `index.html`, `manifest.json`, the two favicons, eleven files under
   `icons/`, the hashed entry bundle under `_expo/static/js/web/`, the two head
   fonts (SpaceMono, FontAwesome) and the `stars` splash image.
 - **Activate** (`public/sw.js:21-41`): deletes every cache whose name differs
-  from `CACHE_NAME` (`:28-36`) and claims open clients (`:38`).
-- **Fetch handling** (`public/sw.js:98-195`): same-origin GET only (`:102` for
-  the origin check, `:106` for the method), and `/sw.js` is never intercepted
-  (`:112`). Three rules, first match wins:
+  from `CACHE_NAME` (`:27-35`) and claims open clients (`:38`).
+- **Fetch handling** (`public/sw.js:90-191`): same-origin GET only (`:94` for
+  the origin check, `:99` for the method), and `/sw.js` is never intercepted
+  (`:104`). Three rules, first match wins:
   1. **Navigation**, meaning `request.mode === 'navigate'` or a GET whose
      `accept` header contains `text/html` (`public/sw.js:72-78`): cache-first
-     over the candidate list from `navigationCandidates` (`:81-95`: exact
-     pathname, trailing-slash-trimmed pathname, `<path>.html`,
-     `<path>/index.html`, then `/`). The first cached candidate is returned
-     (`:120-127`). Only when no candidate is cached does it fetch the network and
-     cache an OK same-origin response (`:129-139`). If the network also fails it
-     returns a bare `503` (`:141-144`).
+     over the candidate list from `navigationCandidates` (`:81-87`: exact
+     pathname, then `/`). The first cached candidate is returned
+     (`:113-119`). Only when no candidate is cached does it fetch the network and
+     cache an OK same-origin response (`:121-131`). If the network also fails it
+     returns a bare `503` (`:132-137`).
   2. **Static asset**, meaning the URL path ends in one of the 21 extensions at
      `public/sw.js:44-69` (`.js`, `.css`, `.html`, `.json`, images, fonts,
-     audio, video): cache-first (`:152-176`), served immediately when cached
-     (`:173`) with a background refetch that rewrites the cache when the
-     response is 200 (`:156-164`).
-  3. **Everything else**: network-first with a cache fallback (`:179-194`).
-- Requests to another origin are not intercepted (`public/sw.js:102`), so nothing
+     audio, video): cache-first (`:143-170`), served immediately when cached
+     (`:164-166`) with a background refetch that rewrites the cache when the
+     response is 200 (`:150-156`).
+  3. **Everything else**: network-first with a cache fallback (`:172-190`).
+- Requests to another origin are not intercepted (`public/sw.js:94`), so nothing
   cross-origin is ever cached.
-- **Message handler** (`public/sw.js:198-202`): a client message
+- **Message handler** (`public/sw.js:194-198`): a client message
   `{ type: 'SKIP_WAITING' }` calls `self.skipWaiting()`.
 
 ### 2. Offline Detection
@@ -116,9 +115,9 @@ shipped flow; every claim carries the line that proves it.
 1. The page loads and the head script in `app/+html.tsx` registers `/sw.js` with
    scope `/`.
 2. The install handler opens the `quizzy-<hash>` cache and precaches the 19
-   shell URLs (`public/sw.js:10-19`), then calls `skipWaiting()` so the new
+   shell URLs (`public/sw.js:10-18`), then calls `skipWaiting()` so the new
    worker takes over without waiting (`:16`).
-3. The activate handler deletes any older cache (`:21-36`) and claims the page
+3. The activate handler deletes any older cache (`:21-41`) and claims the page
    (`:38`).
 4. The browser caches the shell: `index.html` under `/`, the hashed entry JS,
    the manifest, the icons, the two head fonts and the splash image. Every later
@@ -126,31 +125,31 @@ shipped flow; every claim carries the line that proves it.
 5. Opening the games hub while online schedules the photo warm: the 24 memory
    and puzzle photos are fetched one at a time while the browser is idle and the
    worker caches them through its static-asset branch
-   (`services/games/assetWarm.ts:128-136`, `public/sw.js:152-176`).
+   (`services/games/assetWarm.ts:128-136`, `public/sw.js:143-170`).
 6. The quiz banks are bundled, so they need no cache.
 
 ### Later Visits While Offline
 
 1. A navigation request is answered from the worker's cache through the
-   candidate list (`public/sw.js:81-95`, `:117-127`): the cached `/` shell opens
+   candidate list (`public/sw.js:81-87`, `:113-119`): the cached `/` shell opens
    the client router for any route.
-2. Deep links work with and without a trailing slash, because the trimmed
-   pathname is a candidate (`:83-86`) and `/` is the final fallback (`:93`).
-3. Static assets come from the cache (`:152-176`).
+2. Deep links work with and without a trailing slash, because the exact
+   pathname is tried first and `/` is the final fallback (`:81-87`).
+3. Static assets come from the cache (`:143-170`).
 4. Memory and puzzle photos that were warmed by the hub visit are in the same
    cache and load from it, because they are `.jpg` static assets (`:44-69`).
 5. The orange offline banner is shown with the translated
    `offline_banner_offline` string
    (`components/OfflineIndicator.tsx:25-33,89-91`).
 6. An uncached request that fails the network resolves to its cached copy if
-   one exists, otherwise it fails (`public/sw.js:179-194`).
+   one exists, otherwise it fails (`public/sw.js:172-190`).
 
 ### Back Online
 
 1. Navigation still serves the cached shell first; a new deployment arrives
    through a new service worker version, not through a navigation refetch.
 2. Static assets keep serving the cached copy and refresh it in the background
-   (`public/sw.js:156-164`).
+   (`public/sw.js:147-159`).
 3. The offline banner switches to `offline_banner_back_online` for three seconds
    (`components/OfflineIndicator.tsx:34-54`).
 4. A newly installed worker while a page is controlled shows the Reload update
@@ -216,11 +215,11 @@ in `app/+html.tsx:3-6` is empty outside a production build.
 
 - **Install precache**: 19 shell URLs, about 10.3 MB, listed in `dist/sw.js` and
   built by `scripts/buildSw.js` (`discoverShell` at `:90`).
-- **Navigation**: cache-first over the candidate list (`public/sw.js:81-95`,
-  `:117-127`), network fallback for a cache miss, bare `503` when both fail.
+- **Navigation**: cache-first over the candidate list (`public/sw.js:81-87`,
+  `:113-119`), network fallback for a cache miss, bare `503` when both fail.
 - **Static assets**: cache-first with a background stale-while-revalidate fetch
-  (`public/sw.js:152-176`).
-- **Everything else**: network-first with a cache fallback (`:179-194`).
+  (`public/sw.js:143-170`).
+- **Everything else**: network-first with a cache fallback (`:172-190`).
 - **Cache version**: the first 12 hex characters of the sha256 over the sorted
   `url + ' ' + bytes` list of the shell (`scripts/buildSw.js:156-165`), so a
   changed shell changes the cache name and activate deletes the old cache.
@@ -233,13 +232,13 @@ When you deploy updates:
    `node scripts/buildSw.js`. The build hashes the new shell into
    `CACHE_NAME` and writes `dist/sw.js` from the `public/sw.js` template.
 2. The install handler precaches the new shell and calls `skipWaiting()`
-   (`public/sw.js:10-19`): it does not wait for open tabs to close.
+   (`public/sw.js:10-18`): it does not wait for open tabs to close.
 3. The activate handler deletes every cache whose name differs from the new
-   `CACHE_NAME` (`public/sw.js:28-36`) and claims open clients (`:38`).
+   `CACHE_NAME` (`public/sw.js:27-35`) and claims open clients (`:38`).
 4. `hooks/useServiceWorkerUpdate.ts` watches `updatefound` (`:61-70`); an
    installing worker that reaches `installed` while a page is controlled shows
    the Reload banner (`:33-43`). Pressing Reload posts `SKIP_WAITING`
-   (`:137`), handled at `public/sw.js:198-202`, and reloads once on
+   (`:137`), handled at `public/sw.js:194-198`, and reloads once on
    `controllerchange` (`hooks/useServiceWorkerUpdate.ts:112-142`).
 
 ### Changing What Gets Cached
@@ -254,12 +253,13 @@ The shell list is derived, not typed in. Change one of:
 - The game-photo warm list in `services/games/assetWarm.ts:55` (currently the
   24 memory and puzzle photos).
 - The static-asset extension list at `public/sw.js:44-69` and the navigation
-  candidate list at `public/sw.js:81-95`.
+  candidate list at `public/sw.js:81-87`.
 
 Route HTML files exported into `dist/` (for example `dist/games/memory.html`) are
-not precached. The cached `/` shell plus the client router answers every route,
-and `navigationCandidates` only checks those route HTML paths if an older cache
-happens to hold one.
+not precached. The cached `/` shell plus the client router answers every route.
+`navigationCandidates` tries only the exact request pathname, which covers a
+navigation previously cached by the worker under that URL, and then `/`; it
+does not rewrite paths to `.html` or `index.html` variants.
 
 ## User Experience
 
@@ -299,8 +299,8 @@ Once installed:
 
 1. **The app opens offline after one online visit**
 
-   - The 19-file shell is precached at install (`public/sw.js:10-19`)
-   - Every route deep link resolves to the cached shell (`public/sw.js:117-127`)
+   - The 19-file shell is precached at install (`public/sw.js:10-18`)
+   - Every route deep link resolves to the cached shell (`public/sw.js:113-119`)
 
 2. **The games work offline once the hub was opened online**
 
@@ -319,7 +319,7 @@ Once installed:
 
 ### Limitations
 
-- **A first visit must be online.** The install precache (`public/sw.js:10-19`)
+- **A first visit must be online.** The install precache (`public/sw.js:10-18`)
   is what makes offline work; with an empty cache and no network the first
   navigation cannot load the shell.
 - **Native is outside this scope.** The changes are web-only; native bundles its
@@ -328,7 +328,7 @@ Once installed:
   photos (6,824,054 B) are warmed. The 35 word photos (1,194,787 B) and the game
   sounds are fetched when a game uses them; they enter the worker cache only if
   that game was played online once.
-- **Cross-origin requests are not intercepted** (`public/sw.js:102`), so CDN or
+- **Cross-origin requests are not intercepted** (`public/sw.js:94`), so CDN or
   third-party responses are never cached.
 - **No remote content updates.** The quiz banks are bundled, not fetched, so a
   new bank arrives with a new bundle, not through the cache.
@@ -340,7 +340,7 @@ Once installed:
 ### Monitoring Service Worker
 
 Check the browser console for service worker logs: install starts at
-`public/sw.js:11`, activate logs and cache deletion at `:22-36`, and
+`public/sw.js:11`, activate logs and cache deletion at `:22-35`, and
 registration errors are swallowed at `app/+html.tsx:5`.
 
 ### Clearing Cache

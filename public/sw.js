@@ -80,17 +80,9 @@ const isNavigationRequest = (request) => {
 // Helper: Build cache candidates for a navigation pathname, most specific first
 const navigationCandidates = (pathname) => {
   const candidates = [pathname];
-  const trimmed = pathname.replace(/\/+$/, '');
-  if (trimmed && trimmed !== pathname) {
-    candidates.push(trimmed);
+  if (pathname !== '/') {
+    candidates.push('/');
   }
-  if (trimmed && !trimmed.endsWith('.html')) {
-    candidates.push(`${trimmed}.html`);
-  }
-  if (trimmed) {
-    candidates.push(`${trimmed}/index.html`);
-  }
-  candidates.push('/');
   return candidates;
 };
 
