@@ -150,25 +150,26 @@ self.addEventListener('fetch', (event) => {
 
   // Static assets - Cache first, network fallback (stale-while-revalidate)
   if (isStaticAsset(url)) {
+    // Start fetching from network in background, holding the event open until
+    // the cache write settles so the warm is not dropped with the worker.
+    const fetchPromise = fetch(event.request)
+      .then((networkResponse) => {
+        // Cache the new response
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          return caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, responseClone))
+            .then(() => networkResponse);
+        }
+        return networkResponse;
+      })
+      .catch(() => undefined);
+
+    event.waitUntil(fetchPromise);
+
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
-        // Start fetching from network in background
-        const fetchPromise = fetch(event.request)
-          .then((networkResponse) => {
-            // Cache the new response
-            if (networkResponse && networkResponse.status === 200) {
-              const responseClone = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put(event.request, responseClone);
-              });
-            }
-            return networkResponse;
-          })
-          .catch(() => {
-            // Network failed, but we might have a cached response
-            return cachedResponse;
-          });
-
         // Return cached response immediately if available, otherwise wait for network
         return cachedResponse || fetchPromise;
       }),
@@ -182,9 +183,12 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response && response.status === 200) {
           const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
+          event.waitUntil(
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, responseClone))
+              .catch(() => {}),
+          );
         }
         return response;
       })

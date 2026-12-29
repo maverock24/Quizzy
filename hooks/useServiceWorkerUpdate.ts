@@ -43,18 +43,22 @@ export const useServiceWorkerUpdate = () => {
       }
     };
 
-    const handleUpdateFound = () => {
-      const installing = registration?.installing;
-      if (!installing) return;
+    const trackWorker = (worker: ServiceWorker | null) => {
+      if (!worker) return;
       if (installingWorker && installingStateChange) {
         installingWorker.removeEventListener(
           'statechange',
           installingStateChange,
         );
       }
-      installingWorker = installing;
+      installingWorker = worker;
       installingStateChange = handleStateChange;
-      installing.addEventListener('statechange', installingStateChange);
+      installingWorker.addEventListener('statechange', installingStateChange);
+      handleStateChange();
+    };
+
+    const handleUpdateFound = () => {
+      trackWorker(registration?.installing ?? null);
     };
 
     container
@@ -67,6 +71,7 @@ export const useServiceWorkerUpdate = () => {
           waitingWorkerRef.current = reg.waiting;
           setUpdateReady(true);
         }
+        trackWorker(reg.installing);
         reg.addEventListener('updatefound', handleUpdateFound);
       })
       .catch(() => {});
