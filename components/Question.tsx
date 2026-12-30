@@ -1108,7 +1108,7 @@ export const Question: React.FC<QuestionProps> = ({
                           {answerLabels[index]}
                         </Text>
                       </View>
-                      <Text style={styles.answerButtonText} numberOfLines={4}>
+                      <Text style={styles.answerButtonText}>
                         {renderRichText(answer.answer)}
                       </Text>
 
